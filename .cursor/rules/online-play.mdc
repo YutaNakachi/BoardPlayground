@@ -74,6 +74,7 @@ Supabase は 2026-10-30 以降 `public` の新規テーブルに Data API 権限
 - **anon**: Realtime `postgres_changes` 用に `SELECT` が要るテーブルだけ（RLS で読み取り限定）
 - **service_role**: 部屋 API・統計 API 用に `SELECT, INSERT, UPDATE, DELETE`
 - **authenticated**: 本アプリは Supabase Auth 未使用のため通常は付けない
+- **RLS**: すべての `public` テーブルで有効化（Supabase Security Advisor）。anon 向け Realtime 用は `006` の SELECT ポリシー。サーバー専用（`room_secrets`、統計系）はポリシーなし + `anon`/`authenticated` への GRANT なし（`009_room_secrets_rls.sql` 参照）
 
 列追加のみのマイグレーションでは GRANT 追加は不要。`db reset` / プレビューブランチでも通るよう、テーブル作成マイグレーションに含める。
 

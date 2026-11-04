@@ -83,7 +83,7 @@ select table_name, grantee, string_agg(privilege_type, ', ' order by privilege_t
 from information_schema.role_table_grants
 where table_schema = 'public'
   and table_name in (
-    'rooms', 'room_players', 'room_state',
+    'rooms', 'room_players', 'room_state', 'room_secrets',
     'game_stats_daily', 'game_stats_total', 'play_rate_limit'
   )
   and grantee in ('anon', 'service_role')
@@ -97,6 +97,7 @@ order by table_name, grantee;
 |----------|------|----------------|
 | `rooms`, `room_players`, `room_state` | `SELECT` | `DELETE, INSERT, SELECT, UPDATE` |
 | `game_stats_*`, `play_rate_limit` | （行なし） | `DELETE, INSERT, SELECT, UPDATE` |
+| `room_secrets` | （行なし・RLS 有効） | `DELETE, INSERT, SELECT, UPDATE` |
 
 `authenticated` は Supabase Auth 未使用のため付けていない。
 

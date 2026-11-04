@@ -87,8 +87,39 @@ if (anonKey) {
   } else {
     console.warn(`[warn] anon game_stats_total: ${anonStatsError.message}`);
   }
+
+  const { data: anonSecrets, error: anonSecretsError } = await anon
+    .from("room_secrets")
+    .select("room_id")
+    .limit(1);
+  if (
+    anonSecretsError &&
+    (anonSecretsError.code === "42501" ||
+      /permission denied/i.test(anonSecretsError.message))
+  ) {
+    console.log("[ok] anon denied on room_secrets (expected)");
+  } else if (!anonSecretsError && (!anonSecrets || anonSecrets.length === 0)) {
+    console.log("[ok] anon sees no room_secrets rows (RLS or no grant)");
+  } else if (!anonSecretsError) {
+    console.error("[fail] anon can read room_secrets — enable RLS (009) and revoke anon grants");
+    failed = true;
+  } else {
+    console.warn(`[warn] anon room_secrets: ${anonSecretsError.message}`);
+  }
 } else {
   console.warn("[skip] anon GRANT checks (set NEXT_PUBLIC_SUPABASE_ANON_KEY)");
+}
+
+const { error: secretsError } = await db.from("room_secrets").select("room_id").limit(1);
+if (secretsError) {
+  if (/room_secrets/i.test(secretsError.message) && /does not exist/i.test(secretsError.message)) {
+    console.warn("[warn] room_secrets table missing — run npm run db:migrate (008)");
+  } else {
+    console.error(`[fail] room_secrets (service_role): ${secretsError.message}`);
+    failed = true;
+  }
+} else {
+  console.log("[ok] room_secrets (service_role)");
 }
 
 process.exit(failed ? 1 : 0);
