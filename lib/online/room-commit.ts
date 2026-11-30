@@ -64,6 +64,7 @@ export async function commitRoomMove(
 export type StartGameResult =
   | { ok: true }
   | { ok: false; reason: "not-startable" }
+  | { ok: false; reason: "not-ready" }
   | { ok: false; reason: "error"; message: string; missingMigration: boolean };
 
 /**
@@ -74,14 +75,18 @@ export async function startRoomGameAtomic(
   db: SupabaseClient,
   params: {
     roomId: string;
+    playerId: string;
+    roundId: string | null;
     gameOptions: unknown;
     state: unknown;
     currentPlayer: number | null;
     secrets: unknown | null;
   }
 ): Promise<StartGameResult> {
-  const { data, error } = await db.rpc("room_start_game", {
+  const { data, error } = await db.rpc("room_start_game_with_ready", {
     p_room_id: params.roomId,
+    p_player_id: params.playerId,
+    p_round_id: params.roundId,
     p_game_options: params.gameOptions,
     p_state: params.state,
     p_current_player: params.currentPlayer,
@@ -95,5 +100,6 @@ export async function startRoomGameAtomic(
       missingMigration: isMissingHardeningMigration(error),
     };
   }
-  return data === true ? { ok: true } : { ok: false, reason: "not-startable" };
+  if (data === "started") return { ok: true };
+  return { ok: false, reason: data === "not-ready" ? "not-ready" : "not-startable" };
 }
