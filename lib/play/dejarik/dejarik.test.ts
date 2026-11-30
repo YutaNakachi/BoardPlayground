@@ -178,7 +178,7 @@ export function runDejarikChecks(assert: AssertFn) {
 
   const scoutMoveOnly = applyDejarikMove(scoutBoard, 10, outerIndex(2));
   assert(
-    scoutMoveOnly?.scoutPartial?.didMove && !scoutMoveOnly.scoutPartial.didAttack,
+    !!scoutMoveOnly?.scoutPartial?.didMove && !scoutMoveOnly.scoutPartial.didAttack,
     "dejarik scout move-only sets partial"
   );
   assert(scoutMoveOnly?.current === 0, "dejarik scout partial keeps turn");
@@ -195,7 +195,7 @@ export function runDejarikChecks(assert: AssertFn) {
   const afterAtk = applyDejarikAttack(scoutAttackFirst, 20, outerIndex(5));
   assert(
     afterAtk?.phase === "playing" &&
-      afterAtk.scoutPartial?.didAttack &&
+      !!afterAtk.scoutPartial?.didAttack &&
       !afterAtk.scoutPartial.didMove,
     "dejarik scout attack-first partial"
   );
@@ -471,7 +471,7 @@ export function runDejarikChecks(assert: AssertFn) {
     addPiece(cells, pieces, 174, outerIndex(9), 1, "scout");
   }, { stallCounters: [1, 0] });
   assert(
-    stallLabelForPlayer(loneLabel, 0)?.includes("あと2手"),
+    !!stallLabelForPlayer(loneLabel, 0)?.includes("あと2手"),
     "dejarik stall label shows remaining turns"
   );
 

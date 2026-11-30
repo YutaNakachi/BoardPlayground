@@ -179,7 +179,7 @@ export function runSenkaiSenkiChecks(assert: AssertFn) {
     { kind: "move", to: ssIndex(0, 0) }
   );
   assert(
-    scoutWin?.gameOver && scoutWin.winner === 0 && scoutWin.winReason === "ram",
+    !!scoutWin?.gameOver && scoutWin.winner === 0 && scoutWin.winReason === "ram",
     "senkai scout ram command wins"
   );
 
@@ -215,7 +215,7 @@ export function runSenkaiSenkiChecks(assert: AssertFn) {
     { kind: "shoot" }
   );
   assert(
-    shootWin?.gameOver && shootWin.winner === 0 && shootWin.winReason === "shoot",
+    !!shootWin?.gameOver && shootWin.winner === 0 && shootWin.winReason === "shoot",
     "senkai shoot command wins"
   );
 

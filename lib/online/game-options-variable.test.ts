@@ -1,5 +1,9 @@
 import { mergeGameOptions, validateGameOptions } from "./game-options";
 
+function firstPlayerOf(options: unknown): unknown {
+  return (options as { firstPlayer?: unknown } | null)?.firstPlayer;
+}
+
 function assert(cond: boolean, message: string) {
   if (!cond) throw new Error(message);
 }
@@ -7,7 +11,7 @@ function assert(cond: boolean, message: string) {
 const base = { playerCount: 4 as const };
 
 assert(
-  validateGameOptions("ludo", { ...base, firstPlayer: 2 })?.firstPlayer === 2,
+  firstPlayerOf(validateGameOptions("ludo", { ...base, firstPlayer: 2 })) === 2,
   "ludo stores firstPlayer 2"
 );
 assert(
@@ -15,7 +19,7 @@ assert(
   "ludo rejects firstPlayer 5"
 );
 assert(
-  mergeGameOptions("ludo", base, { firstPlayer: 3 })?.firstPlayer === 3,
+  firstPlayerOf(mergeGameOptions("ludo", base, { firstPlayer: 3 })) === 3,
   "rematch merge firstPlayer 3"
 );
 

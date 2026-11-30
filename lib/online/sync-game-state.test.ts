@@ -1,11 +1,12 @@
+import type { GameState } from "./moves";
 import { shouldApplyRemoteGameVersion } from "./sync-game-state";
 
 function assert(cond: boolean, message: string) {
   if (!cond) throw new Error(message);
 }
 
-const gameOver = { phase: "game-over" as const, winner: 0 };
-const playing = { phase: "playing" as const, winner: null };
+const gameOver = { phase: "game-over", winner: 0 } as unknown as GameState;
+const playing = { phase: "playing", winner: null } as unknown as GameState;
 
 assert(
   shouldApplyRemoteGameVersion(1, 48, playing, gameOver),
