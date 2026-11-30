@@ -134,7 +134,7 @@ export default async function GameDetailPage({ params }: Props) {
           ) : null}
         </div>
         {aliases.length > 0 ? (
-          <p className="mt-3 text-sm text-slate-400">別名: {aliases.join("・")}</p>
+          <p className="mt-3 text-sm text-slate-400">別名: {aliases.join("、")}</p>
         ) : null}
         <p className="mt-4 text-lg leading-relaxed text-slate-300">
           {game.description}

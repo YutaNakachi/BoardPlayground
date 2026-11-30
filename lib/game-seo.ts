@@ -70,7 +70,7 @@ function describeModes(game: GameMeta): string {
 /** ルールページの meta description */
 export function buildGameRulesDescription(game: GameMeta): string {
   const aliases = getGameAliases(game.slug);
-  const aliasText = aliases.length > 0 ? `（別名: ${aliases.join("・")}）` : "";
+  const aliasText = aliases.length > 0 ? `（別名: ${aliases.join("、")}）` : "";
   return `${game.title}${aliasText}のルールと遊び方。${game.description}${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}登録不要・無料でブラウザからすぐ遊べます。`;
 }
 
