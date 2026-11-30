@@ -22,6 +22,8 @@ export type RoomInfo = {
   /** 呼び出し元の席番号（トークンが無い・一致しないときは null） */
   mySeat: number | null;
   gameOptions: Record<string, unknown>;
+  roundId?: string;
+  rematchReadySeats?: number[];
 };
 
 export type RoomGameState = {
