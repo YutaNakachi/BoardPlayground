@@ -41,7 +41,7 @@ export default function AboutPage() {
         <ul className="list-disc space-y-2 pl-5 text-slate-300">
           <li>人数・時間・勝利条件を明確にしたルール設計</li>
           <li>例外・タイブレークまで書いた仕様書</li>
-          <li>同画面交代プレイのブラウザ実装</li>
+          <li>同じ画面で交代して遊べるブラウザ実装</li>
         </ul>
       </section>
 
