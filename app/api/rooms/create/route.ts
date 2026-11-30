@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { getRegisteredGameBySlug } from "@/lib/games";
 import { isValidPlayerId } from "@/lib/online/player-id";
 import { ROOM_PASSPHRASE_PLACEHOLDER } from "@/lib/online/room-auth";
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "create");
+  if (limited) return limited;
 
   let body: {
     gameSlug?: string;

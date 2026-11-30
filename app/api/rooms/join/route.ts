@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { isValidPlayerId } from "@/lib/online/player-id";
 import {
   generatePlayerToken,
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "join");
+  if (limited) return limited;
 
   let body: {
     code?: string;

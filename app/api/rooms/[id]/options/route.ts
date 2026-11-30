@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { mergeGameOptions } from "@/lib/online/game-options";
 import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
 import { isOnlineGame } from "@/lib/online/types";
@@ -11,6 +12,9 @@ export async function PATCH(request: Request, { params }: Params) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "options");
+  if (limited) return limited;
 
   const { id } = await params;
 

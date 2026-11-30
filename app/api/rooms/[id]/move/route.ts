@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { applyMove, type GameState, type MovePayload } from "@/lib/online/moves";
 import { commitRoomMove } from "@/lib/online/room-commit";
 import { ONLINE_HARDENING_MIGRATION_HINT } from "@/lib/online/room-schema";
@@ -26,6 +27,9 @@ export async function POST(request: Request, { params }: Params) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "move");
+  if (limited) return limited;
 
   const { id } = await params;
 
