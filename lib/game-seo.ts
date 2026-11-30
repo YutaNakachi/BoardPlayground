@@ -7,7 +7,6 @@ import { isOnlineGame } from "@/lib/online/types";
  * `lib/games.ts` にはフィールドを増やさず、ここで slug → 別名を持つ。
  */
 const GAME_ALIASES: Record<string, readonly string[]> = {
-  gomoku: ["五目"],
   "tic-tac-toe": ["まるばつゲーム", "○×ゲーム", "ティック・タック・トー"],
   "gravity-four": ["四目並べ"],
   mancala: ["マンカラ", "カラハ"],
