@@ -493,7 +493,7 @@ const games: GameMeta[] = [
     complexity: "easy",
     cpu: true,
     team: false,
-    tags: ["カード", "心理戦", "運要素"],
+    tags: ["そろえる", "心理戦", "運要素"],
     rulesSummary: [
       "手札は各7枚の牌。残りは山札。先手は好きな牌を1枚場に出す。",
       "以降は場の両端の数字と一致する牌を1枚出す。",
@@ -702,7 +702,7 @@ const games: GameMeta[] = [
     complexity: "easy",
     cpu: false,
     team: false,
-    tags: ["カード", "運要素"],
+    tags: ["そろえる", "運要素"],
     rulesSummary: [
       "36枚（18ペア）をレイヤー配置。上に乗っておらず、左右どちらかが開いている牌だけ選べる。",
       "同じ種類の牌を2枚選んで取り除く。",
