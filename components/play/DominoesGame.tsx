@@ -153,7 +153,7 @@ export function DominoesGame() {
     return (
       <SetupPanel
         title="ドミノ"
-        description="ダブルシックスの28枚を各7枚ずつ配ります。端の数字に合う牌を並べ、手札が先に空いた方が勝ち。"
+        description="0〜6の目の牌28枚から、各7枚ずつ配ります。端の数字に合う牌を並べ、手札を先に出し切った方の勝ち。"
         playerCount={2}
         playerOptions={[2]}
         onPlayerCount={() => {}}
