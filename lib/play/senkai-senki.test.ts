@@ -237,7 +237,7 @@ export function runSenkaiSenkiChecks(assert: AssertFn) {
     { kind: "rotate", facing: 1 }
   );
   assert(rotated?.lockedAfterRotate === 40, "senkai rotate locks same piece");
-  assert(rotated?.skipRotateGrant, "senkai rotate sets skip grant");
+  assert(!!rotated?.skipRotateGrant, "senkai rotate sets skip grant");
   assert(rotated?.current === 0, "senkai rotate keeps turn");
   assert(!rotated?.pieces[40].rotateToken, "senkai rotate consumes token");
 
@@ -322,7 +322,7 @@ export function runSenkaiSenkiChecks(assert: AssertFn) {
     { kind: "move", to: ssIndex(1, 2) }
   );
   assert(
-    cmdWin?.gameOver &&
+    !!cmdWin?.gameOver &&
       cmdWin.winner === 0 &&
       cmdWin.winReason === "ram",
     "senkai command ram command winReason ram"
