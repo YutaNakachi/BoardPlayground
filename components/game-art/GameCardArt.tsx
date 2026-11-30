@@ -1,4 +1,6 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
+import reversiCover from "@/public/games/reversi/catalog-cover.webp";
+import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
 import type { ReactNode } from "react";
 import { DejarikBoardPreview } from "@/components/game-art/DejarikBoardPreview";
 import { GravityFourBoardPreview } from "@/components/game-art/GravityFourBoardPreview";
@@ -34,50 +36,6 @@ function ArtFrame({
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-raised via-surface-raised/20 to-transparent"
       />
     </div>
-  );
-}
-
-function ReversiPreview() {
-  const stones: (0 | 1 | null)[] = Array(64).fill(null);
-  const set = (row: number, col: number, player: 0 | 1) => {
-    stones[row * 8 + col] = player;
-  };
-  set(3, 3, 1);
-  set(3, 4, 0);
-  set(4, 3, 0);
-  set(4, 4, 1);
-  set(2, 3, 0);
-  set(2, 4, 1);
-  set(5, 2, 1);
-  set(5, 5, 0);
-  set(1, 5, 1);
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#064e3b" />
-      {stones.map((cell, index) => {
-        const row = Math.floor(index / 8);
-        const col = index % 8;
-        const x = 6 + col * 13.5;
-        const y = 6 + row * 13.5;
-        return (
-          <g key={index}>
-            <rect x={x} y={y} width="12" height="12" rx="1.5" fill="#047857" opacity="0.9" />
-            {cell !== null ? (
-              <circle
-                cx={x + 6}
-                cy={y + 6}
-                r="4.5"
-                fill={cell === 0 ? "#18181b" : "#f4f4f5"}
-                stroke={cell === 0 ? "#000" : "#fff"}
-                strokeWidth="0.5"
-                opacity="0.95"
-              />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
   );
 }
 
@@ -644,44 +602,6 @@ function MahjongPreview() {
   );
 }
 
-function SlidePuzzlePreview() {
-  const tiles = [1, 2, 3, 4, 5, 6, 7, 8, null, 9, 10, 11, 12, 13, 14, 15];
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="12" fill="#1e293b" />
-      {tiles.map((tile, index) => {
-        const row = Math.floor(index / 4);
-        const col = index % 4;
-        const x = 24 + col * 18;
-        const y = 24 + row * 18;
-        if (tile === null) {
-          return (
-            <rect
-              key={index}
-              x={x}
-              y={y}
-              width="16"
-              height="16"
-              rx="3"
-              fill="#0f172a"
-              stroke="#475569"
-              strokeDasharray="2 2"
-            />
-          );
-        }
-        return (
-          <g key={index}>
-            <rect x={x} y={y} width="16" height="16" rx="3" fill="#6366f1" />
-            <text x={x + 8} y={y + 11} textAnchor="middle" fontSize="7" fill="#fff">
-              {tile}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function TttPreview() {
   const marks: (0 | 1 | null)[] = [0, null, 1, null, 0, 1, null, 0, null];
   const cellSize = 34;
@@ -866,7 +786,6 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   "king-and-spy": KingAndSpyPreview,
   "nebula-link": NebulaPreview,
   "senkai-senki": SenkaiSenkiPreview,
-  reversi: ReversiPreview,
   mancala: MancalaPreview,
   gomoku: GomokuPreview,
   checkers: CheckersPreview,
@@ -889,7 +808,6 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   klondike: KlondikePreview,
   spider: SpiderPreview,
   "mahjong-solitaire": MahjongPreview,
-  "slide-puzzle": SlidePuzzlePreview,
 };
 
 function bannerGradient(game: GameMeta): string {
@@ -901,12 +819,26 @@ function bannerGradient(game: GameMeta): string {
   return `linear-gradient(135deg, hsl(${hue} 55% 22%), #0a0e14 72%, #141c28)`;
 }
 
+const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
+  reversi: reversiCover,
+  "slide-puzzle": slidePuzzleCover,
+};
+
 export function GameCardArt({ game }: Props) {
+  const cover = CATALOG_COVERS[game.slug];
   const Preview = PREVIEWS[game.slug];
 
   return (
     <ArtFrame gradient={bannerGradient(game)}>
-      {Preview ? <Preview /> : null}
+      {cover ? (
+        <Image
+          src={cover}
+          alt=""
+          fill
+          sizes="(min-width: 1920px) 16vw, (min-width: 1680px) 20vw, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover object-[center_61%]"
+        />
+      ) : Preview ? <Preview /> : null}
     </ArtFrame>
   );
 }
