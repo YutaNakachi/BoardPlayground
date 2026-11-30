@@ -10,6 +10,7 @@ type Props = {
   onReplay?: () => void;
   replayLabel?: string;
   replayHint?: string;
+  replayError?: string | null;
   replayLoading?: boolean;
   replayLoadingLabel?: string;
   /** 再戦ボタンの直前に表示（先手選択など） */
@@ -30,6 +31,7 @@ export function ResultPanel({
   onReplay,
   replayLabel = "もう一度",
   replayHint,
+  replayError,
   replayLoading = false,
   replayLoadingLabel = "再戦準備中…",
   replayExtra,
@@ -61,6 +63,12 @@ export function ResultPanel({
       ) : null}
       {details ? <div className={inline ? "mt-2" : "mt-4"}>{details}</div> : null}
       {replayExtra ? <div className={inline ? "mt-4" : "mt-6"}>{replayExtra}</div> : null}
+      {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{replayError}</p> : null}
+      {!replayLoading && replayHint ? (
+        <p className={inline ? "mt-4 text-sm text-slate-400" : "mt-8 text-sm text-slate-400"} role="status">
+          {replayHint}
+        </p>
+      ) : null}
       {replayLoading ? (
         <p
           className={
@@ -82,10 +90,6 @@ export function ResultPanel({
         >
           {replayLabel}
         </button>
-      ) : !replayLoading && replayHint ? (
-        <p className={inline ? "mt-4 text-sm text-slate-400" : "mt-8 text-sm text-slate-400"}>
-          {replayHint}
-        </p>
       ) : null}
     </div>
   );

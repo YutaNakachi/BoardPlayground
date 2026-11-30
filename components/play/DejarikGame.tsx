@@ -403,10 +403,9 @@ export function DejarikGame() {
 
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ firstPlayer }),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   const winDetails =

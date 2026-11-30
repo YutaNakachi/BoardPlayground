@@ -358,10 +358,9 @@ export function DotsAndBoxesGame() {
   const totalBoxes = rows * cols;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch(startParams),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   return (

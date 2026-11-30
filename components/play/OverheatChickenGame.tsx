@@ -213,10 +213,9 @@ export function OverheatChickenGame() {
     : playerLabel(state.current);
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ firstPlayer }),
-    backToSetup,
-    online.rematchLoading
+    backToSetup
   );
 
   return (

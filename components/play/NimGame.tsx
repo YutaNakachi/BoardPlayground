@@ -246,10 +246,9 @@ export function NimGame() {
 
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ firstPlayer }),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   return (

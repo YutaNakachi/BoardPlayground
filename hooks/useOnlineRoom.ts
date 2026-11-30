@@ -48,10 +48,12 @@ import {
   joinRoom,
   RoomMoveError,
   sendRoomMove,
+  setRoomRematchReady,
   startRoomGame,
   updateRoomGameOptions,
   type StartRoomParams,
 } from "@/lib/online/room-client";
+import { rematchReadiness } from "@/lib/online/rematch-ready";
 import {
   parseRoomStateRow,
   realtimeHintNeedsRefetch,
@@ -94,6 +96,8 @@ export function useOnlineRoom(gameSlug: string) {
   const [mySeat, setMySeat] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [readyUpdating, setReadyUpdating] = useState(false);
+  const readyInFlight = useRef(false);
   const [movePending, setMovePending] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [roomSyncReady, setRoomSyncReady] = useState(true);
@@ -869,7 +873,7 @@ export function useOnlineRoom(gameSlug: string) {
 
   const handleRematch = useCallback(
     async (params?: StartRoomParams) => {
-      if (!room || loading) return;
+      if (!room?.roundId || loading || !rematchReadiness(room).allReady) return;
       const ended =
         phase === "finished" ||
         room.status === "finished" ||
@@ -877,10 +881,31 @@ export function useOnlineRoom(gameSlug: string) {
       if (!ended) return;
       pendingMoveRef.current = false;
       setMovePending(false);
-      await handleStart(params);
+      await handleStart({ ...params, roundId: room.roundId });
     },
     [room, phase, gameState, handleStart, loading]
   );
+
+  const handleRematchReady = useCallback(async (ready: boolean) => {
+    const token = playerTokenRef.current;
+    if (!room?.roundId || !token || readyInFlight.current) return;
+    readyInFlight.current = true;
+    setReadyUpdating(true);
+    setError(null);
+    try {
+      await setRoomRematchReady(room.id, token, room.roundId, ready);
+      if (roomRef.current?.id !== room.id) return;
+      broadcastGameOptions(room.gameOptions);
+      await refreshRoom(room.id);
+    } catch (e) {
+      if (roomRef.current?.id === room.id) {
+        setError(e instanceof Error ? e.message : "準備状態を保存できませんでした");
+      }
+    } finally {
+      readyInFlight.current = false;
+      setReadyUpdating(false);
+    }
+  }, [room, broadcastGameOptions, refreshRoom]);
 
   const applyServerMoveSuccess = useCallback(
     (
@@ -1155,6 +1180,7 @@ export function useOnlineRoom(gameSlug: string) {
       error,
       loading,
       rematchLoading,
+      readyUpdating,
       movePending,
       moveError,
       roomSyncReady,
@@ -1163,6 +1189,7 @@ export function useOnlineRoom(gameSlug: string) {
       handleUpdateGameOptions,
       handleStart,
       handleRematch,
+      handleRematchReady,
       handleMove,
       reset,
       refreshRoom,
@@ -1185,6 +1212,7 @@ export function useOnlineRoom(gameSlug: string) {
       error,
       loading,
       rematchLoading,
+      readyUpdating,
       movePending,
       moveError,
       roomSyncReady,
@@ -1193,6 +1221,7 @@ export function useOnlineRoom(gameSlug: string) {
       handleUpdateGameOptions,
       handleStart,
       handleRematch,
+      handleRematchReady,
       handleMove,
       reset,
       refreshRoom,

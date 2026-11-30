@@ -618,10 +618,9 @@ export function KingAndSpyGame() {
 
   const replayProps = getOnlineResultReplayProps(
     isOnlinePlay,
-    online.isHost,
+    online,
     () => online.handleRematch({ gameOptions: { hostStartsAsKing } }),
-    resetLocal,
-    online.rematchLoading
+    resetLocal
   );
 
   const rematchSidePicker =

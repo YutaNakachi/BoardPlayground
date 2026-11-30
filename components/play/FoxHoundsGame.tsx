@@ -375,10 +375,9 @@ export function FoxHoundsGame() {
 
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ gameOptions: { houndsSeat } }),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   const turnSeat =
