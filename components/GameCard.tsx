@@ -44,7 +44,7 @@ export function GameCard({ game, initialPlayCount }: Props) {
 
       <Link
         href={`/games/${game.slug}`}
-        className="pointer-events-auto absolute right-2 top-2 z-20 inline-flex min-h-11 items-center rounded-full border border-white/20 bg-black/55 px-4 text-sm text-fg backdrop-blur-sm transition hover:border-white/40 hover:bg-black/70 hover:text-white"
+        className="pointer-events-auto absolute right-2 top-2 z-20 inline-flex min-h-11 items-center rounded-full border border-white/20 bg-black/55 px-4 text-sm text-fg backdrop-blur-sm lg:min-h-9 lg:px-3.5 lg:text-xs transition hover:border-white/40 hover:bg-black/70 hover:text-white"
         aria-label={`${game.title}のルール`}
       >
         ルール
@@ -58,7 +58,7 @@ export function GameCard({ game, initialPlayCount }: Props) {
         <h3 className="font-display text-lg font-extrabold leading-snug tracking-tight text-white sm:text-xl">
           {game.title}
         </h3>
-        <p className="mt-1 flex-1 text-sm leading-relaxed text-fg-muted line-clamp-1 sm:line-clamp-2">
+        <p className="mt-1 text-sm leading-relaxed text-fg-muted line-clamp-1 sm:line-clamp-2">
           {game.description}
         </p>
         <div className="mt-auto flex min-w-0 flex-nowrap items-center gap-2 pt-3">
