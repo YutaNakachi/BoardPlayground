@@ -39,6 +39,11 @@ export function useRoomOption<T>(
   const [selectionByRoom, setSelectionByRoom] = useState<Record<string, T>>({});
   const persist = usePersistRoomOption<T>(online, key);
   const selection = roomId ? selectionByRoom[roomId] : undefined;
+  if (online.phase === "playing" && rematchDefault !== undefined && roomId && selection !== undefined) {
+    const next = { ...selectionByRoom };
+    delete next[roomId];
+    setSelectionByRoom(next);
+  }
 
   const onChange = useCallback(
     (next: T) => {
