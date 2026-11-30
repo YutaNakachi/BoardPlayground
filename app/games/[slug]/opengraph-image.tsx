@@ -67,7 +67,7 @@ export default async function GameOpenGraphImage({ params }: Props) {
             {title}
           </div>
           <div style={{ marginTop: 20, fontSize: 36, color: "#e2e8f0" }}>
-            ルールと遊び方｜無料でブラウザですぐ遊べる
+            ルールと遊び方をチェックして、無料ですぐ遊べる
           </div>
         </div>
 
