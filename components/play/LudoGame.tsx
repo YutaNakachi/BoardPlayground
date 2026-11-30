@@ -825,7 +825,7 @@ export function LudoGame() {
               />
             ) : undefined
           }
-          details={<p className="text-slate-400">4つのコマをすべてゴールしました。</p>}
+          details={<p className="text-fg-muted">4つのコマをすべてゴールしました。</p>}
         />
       )}
 
@@ -867,7 +867,7 @@ export function LudoGame() {
       )}
 
       {isOnline && online.mySeat >= 0 && !isGameOver ? (
-        <p className="flex items-center justify-center gap-2 text-sm text-slate-400">
+        <p className="flex items-center justify-center gap-2 text-sm text-fg-muted">
           <span
             className={`inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-white/30 ${ludoStyle(state.activePlayers[online.mySeat]).piece}`}
             aria-hidden
@@ -1036,7 +1036,7 @@ export function LudoGame() {
                 rolling={selfRolling}
               />
               {selfRolling ? (
-                <p className="text-sm text-slate-400">振っています…</p>
+                <p className="text-sm text-fg-muted">振っています…</p>
               ) : null}
             </div>
           ) : null}

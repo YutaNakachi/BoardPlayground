@@ -35,7 +35,7 @@ export function TurnBanner({
     >
       <div className="flex flex-wrap items-center gap-3">
         <span
-          className={`flex h-3.5 w-3.5 shrink-0 animate-pulse rounded-full ${style.dot} ${style.dotShadow}`}
+          className={`flex h-3.5 w-3.5 shrink-0 animate-pulse rounded-full motion-reduce:animate-none ${style.dot} ${style.dotShadow}`}
           aria-hidden
         />
         <p className="font-display text-lg font-extrabold tracking-tight text-white sm:text-xl">
@@ -52,7 +52,7 @@ export function TurnBanner({
             : "min-h-[1.25rem]"
         } ${hasSubtitle ? "" : "invisible"}`}
       >
-        {stats ? <span className="text-slate-400">{stats}</span> : null}
+        {stats ? <span className="text-fg-muted">{stats}</span> : null}
         {stats && (action || notice) ? (
           <span className="text-slate-500"> · </span>
         ) : null}

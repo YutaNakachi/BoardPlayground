@@ -1,3 +1,5 @@
+import { selectableClass } from "@/lib/chip-styles";
+
 type Props = {
   label: string;
   active: boolean;
@@ -16,15 +18,11 @@ export function FilterChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-10 text-sm transition ${
+      className={`min-h-11 text-sm transition ${
         layout === "stack"
           ? "w-full rounded-lg px-3 py-2 text-left"
           : "shrink-0 rounded-full px-4"
-      } ${
-        active
-          ? "bg-accent font-medium text-white"
-          : "bg-surface-raised text-slate-300 ring-1 ring-surface-border hover:text-white"
-      }`}
+      } ${selectableClass(active)}`}
     >
       {label}
     </button>

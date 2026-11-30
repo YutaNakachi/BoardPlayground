@@ -191,7 +191,7 @@ export function ChessGame() {
           winners={result.winners}
           draw={result.winners.length > 1}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">{result.message}</p>}
+          details={<p className="text-fg-muted">{result.message}</p>}
         />
       )}
 

@@ -30,7 +30,7 @@ export default function AboutPage() {
 
   return (
     <PageContainer>
-      <h1 className="text-3xl font-bold">制作代行について</h1>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight">制作代行について</h1>
       <p className="mt-4 leading-relaxed text-slate-300">
         {SITE_NAME}
         はオリジナル、許可あり、または商標を使わない伝統的なボードゲームをブラウザで公開・プレイする場です。アイデアのヒアリングからルール設計、Web化までを一貫して代行するサービスをココナラで提供します。受注・納品のやりとりはココナラ上で行い、このサイトは公開プレイと制作実績の置き場です。
@@ -52,7 +52,7 @@ export default function AboutPage() {
           <li>スタンダード：ラウンド進行や手札秘匿がある中規模</li>
           <li>フル：複数フェイズや独自ボードが必要な複雑ルール</li>
         </ul>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-fg-subtle">
           正式な金額はココナラの出品ページで提示します。工数はヒアリング後に確定します。
         </p>
       </section>
@@ -74,7 +74,7 @@ export default function AboutPage() {
           if (group.length === 0) return null;
           return (
             <div key={origin} className="space-y-2">
-              <h3 className="text-sm font-medium text-slate-400">
+              <h3 className="text-sm font-medium text-fg-muted">
                 {ORIGIN_LABEL[origin]}
               </h3>
               <ul className="space-y-2">
@@ -86,7 +86,7 @@ export default function AboutPage() {
                     >
                       {game.title}
                     </Link>
-                    <span className="text-sm text-slate-500">
+                    <span className="text-sm text-fg-subtle">
                       {" "}
                       — {game.players}人 · 約{game.durationMinutes}分
                     </span>
@@ -96,7 +96,7 @@ export default function AboutPage() {
             </div>
           );
         })}
-        <Link href="/" className="inline-flex text-sm text-slate-400 transition hover:text-white">
+        <Link href="/" className="inline-flex text-sm text-fg-muted transition hover:text-white">
           ゲーム一覧を見る
         </Link>
       </section>

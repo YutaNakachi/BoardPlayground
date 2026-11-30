@@ -22,11 +22,11 @@ export function OnlineHoundsSeatPicker({
 
   return (
     <div className="space-y-2">
-      <p className="text-center text-xs text-slate-400">猟犬</p>
+      <p className="text-center text-xs text-fg-muted">猟犬</p>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
           {getSeatDisplayName(players, value)}が猟犬
-          <span className="mt-1 block text-xs font-normal text-slate-500">
+          <span className="mt-1 block text-xs font-normal text-fg-subtle">
             {getSeatDisplayName(players, hareSeat)}がウサギ
           </span>
         </p>
@@ -44,7 +44,7 @@ export function OnlineHoundsSeatPicker({
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-slate-500">
+          <p className="text-center text-xs text-fg-subtle">
             {getSeatDisplayName(players, value)}が猟犬 →{" "}
             {getSeatDisplayName(players, hareSeat)}がウサギ
           </p>

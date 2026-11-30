@@ -26,7 +26,7 @@ export function KingAndSpyMatchPanel({
         <p className="text-sm font-semibold text-white">
           ラウンド{roundNumber}/{maxRounds}
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-fg-muted">
           先に3点差、または{maxRounds}ラウンドで得点多い方
         </p>
       </div>
@@ -41,10 +41,10 @@ export function KingAndSpyMatchPanel({
                 : "border-slate-700/60 bg-slate-950/40"
             }`}
           >
-            <p className="truncate text-xs text-slate-400">{seatLabels[seat]}</p>
+            <p className="truncate text-xs text-fg-muted">{seatLabels[seat]}</p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-white">
               {scores[seat]}
-              <span className="ml-1 text-sm font-normal text-slate-500">点</span>
+              <span className="ml-1 text-sm font-normal text-fg-subtle">点</span>
             </p>
             {state.phase !== "game-over" && (
               <p className="mt-1 text-xs text-slate-300">
@@ -61,7 +61,7 @@ export function KingAndSpyMatchPanel({
 
       {roundHistory.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-slate-400">ラウンド履歴</p>
+          <p className="mb-2 text-xs font-medium text-fg-muted">ラウンド履歴</p>
           <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">
             {[...roundHistory].reverse().map((row) => (
               <li
@@ -69,7 +69,7 @@ export function KingAndSpyMatchPanel({
                 className="flex flex-wrap items-center gap-x-2 rounded-lg bg-slate-950/50 px-2 py-1.5 text-slate-300"
               >
                 <span className="font-medium text-slate-200">R{row.round}</span>
-                <span className="text-slate-500">
+                <span className="text-fg-subtle">
                   {seatLabels[row.kingSeat]}=キング · {seatLabels[row.spySeat]}
                   =スパイ
                 </span>

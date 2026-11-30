@@ -27,8 +27,8 @@ export default async function RankingPage({ searchParams }: Props) {
     return (
       <PageContainer>
         <BackToHomeLink />
-        <h1 className="mt-4 text-2xl font-bold">プレイ回数ランキング</h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">プレイ回数ランキング</h1>
+        <p className="mt-2 text-sm text-fg-muted">
           ゲーム開始時にカウントされます（JST 基準）
         </p>
         <RankingTabs initialPeriod={period} initialRanking={[]} statsEnabled={false} />
@@ -44,8 +44,8 @@ export default async function RankingPage({ searchParams }: Props) {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-2xl font-bold">プレイ回数ランキング</h1>
-      <p className="mt-2 text-sm text-slate-400">
+      <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">プレイ回数ランキング</h1>
+      <p className="mt-2 text-sm text-fg-muted">
         ゲーム開始時にカウントされます（JST 基準）
       </p>
 

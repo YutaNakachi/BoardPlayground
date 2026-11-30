@@ -241,7 +241,7 @@ export function OverheatChickenGame() {
             ) : undefined
           }
           details={
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               水が溢れました。溢れさせた側の負けです。
             </p>
           }
@@ -256,7 +256,7 @@ export function OverheatChickenGame() {
         />
       ) : null}
 
-      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
+      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-fg-muted">
         {([0, 1] as const).map((seat) => (
           <span key={seat} className="inline-flex items-center gap-1.5">
             <span

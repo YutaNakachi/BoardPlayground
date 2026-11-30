@@ -16,7 +16,7 @@ export default function ContactPage() {
   return (
     <PageContainer className="max-w-2xl">
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">お問い合わせ</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">お問い合わせ</h1>
       <div className="mt-4 space-y-3 leading-relaxed text-slate-300">
         <p>
           不具合のご報告や、各種ご意見・ご要望は以下のフォームよりお送りください。返信が必要な場合は、ご入力いただいたメールアドレスへご連絡いたします。

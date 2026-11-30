@@ -389,7 +389,7 @@ export function NebulaLinkGame() {
   usePlaySetupNavigation(isSetupScreen, reset);
 
   const setupHint = (
-    <p className="text-xs text-slate-500">
+    <p className="text-xs text-fg-subtle">
       2人は北・南、3人は北・東・西（南は中立）、4人は四辺。初手はホーム辺から、2手目以降は自分のブロックに角だけでつなぎます。
     </p>
   );
@@ -628,7 +628,7 @@ export function NebulaLinkGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {resultIsDraw
                 ? "全員が連続パスし、引き分けになりました。"
                 : "星核を自分のホーム辺側に閉じ込めました。"}

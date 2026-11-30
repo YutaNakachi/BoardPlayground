@@ -452,7 +452,7 @@ export function KingAndSpyGame() {
         error={online.error}
         extra={() => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-slate-400">ホストの開始側</p>
+            <p className="text-center text-xs text-fg-muted">ホストの開始側</p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
@@ -497,7 +497,7 @@ export function KingAndSpyGame() {
           canStart: online.players.length >= 2,
           extra: (
             <div className="space-y-2">
-              <p className="text-center text-xs text-slate-400">
+              <p className="text-center text-xs text-fg-muted">
                 ホストの開始側
               </p>
               {online.isHost ? (
@@ -550,7 +550,7 @@ export function KingAndSpyGame() {
         error={online.error}
         extra={() => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-slate-400">プレイヤー1の開始側</p>
+            <p className="text-center text-xs text-fg-muted">プレイヤー1の開始側</p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
@@ -627,7 +627,7 @@ export function KingAndSpyGame() {
   const rematchSidePicker =
     isOnlinePlay && online.isHost ? (
       <div className="space-y-2">
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-fg-muted">
           再戦時のホストの側
         </p>
         <div className="flex justify-center gap-2">
@@ -699,7 +699,7 @@ export function KingAndSpyGame() {
       {!isGameOver && (
         <div className="space-y-2">
           {isOnlinePlay ? (
-            <p className="text-center text-xs text-slate-400">あなたの手札</p>
+            <p className="text-center text-xs text-fg-muted">あなたの手札</p>
           ) : null}
           <div
             className={`flex flex-wrap justify-center gap-2 sm:gap-3 ${handLocked ? "pointer-events-none opacity-50" : ""}`}
