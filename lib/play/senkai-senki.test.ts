@@ -20,7 +20,7 @@ import {
   type SenkaiState,
 } from "./senkai-senki";
 
-export type AssertFn = (cond: boolean, message: string) => void;
+export type AssertFn = (cond: unknown, message: string) => void;
 
 function pieceAtCell(state: SenkaiState, row: number, col: number): SenkaiPiece | null {
   const id = state.cells[ssIndex(row, col)];

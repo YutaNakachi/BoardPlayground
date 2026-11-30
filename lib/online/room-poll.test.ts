@@ -1,6 +1,6 @@
 import { acceptPolledSnapshot, mergePolledRoom } from "./room-poll";
 
-function assert(cond: boolean, message: string) {
+function assert(cond: unknown, message: string) {
   if (!cond) throw new Error(message);
 }
 
