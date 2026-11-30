@@ -17,6 +17,10 @@ type OnlineRoom = Pick<
   | "isHost"
   | "canStart"
   | "loading"
+  | "mySeat"
+  | "error"
+  | "leaving"
+  | "handleLeave"
 >;
 
 type Props = {
@@ -55,7 +59,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         {online.players.map((p) => (
           <li key={p.seatIndex}>
             席{p.seatIndex + 1}：{p.displayName}
-            {p.seatIndex === 0 ? "（ホスト）" : ""}
+            {p.seatIndex === room.hostSeat ? "（ホスト）" : ""}
           </li>
         ))}
       </ul>
@@ -68,7 +72,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         <button
           type="button"
           onClick={onStart}
-          disabled={online.loading}
+          disabled={online.loading || online.leaving}
           className="btn-game"
         >
           {online.loading ? "開始中…" : "ゲーム開始"}
@@ -80,6 +84,12 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
             : "ホストの開始を待っています…"}
         </p>
       )}
+      {online.error ? <p role="alert" className="text-sm text-red-300">{online.error}</p> : null}
+      {room.roundId && online.mySeat >= 0 ? (
+        <button type="button" onClick={online.handleLeave} disabled={online.leaving || online.loading} className="btn-secondary btn-sm">
+          {online.leaving ? "退出中…" : "部屋を退出"}
+        </button>
+      ) : null}
     </PlaySetupCard>
   );
 }

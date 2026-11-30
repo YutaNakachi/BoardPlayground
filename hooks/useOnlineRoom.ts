@@ -12,6 +12,7 @@ import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
 import { gameOptionsAfterRefresh } from "@/lib/online/first-player-sync";
 import { acceptPolledSnapshot, mergePolledRoom } from "@/lib/online/room-poll";
 import {
+  clearPendingJoin,
   pendingJoinMatchesUrlCode,
   readPendingJoin,
   readLastDisplayName,
@@ -46,6 +47,7 @@ import {
   createRoom,
   fetchRoom,
   joinRoom,
+  leaveRoom,
   RoomMoveError,
   sendRoomMove,
   setRoomRematchReady,
@@ -84,6 +86,8 @@ export function useOnlineRoom(gameSlug: string) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [readyUpdating, setReadyUpdating] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const leaveInFlight = useRef(false);
   const readyInFlight = useRef(false);
   const [movePending, setMovePending] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -241,14 +245,22 @@ export function useOnlineRoom(gameSlug: string) {
     ) {
       return null;
     }
+    // 開始の Realtime 通知より遅れて届いた待機スナップショットで盤面を消さない。
+    if (
+      !data.gameState && data.room.status === "waiting" &&
+      gameStateRef.current !== null && gameStateRef.current.phase !== "game-over"
+    ) {
+      return null;
+    }
     // 次の取得がすでに飛んでいても、この完了が未適用なら席一覧へ反映する。
     if (!acceptPolledSnapshot(seq, appliedRoomFetchSeqRef.current)) {
       return null;
     }
     appliedRoomFetchSeqRef.current = seq;
-    if (data.room.mySeat != null && data.room.mySeat !== mySeatRef.current) {
-      mySeatRef.current = data.room.mySeat;
-      setMySeat(data.room.mySeat);
+    const nextSeat = data.room.mySeat ?? -1;
+    if (nextSeat !== mySeatRef.current) {
+      mySeatRef.current = nextSeat;
+      setMySeat(nextSeat);
     }
     setRoom((prev) => {
       const keepOptions =
@@ -279,6 +291,11 @@ export function useOnlineRoom(gameSlug: string) {
       }
     } else if (data.room.status === "waiting") {
       setPhase("waiting");
+      setGameState(null);
+      gameStateRef.current = null;
+      setVersion(0);
+      versionRef.current = 0;
+      setCurrentPlayer(null);
     }
     setRoomSyncReady(true);
     return data;
@@ -682,6 +699,31 @@ export function useOnlineRoom(gameSlug: string) {
     }
   }, [room, broadcastGameOptions, refreshRoom]);
 
+  const handleLeave = useCallback(async () => {
+    const token = playerTokenRef.current;
+    if (!room?.roundId || !token || leaveInFlight.current) return;
+    leaveInFlight.current = true;
+    setLeaving(true);
+    setError(null);
+    try {
+      await leaveRoom(room.id, token, room.roundId);
+      if (roomRef.current?.id !== room.id || playerTokenRef.current !== token) return;
+      broadcastGameOptions();
+      clearPendingJoin();
+      reset();
+      setAutoJoinFailureCode(room.code);
+      router.replace(`/play/${gameSlug}`, { scroll: false });
+    } catch (e) {
+      if (roomRef.current?.id === room.id && playerTokenRef.current === token) {
+        setError(e instanceof Error ? e.message : "退出できませんでした");
+        void refreshRoom(room.id);
+      }
+    } finally {
+      leaveInFlight.current = false;
+      setLeaving(false);
+    }
+  }, [room, broadcastGameOptions, reset, router, gameSlug, refreshRoom]);
+
   const applyServerMoveSuccess = useCallback(
     (
       serverState: GameState,
@@ -952,6 +994,7 @@ export function useOnlineRoom(gameSlug: string) {
       loading,
       rematchLoading,
       readyUpdating,
+      leaving,
       movePending,
       moveError,
       roomSyncReady,
@@ -961,6 +1004,7 @@ export function useOnlineRoom(gameSlug: string) {
       handleStart,
       handleRematch,
       handleRematchReady,
+      handleLeave,
       handleMove,
       reset,
       refreshRoom,
@@ -984,6 +1028,7 @@ export function useOnlineRoom(gameSlug: string) {
       loading,
       rematchLoading,
       readyUpdating,
+      leaving,
       movePending,
       moveError,
       roomSyncReady,
@@ -993,6 +1038,7 @@ export function useOnlineRoom(gameSlug: string) {
       handleStart,
       handleRematch,
       handleRematchReady,
+      handleLeave,
       handleMove,
       reset,
       refreshRoom,
