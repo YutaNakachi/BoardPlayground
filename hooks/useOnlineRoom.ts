@@ -432,6 +432,22 @@ export function useOnlineRoom(gameSlug: string) {
     };
   }, [phase, room?.id, gameSlug, startPoll]);
 
+  // タブ復帰・回線復帰で即座に取り直す（スリープ中に Realtime を取りこぼしても追いつく）
+  useEffect(() => {
+    const roomId = room?.id;
+    if (!roomId) return;
+    const onWake = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshRoom(roomId).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("online", onWake);
+    return () => {
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("online", onWake);
+    };
+  }, [room?.id, refreshRoom]);
+
   const syncRoomUrl = useCallback(
     (code: string) => {
       const next = `/play/${gameSlug}?room=${encodeURIComponent(code)}`;
