@@ -28,10 +28,12 @@
 | 再接続 | トークンを `localStorage`（`bp_room_tokens`、部屋単位・3 日）に保存。`?room=CODE` を開くと同じ席へ戻る（別タブ・リロード可）。**別ブラウザ・別端末からは同じ席に戻れない** |
 | 在席 | Realtime Presence。相手が 5 秒以上いないと TurnBanner に「相手の接続が切れています」 |
 | 招待 | 待機画面に招待リンク（`/play/{slug}?room=CODE`）のコピー・共有 |
-| 終了後 | 同じ部屋・同じゲームで再戦（ホストが開始）。別ゲームへの切り替えは未対応 |
+| 終了後 | 参加者全員が「準備OK」を押すと、ホストが同じ部屋・同じゲームで再戦を開始できる（011）。開始前は準備を取り消せる。別ゲームへの切り替えは未対応 |
 | 退出 | 明示 API なし。DB 上は残り、期限で消える |
 
 関連コード: `hooks/useOnlineRoom.ts`, `app/api/rooms/`, `lib/online/`, `supabase/migrations/002_rooms.sql`, `supabase/migrations/010_online_hardening.sql`
+
+再戦の準備状態は対局ごとの識別子と一緒に保存し、開始時にリセットします。デプロイ前に `010_online_hardening.sql`、`011_online_rematch_ready.sql` の順で適用します。
 
 ### 期限切れ部屋の定期削除（任意）
 

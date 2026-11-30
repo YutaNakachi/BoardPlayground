@@ -57,6 +57,8 @@ export type RoomRowForView = {
   host_player_id: string;
   max_players: number | null;
   game_options?: unknown;
+  round_id?: string;
+  rematch_ready_seats?: number[];
 };
 
 /** API が返す部屋情報（RoomInfo 相当）。playerId は含めない。 */
@@ -76,6 +78,9 @@ export function buildRoomView(
     maxPlayers: room.max_players ?? 2,
     gameOptions: (room.game_options as Record<string, unknown> | null) ?? {},
     players: roster,
+    ...(room.round_id
+      ? { roundId: room.round_id, rematchReadySeats: room.rematch_ready_seats ?? [] }
+      : {}),
   };
 }
 
