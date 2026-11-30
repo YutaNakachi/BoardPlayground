@@ -7,11 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "catalog:doc": "npx tsx scripts/generate-game-catalog.mjs",
+    "catalog:doc": "tsx scripts/generate-game-catalog.mjs",
     "db:migrate": "bash scripts/apply-supabase-migrations.sh",
     "db:migrations": "bash scripts/list-supabase-migrations.sh",
     "db:check": "node scripts/check-supabase.mjs",
-    "env:check": "bash scripts/check-cloud-agent-dockerfile.sh"
+    "env:check": "bash scripts/check-cloud-agent-dockerfile.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
@@ -31,6 +34,7 @@
     "eslint-config-next": "^16.3.5",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.2"
   }
 }
