@@ -220,13 +220,21 @@ export function useOnlineRoom(gameSlug: string) {
 
   const refreshRoom = useCallback(
     async (roomId: string) => {
+    const playerToken = playerTokenRef.current;
     const revAtStart = optionsRevRef.current;
     const seq = ++roomFetchSeqRef.current;
     let data: Awaited<ReturnType<typeof fetchRoom>>;
     try {
       // トークンで自分の席が分かる（手札秘匿ゲームは自分の手札も返る）
-      data = await fetchRoom(roomId, playerTokenRef.current);
+      data = await fetchRoom(roomId, playerToken);
     } catch {
+      return null;
+    }
+    if (
+      data.room.id !== roomId ||
+      roomRef.current?.id !== roomId ||
+      playerTokenRef.current !== playerToken
+    ) {
       return null;
     }
     // 次の取得がすでに飛んでいても、この完了が未適用なら席一覧へ反映する。
@@ -361,6 +369,7 @@ export function useOnlineRoom(gameSlug: string) {
 
   const reset = useCallback(() => {
     clearRealtime();
+    roomRef.current = null;
     setPhase("idle");
     setRoom(null);
     setGameState(null);
