@@ -15,7 +15,6 @@ import {
 } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
 import { RoomCodeInput } from "@/components/play/shared/RoomCodeInput";
-import { RoomInviteLink } from "@/components/play/shared/RoomInviteLink";
 import type { PlayMode } from "@/lib/online/types";
 import { isOnlineGame } from "@/lib/online/types";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -44,16 +43,6 @@ type Props = {
   joinExtra?: ReactNode;
   /** URL の ?room= から部屋コードを事前入力 */
   initialJoinCode?: string | null;
-  /** Waiting room UI */
-  waiting?: {
-    code: string;
-    players: { displayName: string; seatIndex: number }[];
-    maxPlayers?: number;
-    isHost: boolean;
-    onStart: () => void;
-    canStart: boolean;
-    extra?: ReactNode;
-  };
 };
 
 export function OnlineSetupPanel({
@@ -72,7 +61,6 @@ export function OnlineSetupPanel({
   createExtra,
   joinExtra,
   initialJoinCode,
-  waiting,
 }: Props) {
   const { gameSlug } = usePlayPage();
   const { onlineEnabled, backendLoading } = usePlayStats();
@@ -90,7 +78,7 @@ export function OnlineSetupPanel({
   const [action, setAction] = useState<"create" | "join">("create");
 
   const urlJoinPrefill =
-    Boolean(initialJoinCode && !waiting) && action !== "create";
+    Boolean(initialJoinCode) && action !== "create";
   const shownAction = urlJoinPrefill ? "join" : action;
   const shownJoinCode = urlJoinPrefill
     ? joinCode || initialJoinCode || ""
@@ -113,52 +101,6 @@ export function OnlineSetupPanel({
       : typeof extra === "function"
         ? extra(localMatchKind)
         : extra;
-
-  if (waiting) {
-    const targetCount = waiting.maxPlayers ?? 2;
-    const remaining = Math.max(0, targetCount - waiting.players.length);
-    return (
-      <PlaySetupCard
-        title={remaining > 0 ? "対戦相手を待っています" : "全員そろいました"}
-        description="部屋コードか招待リンクを対戦相手に送ってください"
-      >
-        <p className="font-mono text-3xl font-bold tracking-widest text-accent">
-          {waiting.code}
-        </p>
-        <RoomInviteLink gameSlug={gameSlug} code={waiting.code} />
-        {waiting.extra}
-        <ul className="space-y-2 text-sm text-slate-300">
-          {waiting.players.map((p) => (
-            <li key={p.seatIndex}>
-              席{p.seatIndex + 1}：{p.displayName}
-              {p.seatIndex === 0 ? "（ホスト）" : ""}
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-slate-400">
-          {remaining > 0
-            ? `人数：${targetCount}人（あと${remaining}人）`
-            : `人数：${targetCount}人`}
-        </p>
-        {waiting.isHost && waiting.canStart ? (
-          <button
-            type="button"
-            onClick={waiting.onStart}
-            disabled={loading}
-            className="btn-game"
-          >
-            {loading ? "開始中…" : "ゲーム開始"}
-          </button>
-        ) : (
-          <p className="text-sm text-slate-400">
-            {remaining > 0
-              ? "参加者の入室を待っています…"
-              : "ホストの開始を待っています…"}
-          </p>
-        )}
-      </PlaySetupCard>
-    );
-  }
 
   return (
     <PlaySetupCard title={title} description={description}>

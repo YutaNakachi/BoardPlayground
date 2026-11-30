@@ -7,7 +7,10 @@ import { OverheatGlass } from "@/components/play/overheat-chicken/OverheatGlass"
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import {
   PlaySetupSection,
   setupPillClass,
@@ -121,8 +124,22 @@ export function OverheatChickenGame() {
     setLocalState(next);
   }, [isOnline, online, onlineState?.phase, localPhase, localState]);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        canStart={online.players.length >= 2}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -155,38 +172,6 @@ export function OverheatChickenGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="オーバーヒート・チキンレース"
-        description={SETUP_DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.players.length >= 2,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }

@@ -7,7 +7,10 @@ import { DiceFace } from "@/components/play/shared/DiceFace";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { SetupPanel } from "@/components/play/shared/SetupPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
@@ -660,8 +663,43 @@ export function LudoGame() {
     online.phase === "waiting";
   usePlaySetupNavigation(isSetupScreen, reset);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    const waitPlayerCount =
+      parsePlayerCount(online.room?.gameOptions) ?? online.maxPlayers;
+    const waitActivePlayers = initialLudo(waitPlayerCount).activePlayers;
+    const myWaitSeat = online.mySeat;
+    const myWaitPlayer =
+      myWaitSeat >= 0 ? waitActivePlayers[myWaitSeat] : undefined;
+    const myWaitStyle = myWaitPlayer != null ? ludoStyle(myWaitPlayer) : null;
+
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <>
+            {myWaitSeat >= 0 && myWaitStyle ? (
+              <p className="flex items-center justify-center gap-2 text-sm text-slate-300">
+                <span
+                  className={`inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white/40 ${myWaitStyle.piece}`}
+                  aria-hidden
+                />
+                あなた: 席 {myWaitSeat + 1}（
+                {formatSeatLabel(online.players, myWaitSeat)}）
+              </p>
+            ) : null}
+            <OnlineFirstPlayerPicker
+              key={`${online.room?.id ?? "room"}-${firstPlayer}`}
+              players={online.players}
+              value={firstPlayer}
+              seatCount={seatCount}
+              onChange={online.isHost ? onFirstPlayerChange : undefined}
+              readOnly={!online.isHost}
+            />
+          </>
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -700,62 +738,6 @@ export function LudoGame() {
             onChange={setPlayerCount}
           />
         }
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    const waitPlayerCount =
-      parsePlayerCount(online.room.gameOptions) ?? online.maxPlayers;
-    const waitActivePlayers = initialLudo(waitPlayerCount).activePlayers;
-    const myWaitSeat = online.mySeat;
-    const myWaitPlayer =
-      myWaitSeat >= 0 ? waitActivePlayers[myWaitSeat] : undefined;
-    const myWaitStyle =
-      myWaitPlayer != null ? ludoStyle(myWaitPlayer) : null;
-
-    return (
-      <OnlineSetupPanel
-        title="ルドー"
-        description="サイコロで6が出たらコマを出す。ぴったり止まって相手を戻し、4つすべてをゴールへ。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <>
-              {myWaitSeat >= 0 && myWaitStyle ? (
-                <p className="flex items-center justify-center gap-2 text-sm text-slate-300">
-                  <span
-                    className={`inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white/40 ${myWaitStyle.piece}`}
-                    aria-hidden
-                  />
-                  あなた: 席 {myWaitSeat + 1}（
-                  {formatSeatLabel(online.players, myWaitSeat)}）
-                </p>
-              ) : null}
-              <OnlineFirstPlayerPicker
-                key={`${online.room?.id ?? "room"}-${firstPlayer}`}
-                players={online.players}
-                value={firstPlayer}
-                seatCount={seatCount}
-                onChange={online.isHost ? onFirstPlayerChange : undefined}
-                readOnly={!online.isHost}
-              />
-            </>
-          ),
-        }}
       />
     );
   }
