@@ -1,6 +1,6 @@
 import { isTransientDbError, rosterFromQuery } from "./room-read";
 
-function assert(cond: boolean, message: string) {
+function assert(cond: unknown, message: string) {
   if (!cond) throw new Error(message);
 }
 

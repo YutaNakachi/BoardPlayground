@@ -15,7 +15,7 @@ import {
   nebulaRouletteButtonLabel,
 } from "./nebula-link";
 
-function assert(cond: boolean, message: string) {
+function assert(cond: unknown, message: string) {
   if (!cond) throw new Error(message);
 }
 

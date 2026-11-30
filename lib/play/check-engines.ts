@@ -163,7 +163,7 @@ import {
 import { runDejarikChecks } from "./dejarik/dejarik.test";
 import { runSenkaiSenkiChecks } from "./senkai-senki.test";
 
-function assert(cond: boolean, message: string) {
+function assert(cond: unknown, message: string) {
   if (!cond) throw new Error(message);
 }
 
