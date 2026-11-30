@@ -544,7 +544,7 @@ export function FoxHoundsGame() {
       <p className="text-center text-xs text-slate-500">
         {isOnline
           ? "猟犬が先手（部屋で役割を決めます）"
-          : "プレイヤー1＝猟犬（先手）／プレイヤー2＝ウサギ"}
+          : "プレイヤー1＝猟犬（先手）、プレイヤー2＝ウサギ"}
       </p>
     </div>
   );
