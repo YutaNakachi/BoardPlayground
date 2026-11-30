@@ -74,7 +74,7 @@ export function ShogiGame() {
       setWinner(null);
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
+    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
   );
 
   const moves = useMemo(
@@ -90,9 +90,10 @@ export function ShogiGame() {
     return moves.filter((m) => m.kind === "move" && m.from === selected);
   }, [moves, selected, dropPiece]);
 
+  const currentPlayer = state.current;
   const inCheck = useMemo(
-    () => phase === "playing" && isShogiKingInCheck(state.board, state.current),
-    [phase, state.board, state.current]
+    () => phase === "playing" && isShogiKingInCheck(state.board, currentPlayer),
+    [phase, state.board, currentPlayer]
   );
 
   const finishIfNeeded = useCallback((next: ShogiState) => {
@@ -149,24 +150,34 @@ export function ShogiGame() {
       }
       if (dropPiece) return;
       const piece = state.board[index];
-      if (!piece || piece.player !== state.current) {
+      if (!piece || piece.player !== currentPlayer) {
         setSelected(null);
         return;
       }
       if (!moves.some((m) => m.kind === "move" && m.from === index)) return;
       setSelected(index);
     },
-    [phase, destinations, apply, dropPiece, state.board, state.current, moves, humanTurn, cpuThinking]
+    [
+      phase,
+      destinations,
+      apply,
+      dropPiece,
+      state.board,
+      currentPlayer,
+      moves,
+      humanTurn,
+      cpuThinking,
+    ]
   );
 
   const onHandPiece = useCallback(
     (piece: Droppable) => {
       if (phase !== "playing" || !humanTurn || cpuThinking) return;
-      if (state.hands[state.current][piece] <= 0) return;
+      if (state.hands[currentPlayer][piece] <= 0) return;
       setSelected(null);
       setDropPiece((prev) => (prev === piece ? null : piece));
     },
-    [phase, state.hands, state.current, humanTurn, cpuThinking]
+    [phase, state.hands, currentPlayer, humanTurn, cpuThinking]
   );
 
   const backToSetup = useCallback(() => {

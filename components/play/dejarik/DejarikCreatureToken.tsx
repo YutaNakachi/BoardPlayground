@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { CreatureType } from "@/lib/play/dejarik/board";
 
 export const DEJARIK_TOKEN_SRC: Record<CreatureType, string> = {
@@ -41,9 +42,13 @@ export function DejarikCreatureToken({ type, faceDeg, baseColor }: Props) {
             "inset 0 2px 5px rgb(255 255 255 / 0.12), inset 0 -3px 6px rgb(0 0 0 / 0.4), 0 1px 4px rgb(0 0 0 / 0.5)",
         }}
       />
-      <img
+      <Image
         src={src}
         alt=""
+        width={1280}
+        height={720}
+        sizes="96px"
+        loading="eager"
         draggable={false}
         className="pointer-events-none absolute left-1/2 top-1/2 z-[1] h-[132%] w-[132%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
         style={{

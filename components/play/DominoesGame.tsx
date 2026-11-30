@@ -78,7 +78,7 @@ export function DominoesGame() {
       setNotice(null);
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
+    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuDomino = useCallback(

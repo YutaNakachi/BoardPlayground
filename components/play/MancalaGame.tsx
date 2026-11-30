@@ -482,12 +482,13 @@ export function MancalaGame() {
 
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const leaveToSetup = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") ||

@@ -257,12 +257,13 @@ export function DotsAndBoxesGame() {
 
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";

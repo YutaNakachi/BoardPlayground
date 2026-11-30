@@ -111,7 +111,7 @@ export function useCpuTurnScheduler<TState, TMove>({
     }, delayMs);
 
     return () => window.clearTimeout(timer);
-  }, [enabled, difficulty, state, chooseMove, applyMove, canActOnSnapshot]);
+  }, [enabled, difficulty, state, chooseMove, applyMove, canActOnSnapshot, stateRef]);
 }
 
 export function useStateRef<T>(value: T) {
