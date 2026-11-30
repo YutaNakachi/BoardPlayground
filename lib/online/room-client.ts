@@ -1,9 +1,17 @@
 import type { MovePayload } from "./moves";
 import { MOVE_CONFLICT_NOTICE } from "./move-sync";
 import { getOrCreatePlayerId } from "./player-id";
+import { PLAYER_TOKEN_HEADER } from "./player-token-header";
+import { readRoomTokenByCode, saveRoomToken } from "./room-token-store";
 import type { RoomGameState, RoomInfo, RoomPlayer } from "./types";
 
 const noStore: RequestInit = { cache: "no-store" };
+
+function jsonHeaders(playerToken?: string | null): HeadersInit {
+  return playerToken
+    ? { "Content-Type": "application/json", [PLAYER_TOKEN_HEADER]: playerToken }
+    : { "Content-Type": "application/json" };
+}
 
 export class RoomMoveError extends Error {
   readonly status: number;
@@ -57,6 +65,8 @@ type CreateRoomResponse = {
   roomId: string;
   code: string;
   playerId: string;
+  /** この席の操作用トークン（本人にだけ返る） */
+  playerToken: string;
   seatIndex: number;
 };
 
@@ -64,11 +74,12 @@ export type JoinRoomResponse = {
   roomId: string;
   code: string;
   playerId: string;
+  playerToken: string;
   seatIndex: number;
   status: string;
   gameSlug: string;
   players: RoomPlayer[];
-  hostPlayerId: string;
+  hostSeat: number | null;
   gameOptions?: Record<string, unknown>;
 };
 
@@ -88,7 +99,9 @@ export async function createRoom(
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "部屋の作成に失敗しました");
   }
-  return res.json();
+  const data = (await res.json()) as CreateRoomResponse;
+  saveRoomToken({ roomId: data.roomId, code: data.code, token: data.playerToken });
+  return data;
 }
 
 export async function joinRoom(
@@ -96,30 +109,34 @@ export async function joinRoom(
   displayName: string
 ): Promise<JoinRoomResponse> {
   const playerId = getOrCreatePlayerId();
+  // 同じブラウザで参加済みなら、保存済みトークンで同じ席へ戻る
+  const savedToken = readRoomTokenByCode(code);
   const res = await fetch("/api/rooms/join", {
     ...noStore,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: jsonHeaders(savedToken),
     body: JSON.stringify({ code, displayName, playerId }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "部屋への参加に失敗しました");
   }
-  return res.json();
+  const data = (await res.json()) as JoinRoomResponse;
+  saveRoomToken({ roomId: data.roomId, code: data.code, token: data.playerToken });
+  return data;
 }
 
 export async function fetchRoom(
   roomId: string,
-  playerId?: string
+  playerToken?: string | null
 ): Promise<{
   room: RoomInfo;
   gameState: RoomGameState | null;
 }> {
-  const query = playerId
-    ? `?playerId=${encodeURIComponent(playerId)}`
-    : "";
-  const res = await fetch(`/api/rooms/${roomId}${query}`, noStore);
+  const res = await fetch(`/api/rooms/${roomId}`, {
+    ...noStore,
+    headers: playerToken ? { [PLAYER_TOKEN_HEADER]: playerToken } : undefined,
+  });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "部屋情報の取得に失敗しました");
@@ -134,15 +151,14 @@ export type StartRoomParams = {
 
 export async function startRoomGame(
   roomId: string,
-  playerId: string,
+  playerToken: string,
   params?: StartRoomParams
 ): Promise<void> {
   const res = await fetch(`/api/rooms/${roomId}/start`, {
     ...noStore,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: jsonHeaders(playerToken),
     body: JSON.stringify({
-      playerId,
       firstPlayer: params?.firstPlayer,
       gameOptions: params?.gameOptions,
     }),
@@ -155,14 +171,14 @@ export async function startRoomGame(
 
 export async function updateRoomGameOptions(
   roomId: string,
-  playerId: string,
+  playerToken: string,
   gameOptions: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`/api/rooms/${roomId}/options`, {
     ...noStore,
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playerId, gameOptions }),
+    headers: jsonHeaders(playerToken),
+    body: JSON.stringify({ gameOptions }),
   });
   const body = (await res.json().catch(() => ({}))) as {
     error?: string;
@@ -176,15 +192,15 @@ export async function updateRoomGameOptions(
 
 export async function sendRoomMove(
   roomId: string,
-  playerId: string,
+  playerToken: string,
   move: MovePayload,
   expectedVersion: number
 ): Promise<RoomGameState> {
   const res = await fetch(`/api/rooms/${roomId}/move`, {
     ...noStore,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playerId, move, expectedVersion }),
+    headers: jsonHeaders(playerToken),
+    body: JSON.stringify({ move, expectedVersion }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

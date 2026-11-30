@@ -1,0 +1,64 @@
+import {
+  pruneRoomTokenEntries,
+  readRoomTokenByCode,
+  readRoomTokenByRoomId,
+  saveRoomToken,
+} from "./room-token-store";
+
+function assert(cond: boolean, message: string) {
+  if (!cond) throw new Error(message);
+}
+
+function memoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+  };
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const now = 10 * DAY;
+const s = memoryStorage();
+
+saveRoomToken({ roomId: "r1", code: "abc234", token: "t1" }, s, now);
+assert(readRoomTokenByRoomId("r1", s, now) === "t1", "部屋 ID で読める");
+assert(readRoomTokenByCode("ABC234", s, now) === "t1", "コード（大文字）で読める");
+assert(readRoomTokenByCode("ａｂｃ２３４", s, now) === "t1", "全角入力でも読める");
+assert(readRoomTokenByRoomId("r2", s, now) === null, "別の部屋は null");
+
+saveRoomToken({ roomId: "r1", code: "ABC234", token: "t1b" }, s, now + 1);
+assert(readRoomTokenByRoomId("r1", s, now + 1) === "t1b", "同じ部屋は上書き");
+
+saveRoomToken({ roomId: "r9", code: "ABC234", token: "t9" }, s, now + 2);
+assert(
+  readRoomTokenByRoomId("r1", s, now + 2) === null,
+  "同じコードの古い部屋（コード再利用）は消す"
+);
+assert(readRoomTokenByCode("ABC234", s, now + 2) === "t9", "新しい部屋のトークン");
+
+assert(
+  readRoomTokenByRoomId("r9", s, now + 4 * DAY) === null,
+  "期限（3日）を過ぎたら使わない"
+);
+
+const many = Array.from({ length: 30 }, (_, i) => ({
+  roomId: `r${i}`,
+  code: `C${i}`,
+  token: `t${i}`,
+  savedAt: now - i,
+}));
+const pruned = pruneRoomTokenEntries(many, now);
+assert(pruned.length === 20, "最大 20 件");
+assert(pruned[0].roomId === "r0", "新しい順に残す");
+
+const broken = {
+  getItem: () => "{not json",
+  setItem: () => undefined,
+};
+assert(readRoomTokenByRoomId("r1", broken, now) === null, "壊れた保存値でも落ちない");
+assert(readRoomTokenByRoomId("r1", null, now) === null, "storage なしでも落ちない");
+
+console.log("room-token-store.test.ts: ok");

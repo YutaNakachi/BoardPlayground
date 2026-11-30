@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import {
   initialCurrentPlayerSeat,
   mergeGameOptions,
@@ -11,16 +12,21 @@ import {
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
 import { createInitialState } from "@/lib/online/moves";
+import { startRoomGameAtomic } from "@/lib/online/room-commit";
+import { probeRoomSecretsTable } from "@/lib/online/room-secrets";
 import {
-  probeRoomSecretsTable,
-  roomSecretsWriteErrorMessage,
-  saveRoomSecrets,
-} from "@/lib/online/room-secrets";
-import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
+  isMissingGameOptionsColumn,
+  ONLINE_HARDENING_MIGRATION_HINT,
+} from "@/lib/online/room-schema";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
 import { parseOpeningSeat } from "@/lib/online/player-count";
 import { incrementPlayCount } from "@/lib/stats/record-play";
+import {
+  authenticateRoomMember,
+  isRoomExpired,
+  roomExpiredResponse,
+} from "@/lib/online/room-member";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -29,10 +35,12 @@ export async function POST(request: Request, { params }: Params) {
   if (backend instanceof Response) return backend;
   const { db } = backend;
 
+  const limited = await enforceRoomRateLimit(db, request, "start");
+  if (limited) return limited;
+
   const { id } = await params;
 
   let body: {
-    playerId?: string;
     firstPlayer?: number;
     gameOptions?: Record<string, unknown>;
   };
@@ -42,15 +50,12 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { playerId, firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions } =
+  const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions } =
     body;
-  if (!playerId) {
-    return NextResponse.json({ error: "playerId is required" }, { status: 400 });
-  }
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options, max_players")
+    .select("id, game_slug, status, host_player_id, game_options, max_players, expires_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -58,7 +63,7 @@ export async function POST(request: Request, { params }: Params) {
   if (roomSelectWithOptions.error && isMissingGameOptionsColumn(roomSelectWithOptions.error)) {
     const roomSelectBase = await db
       .from("rooms")
-      .select("id, game_slug, status, host_player_id, max_players")
+      .select("id, game_slug, status, host_player_id, max_players, expires_at")
       .eq("id", id)
       .maybeSingle();
     room = roomSelectBase.data
@@ -77,12 +82,28 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
   }
 
-  if (room.host_player_id !== playerId) {
+  if (isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
+  }
+
+  const member = await authenticateRoomMember(db, id, request);
+  if (member instanceof Response) return member;
+
+  if (room.host_player_id !== member.playerId) {
     return NextResponse.json({ error: "ホストのみ開始できます" }, { status: 403 });
   }
 
   if (room.status !== "waiting" && room.status !== "finished") {
-    return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
+    // 終局したのに status 更新だけ失敗した旧データは、終局状態なら再戦できる
+    const { data: stateRow } = await db
+      .from("room_state")
+      .select("state")
+      .eq("room_id", id)
+      .maybeSingle();
+    const phase = (stateRow?.state as { phase?: unknown } | null)?.phase;
+    if (room.status !== "playing" || phase !== "game-over") {
+      return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
+    }
   }
 
   const { count } = await db
@@ -155,50 +176,31 @@ export async function POST(request: Request, { params }: Params) {
       ? null
       : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
 
-  const { data: existingState } = await db
-    .from("room_state")
-    .select("room_id")
-    .eq("room_id", id)
-    .maybeSingle();
-
-  const statePayload = {
+  // 状態・手札・ステータスを 1 トランザクションで書く。
+  // 待機中・終局後の部屋だけが playing へ遷移するので、二重クリックでも 1 回しか始まらない。
+  const started = await startRoomGameAtomic(db, {
+    roomId: id,
+    gameOptions: gameOptionsToStore,
     state: initialState,
-    version: 1,
-    current_player: openingSeat,
-    updated_at: new Date().toISOString(),
-  };
+    currentPlayer: openingSeat,
+    secrets: isOnlineSecretGame(room.game_slug) ? secretsPayload : null,
+  });
 
-  const { error: stateError } = existingState
-    ? await db.from("room_state").update(statePayload).eq("room_id", id)
-    : await db.from("room_state").insert({ room_id: id, ...statePayload });
-
-  if (stateError) {
-    console.error("[rooms/start] room_state", stateError.message);
+  if (!started.ok) {
+    if (started.reason === "not-startable") {
+      return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
+    }
+    console.error("[rooms/start]", started.message);
     return NextResponse.json(
-      { error: "ゲーム状態の保存に失敗しました" },
-      { status: 500 }
+      {
+        error: started.missingMigration
+          ? ONLINE_HARDENING_MIGRATION_HINT
+          : "ゲーム状態の保存に失敗しました",
+      },
+      { status: started.missingMigration ? 503 : 500 }
     );
   }
 
-  if (isOnlineSecretGame(room.game_slug) && secretsPayload) {
-    try {
-      await saveRoomSecrets(db, id, secretsPayload, 1);
-    } catch (e) {
-      console.error("[rooms/start] secrets", e);
-      return NextResponse.json(
-        {
-          error: roomSecretsWriteErrorMessage(e),
-          code: "ROOM_SECRETS_WRITE_FAILED",
-        },
-        { status: 500 }
-      );
-    }
-  }
-
-  await db
-    .from("rooms")
-    .update({ status: "playing", game_options: gameOptionsToStore })
-    .eq("id", id);
   const countResult = await incrementPlayCount(db, room.game_slug);
   if (!countResult.ok) {
     console.error("[rooms/start] stats", countResult.message);

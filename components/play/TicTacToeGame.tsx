@@ -7,7 +7,10 @@ import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPla
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import {
   PlaySetupSection,
   PlaySetupStack,
@@ -300,8 +303,14 @@ export function TicTacToeGame() {
     </PlaySetupStack>
   );
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart(startParams)}
+        extra={hostLobbyExtra}
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -334,32 +343,6 @@ export function TicTacToeGame() {
               )
             : undefined
         }
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="三目並べ"
-        description="3×3のマスに交互に置き、縦・横・斜めで3つ並べた方が勝ちです。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart(startParams),
-          canStart: online.canStart,
-          extra: hostLobbyExtra,
-        }}
       />
     );
   }

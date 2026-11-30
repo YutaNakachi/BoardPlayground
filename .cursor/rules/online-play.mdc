@@ -30,9 +30,12 @@ alwaysApply: false
 
 - **部屋 API**: `app/api/rooms/create` / `join` / `[id]` / `start` / `move`
 - **同期**: `room_state` テーブル + Supabase Realtime（`hooks/useOnlineRoom.ts`）
-- **プレイヤー ID**: `localStorage`（`lib/online/player-id.ts`）
+- **プレイヤー ID**: `localStorage`（`lib/online/player-id.ts`）。**認証には使わない**
+- **プレイヤートークン**: 作成・参加時に発行（`lib/online/player-token.ts`、DB は `room_players.token_hash`）。操作 API は `x-player-token` で席を特定（`authenticateRoomMember`）。GET は他人の playerId を返さない
+- **書き込み**: 着手・開始は RPC `room_commit_move` / `room_start_game`（`lib/online/room-commit.ts`）で状態・手札・ステータスを原子的に更新
+- **Realtime**: ブロードキャストは偽装できるので**再取得の合図だけ**。状態の正本は API
 - **対応ゲーム**: `ONLINE_GAME_SLUGS`（`lib/online/types.ts`）。手札秘匿は `ONLINE_SECRET_GAME_SLUGS` + `room_secrets`
-- **部屋 TTL**: 24時間（`rooms.expires_at`）
+- **部屋 TTL**: 24時間（`rooms.expires_at`）。参加・開始・着手で延長。掃除は `cleanup_expired_rooms()`
 
 ## ゲームをオンライン対応する手順
 
@@ -74,7 +77,7 @@ Supabase は 2026-10-30 以降 `public` の新規テーブルに Data API 権限
 - **anon**: Realtime `postgres_changes` 用に `SELECT` が要るテーブルだけ（RLS で読み取り限定）
 - **service_role**: 部屋 API・統計 API 用に `SELECT, INSERT, UPDATE, DELETE`
 - **authenticated**: 本アプリは Supabase Auth 未使用のため通常は付けない
-- **RLS**: すべての `public` テーブルで有効化（Supabase Security Advisor）。anon 向け Realtime 用は `006` の SELECT ポリシー。サーバー専用（`room_secrets`、統計系）はポリシーなし + `anon`/`authenticated` への GRANT なし（`009_room_secrets_rls.sql` 参照）
+- **RLS**: すべての `public` テーブルで有効化（Supabase Security Advisor）。anon 向け Realtime 用は `006` の SELECT ポリシー（`010` 以降は `room_state` のみ。`rooms` / `room_players` は anon 不可）。サーバー専用（`room_secrets`、統計系）はポリシーなし + `anon`/`authenticated` への GRANT なし（`009_room_secrets_rls.sql` 参照）
 
 列追加のみのマイグレーションでは GRANT 追加は不要。`db reset` / プレビューブランチでも通るよう、テーブル作成マイグレーションに含める。
 

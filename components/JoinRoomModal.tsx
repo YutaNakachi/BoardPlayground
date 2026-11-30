@@ -143,8 +143,8 @@ export function JoinRoomModal({
               {connectingToSlug
                 ? "接続中…"
                 : loading
-                  ? "参加中…"
-                  : "参加する"}
+                  ? "入室中…"
+                  : "部屋に入る"}
             </button>
           </div>
         </div>
