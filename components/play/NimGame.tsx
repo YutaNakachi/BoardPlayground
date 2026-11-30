@@ -163,13 +163,14 @@ export function NimGame() {
 
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setSelectedHeap(null);
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";
