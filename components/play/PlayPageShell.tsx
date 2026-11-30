@@ -24,7 +24,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <PlayCatalogLink />
-          <h1 className="mt-2 text-2xl font-bold">{game.title}</h1>
+          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight">{game.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {setupNav.backToSetup ? (

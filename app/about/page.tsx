@@ -30,7 +30,7 @@ export default function AboutPage() {
 
   return (
     <PageContainer>
-      <h1 className="text-3xl font-bold">制作代行について</h1>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight">制作代行について</h1>
       <p className="mt-4 leading-relaxed text-slate-300">
         {SITE_NAME}
         はオリジナル、許可あり、または商標を使わない伝統的なボードゲームをブラウザで公開・プレイする場です。アイデアのヒアリングからルール設計、Web化までを一貫して代行するサービスをココナラで提供します。受注・納品のやりとりはココナラ上で行い、このサイトは公開プレイと制作実績の置き場です。

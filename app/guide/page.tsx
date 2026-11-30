@@ -34,7 +34,7 @@ export default function GuidePage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">このサイトについて</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">このサイトについて</h1>
       <p className="mt-4 text-lg leading-relaxed text-slate-300">
         {SITE_NAME}は、ブラウザですぐ遊べるボードゲームの遊び場です。アカウント登録やアプリのインストールは不要で、無料で利用できます。
       </p>

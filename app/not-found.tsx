@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <PageContainer className="py-24 text-center">
       <p className="text-sm font-medium tracking-widest text-accent">404</p>
-      <h1 className="mt-3 text-3xl font-bold">ページが見つかりません</h1>
+      <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight">ページが見つかりません</h1>
       <p className="mt-4 text-fg-muted">
         URL が間違っているか、ページが移動した可能性があります。
       </p>
