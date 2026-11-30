@@ -162,22 +162,12 @@ export function useOnlineRoom(gameSlug: string) {
     ): boolean => {
       const remoteGameOver = state.phase === "game-over";
       const secretSlug = roomRef.current?.gameSlug;
-      const nonSecret =
-        !!secretSlug && !isOnlineSecretGame(secretSlug as OnlineGameSlug);
       if (pendingMoveRef.current) {
         const secretInFlight =
           !!secretSlug &&
           isOnlineSecretGame(secretSlug) &&
           remoteVersion > versionRef.current;
         if (remoteVersion > versionRef.current && !remoteGameOver) {
-          pendingMoveRef.current = false;
-          setMovePending(false);
-        } else if (
-          nonSecret &&
-          options?.fromRefresh &&
-          remoteVersion >= versionRef.current &&
-          !remoteGameOver
-        ) {
           pendingMoveRef.current = false;
           setMovePending(false);
         } else if (!remoteGameOver && !secretInFlight) {
@@ -777,6 +767,12 @@ export function useOnlineRoom(gameSlug: string) {
       serverVersion: number,
       serverCurrentPlayer: number | null
     ) => {
+      // 応答より先に Realtime・ポーリングで新しい版（相手の次の手など）を受け取っていたら、
+      // 古い応答で盤面を巻き戻さない（「打った手が一瞬戻る」の原因だった）。
+      if (serverVersion <= versionRef.current) {
+        clearConflictNotice(versionRef.current);
+        return;
+      }
       versionRef.current = serverVersion;
       setVersion(serverVersion);
       setGameState(serverState);
@@ -861,11 +857,9 @@ export function useOnlineRoom(gameSlug: string) {
               currentVersion: versionRef.current,
               serverVersion,
             });
+            // 版番号だけを先に進めると、同じ版の正しい状態を取り直しても
+            // 「新しくない」と判定されて適用されなくなるため、印だけ残して取り直す。
             conflictAtVersionRef.current = nextVersion;
-            if (nextVersion > versionRef.current) {
-              versionRef.current = nextVersion;
-              setVersion(nextVersion);
-            }
             const newerLanded = versionRef.current > rollback.version;
             if (!newerLanded) {
               setGameState(rollback.state);
