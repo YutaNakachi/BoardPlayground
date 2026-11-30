@@ -8,6 +8,7 @@ import { useCatalogSidebar } from "@/components/CatalogSidebarContext";
 import { JoinRoomModal } from "@/components/JoinRoomModal";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { countSidebarFilters } from "@/lib/games";
+import { OPEN_JOIN_ROOM_EVENT } from "@/lib/join-room-events";
 import { SiteBrand } from "@/components/SiteBrand";
 import { SITE_GUTTER_CLASS, SITE_MAX_WIDTH_CLASS } from "@/lib/site-layout";
 import {
@@ -211,6 +212,16 @@ export function Header() {
     return pathname === playPath || pathname.startsWith(`${playPath}/`);
   }, [joinNavSlug, pathname]);
 
+  const openJoinRoom = useCallback(() => {
+    setJoinModalKey((k) => k + 1);
+    setJoinOpen(true);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(OPEN_JOIN_ROOM_EVENT, openJoinRoom);
+    return () => window.removeEventListener(OPEN_JOIN_ROOM_EVENT, openJoinRoom);
+  }, [openJoinRoom]);
+
   const finishJoinNavigation = useCallback(() => {
     setJoinNavSlug(null);
     setJoinOpen(false);
@@ -263,10 +274,7 @@ export function Header() {
             {onlineEnabled ? (
               <button
                 type="button"
-                onClick={() => {
-                  setJoinModalKey((k) => k + 1);
-                  setJoinOpen(true);
-                }}
+                onClick={openJoinRoom}
                 className={`${headerActionClass} border-surface-border bg-surface-raised/60`}
                 aria-label="部屋に入る"
               >
