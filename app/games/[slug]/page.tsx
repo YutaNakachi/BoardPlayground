@@ -10,9 +10,15 @@ import { GameRulesView } from "@/components/rules/GameRulesView";
 import { TAG_CHIP_CLASS } from "@/lib/chip-styles";
 import { loadGameRules } from "@/lib/game-rules";
 import {
+  buildGameRulesDescription,
+  buildGameRulesTitle,
+  getGameKeywords,
+} from "@/lib/game-seo";
+import {
   getAllRegisteredGames,
   getRegisteredGameBySlug,
 } from "@/lib/games";
+import { buildPageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -25,8 +31,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = getRegisteredGameBySlug(slug);
   if (!game) return { title: "ゲームが見つかりません" };
   return {
-    title: game.title,
-    description: game.description,
+    ...buildPageMetadata({
+      title: buildGameRulesTitle(game),
+      description: buildGameRulesDescription(game),
+      path: `/games/${game.slug}`,
+      noindex: !game.listed,
+    }),
+    keywords: getGameKeywords(game),
   };
 }
 
