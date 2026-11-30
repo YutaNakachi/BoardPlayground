@@ -490,7 +490,7 @@ export function SenkaiSenkiGame() {
               ? "CPU"
               : matchKind === "cpu" && state.current === humanSeat
                 ? "あなた"
-                : `プレイヤー ${state.current + 1}`
+                : `プレイヤー${state.current + 1}`
           }
           action={
             cpuThinking

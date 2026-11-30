@@ -182,7 +182,7 @@ export function DominoesGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー ${state.current + 1}`
+          `プレイヤー${state.current + 1}`
         )}
         action={
           cpuThinking

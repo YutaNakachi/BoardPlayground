@@ -361,7 +361,7 @@ export function NebulaLinkGame() {
     }
     const next = applyNebulaPass(game);
     if (!next) return;
-    setNotice(`プレイヤー ${game.currentPlayer + 1} がパスしました。`);
+    setNotice(`プレイヤー${game.currentPlayer + 1}がパスしました。`);
     setSelectedPieceId(null);
     setRotation(0);
     setHoverIndex(null);
@@ -645,7 +645,7 @@ export function NebulaLinkGame() {
               ? "…"
               : isOnline
                 ? formatSeatLabel(online.players, game.currentPlayer)
-                : `プレイヤー ${game.currentPlayer + 1}`
+                : `プレイヤー${game.currentPlayer + 1}`
           }
           subtitleLines={2}
           stats={`ホーム辺：${homeEdgeLabel(home)} · 置ける手 ${legalMoves.length}`}
@@ -723,7 +723,7 @@ export function NebulaLinkGame() {
                   ? "cursor-pointer"
                   : "cursor-default"
               } flex items-center justify-center`}
-              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー ${owner + 1}`}
+              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー${owner + 1}`}
             >
               {isCore ? "★" : null}
             </div>

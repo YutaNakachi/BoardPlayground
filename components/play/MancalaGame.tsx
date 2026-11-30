@@ -617,13 +617,13 @@ export function MancalaGame() {
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 0)
-                  : "プレイヤー 1"}
+                  : "プレイヤー1"}
                 のゴール: {displayPits[6]} 個
               </li>
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 1)
-                  : "プレイヤー 2"}
+                  : "プレイヤー2"}
                 のゴール: {displayPits[13]} 個
               </li>
             </ul>

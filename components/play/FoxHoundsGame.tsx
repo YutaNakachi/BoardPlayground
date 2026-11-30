@@ -424,7 +424,7 @@ export function FoxHoundsGame() {
                   PLAYER_LABELS[activeCurrent]
                 )
               : localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-                  `プレイヤー ${activeCurrent + 1}（${PLAYER_LABELS[activeCurrent]}）`
+                  `プレイヤー${activeCurrent + 1}（${PLAYER_LABELS[activeCurrent]}）`
                 )
           }
           stats={[

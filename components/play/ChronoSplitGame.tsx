@@ -107,7 +107,7 @@ export function ChronoSplitGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={game.currentPlayer}
-        playerLabel={`プレイヤー ${game.currentPlayer + 1}`}
+        playerLabel={`プレイヤー${game.currentPlayer + 1}`}
         stats={`山札 ${game.deck.length} 枚`}
         action={selectedId ? "空枠を選ぶ" : "場のカードを選ぶ"}
       />

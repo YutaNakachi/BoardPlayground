@@ -58,7 +58,7 @@ const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
   const stone = state.playerStone[player];
-  return `プレイヤー ${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
+  return `プレイヤー${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
 }
 
 type HexBoardProps = {

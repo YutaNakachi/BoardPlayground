@@ -767,7 +767,7 @@ export function LudoGame() {
     const seat = state.activePlayers.indexOf(player);
     const name = isOnline
       ? getSeatDisplayName(online.players, seat)
-      : `プレイヤー ${seat + 1}`;
+      : `プレイヤー${seat + 1}`;
     return count > 1 ? `${name}のコマ ${count}個` : `${name}のコマ`;
   };
 
@@ -844,7 +844,7 @@ export function LudoGame() {
                     online.players,
                     state.activePlayers.indexOf(state.current)
                   )
-                : `プレイヤー ${state.activePlayers.indexOf(state.current) + 1}`
+                : `プレイヤー${state.activePlayers.indexOf(state.current) + 1}`
           }
           action={
             isOnline && !online.roomSyncReady

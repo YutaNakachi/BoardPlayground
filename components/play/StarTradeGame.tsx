@@ -150,7 +150,7 @@ export function StarTradeGame() {
     return (
       <HandoffGate
         eyebrow={`ラウンド ${round} / 3 · 山札 ${deck.length} 枚`}
-        title={`プレイヤー ${currentPlayer + 1} の番です`}
+        title={`プレイヤー${currentPlayer + 1}の番です`}
         description="端末を渡したら、手札を見る準備ができてから開始してください。"
         onContinue={() => setPhase("playing")}
       />
@@ -203,7 +203,7 @@ export function StarTradeGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={currentPlayer}
-        playerLabel={`プレイヤー ${currentPlayer + 1}`}
+        playerLabel={`プレイヤー${currentPlayer + 1}`}
         stats={`ラウンド ${round} / 3 · 山札 ${deck.length} 枚`}
         action={turnStep === "draw" ? "山札から引く" : "手札を1枚出す"}
       />

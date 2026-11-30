@@ -420,12 +420,12 @@ export function DejarikGame() {
             ? "あなたの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
-              : `プレイヤー ${activeState!.winner! + 1} の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+              : `プレイヤー${activeState!.winner! + 1}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUがあなたのクリーチャーをすべて除去しました。"
-              : `プレイヤー ${activeState!.winner! + 1} が相手のクリーチャーをすべて除去しました。`
+              : `プレイヤー${activeState!.winner! + 1}が相手のクリーチャーをすべて除去しました。`
       : null;
 
   if (online.completingPendingJoin) {
@@ -506,7 +506,7 @@ export function DejarikGame() {
       ? "CPU"
       : matchKind === "cpu" && turnPlayer === humanSeat
         ? "あなた"
-        : `プレイヤー ${turnPlayer + 1}`;
+        : `プレイヤー${turnPlayer + 1}`;
 
   const defaultPlayingAction =
     scoutEndVisible && selectedPieceId === null
@@ -566,12 +566,12 @@ export function DejarikGame() {
               ? `配置 ${activeState.placementStep + 1}/8 · 先攻は${
                   isOnline
                     ? formatSeatLabel(roomPlayers, activeState.firstPlayer)
-                    : `プレイヤー ${activeState.firstPlayer + 1}`
+                    : `プレイヤー${activeState.firstPlayer + 1}`
                 }`
               : [
                   isOnline
                     ? `先攻: ${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
-                    : `先攻: プレイヤー ${activeState.firstPlayer + 1}`,
+                    : `先攻: プレイヤー${activeState.firstPlayer + 1}`,
                   stallLabelForPlayer(activeState, turnPlayer),
                 ]
                   .filter(Boolean)
@@ -589,7 +589,7 @@ export function DejarikGame() {
                 (activeState.placementStep === 0
                   ? isOnline
                     ? `配置は後攻の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
-                    : `配置は後攻のプレイヤー ${placementSecond + 1} からです。`
+                    : `配置は後攻のプレイヤー${placementSecond + 1}からです。`
                   : undefined)
               : scoutEndVisible
                 ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"
