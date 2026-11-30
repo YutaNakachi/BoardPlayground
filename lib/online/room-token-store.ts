@@ -100,6 +100,16 @@ export function readRoomTokenByRoomId(
   return hit?.token ?? null;
 }
 
+export function removeRoomToken(
+  roomId: string,
+  token: string,
+  storage: StorageLike | null = defaultStorage()
+): void {
+  writeAll(storage, readAll(storage).filter((entry) =>
+    entry.roomId !== roomId || entry.token !== token
+  ));
+}
+
 export function readRoomTokenByCode(
   code: string,
   storage: StorageLike | null = defaultStorage(),

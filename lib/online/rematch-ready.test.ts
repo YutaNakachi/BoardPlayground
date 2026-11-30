@@ -32,7 +32,9 @@ const online = {
   isHost: false,
   rematchLoading: false,
   readyUpdating: false,
+  leaving: false,
   error: null,
+  handleLeave: () => {},
   handleRematchReady: (ready: boolean) => { submitted = ready; },
 };
 const start = () => {};

@@ -2,6 +2,7 @@ import {
   pruneRoomTokenEntries,
   readRoomTokenByCode,
   readRoomTokenByRoomId,
+  removeRoomToken,
   saveRoomToken,
 } from "./room-token-store";
 
@@ -38,6 +39,14 @@ assert(
   "同じコードの古い部屋（コード再利用）は消す"
 );
 assert(readRoomTokenByCode("ABC234", s, now + 2) === "t9", "新しい部屋のトークン");
+removeRoomToken("r9", "previous-token", s);
+assert(readRoomTokenByRoomId("r9", s, now + 2) === "t9", "退出時に別タブで発行された新しいトークンを消さない");
+const exitStorage = memoryStorage();
+saveRoomToken({ roomId: "r1", code: "ABC234", token: "t1" }, exitStorage, now);
+saveRoomToken({ roomId: "r2", code: "DEF234", token: "t2" }, exitStorage, now);
+removeRoomToken("r1", "t1", exitStorage);
+assert(readRoomTokenByRoomId("r1", exitStorage, now) === null, "退出した席のトークンを消す");
+assert(readRoomTokenByRoomId("r2", exitStorage, now) === "t2", "他の部屋のトークンは保持する");
 
 assert(
   readRoomTokenByRoomId("r9", s, now + 4 * DAY) === null,

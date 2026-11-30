@@ -13,6 +13,7 @@ type Props = {
   replayError?: string | null;
   replayLoading?: boolean;
   replayLoadingLabel?: string;
+  onLeave?: () => void;
   /** 再戦ボタンの直前に表示（先手選択など） */
   replayExtra?: ReactNode;
   /** オンライン対局など、席番号以外の勝者表示名を使う場合（指定時は CPU 自動変換より優先） */
@@ -34,6 +35,7 @@ export function ResultPanel({
   replayError,
   replayLoading = false,
   replayLoadingLabel = "再戦準備中…",
+  onLeave,
   replayExtra,
   winnersLabel,
   solo = false,
@@ -90,6 +92,11 @@ export function ResultPanel({
         >
           {replayLabel}
         </button>
+      ) : null}
+      {!replayLoading && onLeave ? (
+        <div className="mt-3">
+          <button type="button" onClick={onLeave} className="btn-secondary btn-sm">部屋を退出</button>
+        </div>
       ) : null}
     </div>
   );
