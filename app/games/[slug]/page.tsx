@@ -17,6 +17,7 @@ import {
   getTagCategory,
 } from "@/lib/categories";
 import { TAG_CHIP_CLASS } from "@/lib/chip-styles";
+import { extractGameFaq } from "@/lib/game-faq";
 import { loadGameRules } from "@/lib/game-rules";
 import {
   buildGameRulesDescription,
@@ -28,7 +29,7 @@ import {
   getAllRegisteredGames,
   getRegisteredGameBySlug,
 } from "@/lib/games";
-import { buildPageMetadata, gameJsonLd } from "@/lib/seo";
+import { buildPageMetadata, faqPageJsonLd, gameJsonLd } from "@/lib/seo";
 import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
 
 const CHIP_LINK_CLASS =
@@ -65,6 +66,7 @@ export default async function GameDetailPage({ params }: Props) {
   const rules = loadGameRules(slug, game);
   if (!rules) notFound();
 
+  const faq = extractGameFaq(rules.sections);
   const aliases = getGameAliases(game.slug);
   const originCategory = getOriginCategory(game.origin);
   const related = getRelatedGames(game, 4);
@@ -175,6 +177,7 @@ export default async function GameDetailPage({ params }: Props) {
       ) : null}
 
       <JsonLd data={gameJsonLd(game, { aliases, description: buildGameRulesDescription(game) })} />
+      {faq.length > 0 ? <JsonLd data={faqPageJsonLd(faq)} /> : null}
     </PageContainer>
   );
 }
