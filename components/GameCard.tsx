@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
-import { CpuBadge, GameMetaIndicators, OnlineBadge } from "@/components/GameMetaIndicators";
+import { GameMetaIndicators } from "@/components/GameMetaIndicators";
+import { CpuBadge, OnlineBadge } from "@/components/ui/Badge";
 import { OriginChip } from "@/components/OriginChip";
 import { PlayCountIndicator } from "@/components/PlayCountIndicator";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -34,8 +35,8 @@ export function GameCard({ game, initialPlayCount }: Props) {
 
       {showOnline || showCpu ? (
         <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5">
-          {showOnline ? <OnlineBadge /> : null}
-          {showCpu ? <CpuBadge /> : null}
+          {showOnline ? <OnlineBadge className="backdrop-blur-sm" /> : null}
+          {showCpu ? <CpuBadge className="backdrop-blur-sm" /> : null}
         </div>
       ) : null}
 

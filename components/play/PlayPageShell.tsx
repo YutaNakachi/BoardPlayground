@@ -5,6 +5,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { PlayCatalogLink } from "@/components/play/PlayCatalogLink";
 import { PlayPageProvider, usePlayPage } from "@/components/play/PlayPageContext";
 import { GameRulesOverlay } from "@/components/rules/GameRulesOverlay";
+import { Badge } from "@/components/ui/Badge";
 import type { GameRulesDocument } from "@/lib/game-rules";
 import type { GameMeta } from "@/lib/games";
 
@@ -43,13 +44,13 @@ function PlayPageShellInner({ game, rules, children }: Props) {
             ルール
           </button>
           {playMode.mode === "online" ? (
-            <span className="badge-online">
+            <Badge variant="online">
               オンライン · {playMode.roomCode ?? "接続中"}
-            </span>
+            </Badge>
           ) : playMode.mode === "cpu" ? (
-            <span className="badge-cpu">CPU対戦</span>
+            <Badge variant="cpu">CPU対戦</Badge>
           ) : (
-            <span className="badge-local">ローカルプレイ</span>
+            <Badge variant="local">ローカルプレイ</Badge>
           )}
         </div>
       </div>

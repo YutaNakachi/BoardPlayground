@@ -1,8 +1,6 @@
 /** ダーク背景向けチップ（コントラスト確保） */
-export const META_CHIP_CLASS =
+export const TAG_CHIP_CLASS =
   "rounded-md bg-surface-overlay px-2 py-0.5 text-xs text-fg/85 ring-1 ring-surface-border";
-
-export const TAG_CHIP_CLASS = META_CHIP_CLASS;
 
 /**
  * 選択式のピル・チップ（絞り込みチップ・準備画面の選択肢）で共通の見た目。
