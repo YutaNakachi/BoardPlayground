@@ -63,7 +63,7 @@ export function PlayModeLocalOnlineTabs({
         </button>
       </div>
       {showUnsupportedHint ? (
-        <p className="mt-2 text-center text-xs text-slate-500">
+        <p className="mt-2 text-center text-xs text-fg-subtle">
           オンライン未対応
         </p>
       ) : null}

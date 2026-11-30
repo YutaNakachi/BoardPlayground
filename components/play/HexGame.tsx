@@ -58,7 +58,7 @@ const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
   const stone = state.playerStone[player];
-  return `プレイヤー ${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
+  return `プレイヤー${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
 }
 
 type HexBoardProps = {
@@ -479,7 +479,7 @@ export function HexGame() {
             ) : undefined
           }
           details={
-            winDetails ? <p className="text-slate-400">{winDetails}</p> : undefined
+            winDetails ? <p className="text-fg-muted">{winDetails}</p> : undefined
           }
         />
       )}
@@ -498,20 +498,20 @@ export function HexGame() {
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#ff7d9e]" />
-          赤: 南北
+          赤：南北
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#62b4ff]" />
-          青: 東西
+          青：東西
         </span>
         {!isOnline && !isGameOver && (
           <button
             type="button"
             onClick={resetLocal}
-            className="rounded-full border border-white/10 px-3 py-1 text-slate-400 transition hover:border-white/20 hover:text-slate-200"
+            className="rounded-full border border-surface-border px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
             リセット
           </button>
@@ -541,7 +541,7 @@ export function HexGame() {
           <button
             type="button"
             onClick={handleDeclineSwap}
-            className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10"
+            className="btn-secondary btn-sm rounded-full"
           >
             そのまま打つ
           </button>

@@ -138,7 +138,7 @@ const BASE_CATEGORIES: readonly CategoryDef[] = [
       "3〜4人で遊べる無料のボードゲーム一覧。家族や友だちとの集まりで、1台の画面を回して遊べます。",
     intro: [
       "3人以上で遊べるボードゲームを集めました。家族や友だちが集まったときに、1台のスマホやパソコンを回しながらみんなで遊べます。",
-      `オンライン部屋に対応したゲームなら、離れた場所にいる仲間とも一緒に遊べます。${COMMON_FOOTER}`,
+      `オンライン対戦に対応したゲームなら、離れた場所にいる仲間とも一緒に遊べます。${COMMON_FOOTER}`,
     ],
     match: (game) => matchesPlayerBucket(game, "threePlus"),
   },

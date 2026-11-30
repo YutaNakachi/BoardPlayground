@@ -33,7 +33,7 @@ export function DiceFace({ value, size = "md", rolling = false, className = "" }
   return (
     <div
       className={`grid grid-cols-3 grid-rows-3 gap-0.5 bg-gradient-to-br from-white to-slate-100 shadow-[0_4px_14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-black/10 ${SIZE_CLASS[size]} ${
-        rolling ? "animate-dice-shake" : ""
+        rolling ? "animate-dice-shake motion-reduce:animate-none" : ""
       } ${className}`}
       aria-label={`サイコロの出目 ${face}`}
     >

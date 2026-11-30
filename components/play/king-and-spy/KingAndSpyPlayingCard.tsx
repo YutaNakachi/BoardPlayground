@@ -88,7 +88,7 @@ export function KingAndSpyPlayingCard({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel ?? `${kindLabel}のカード`}
-        className={`rounded-xl transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+        className={`rounded-xl transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover ${
           selected ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-slate-950" : ""
         }`}
       >

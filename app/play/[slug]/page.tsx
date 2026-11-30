@@ -41,7 +41,7 @@ export default async function PlayPage({ params }: Props) {
       {Play ? (
         <Play />
       ) : (
-        <p className="text-slate-400">このゲームのプレイ実装は準備中です。</p>
+        <p className="text-fg-muted">このゲームのプレイ実装は準備中です。</p>
       )}
     </PlayPageShell>
   );

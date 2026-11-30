@@ -394,12 +394,12 @@ export function DotsAndBoxesGame() {
             ) : undefined
           }
           details={
-            <ul className="space-y-1 text-slate-400">
+            <ul className="space-y-1 text-fg-muted">
               <li>
-                {getSeatDisplayName(roomPlayers, 0)}: {activeState.scores[0]} 箱
+                {getSeatDisplayName(roomPlayers, 0)}：{activeState.scores[0]}箱
               </li>
               <li>
-                {getSeatDisplayName(roomPlayers, 1)}: {activeState.scores[1]} 箱
+                {getSeatDisplayName(roomPlayers, 1)}：{activeState.scores[1]}箱
               </li>
             </ul>
           }
@@ -422,7 +422,7 @@ export function DotsAndBoxesGame() {
         />
       )}
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         {rows}×{cols}（{totalBoxes}箱）
       </p>
 

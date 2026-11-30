@@ -361,7 +361,7 @@ export function NebulaLinkGame() {
     }
     const next = applyNebulaPass(game);
     if (!next) return;
-    setNotice(`プレイヤー ${game.currentPlayer + 1} がパスしました。`);
+    setNotice(`プレイヤー${game.currentPlayer + 1}がパスしました。`);
     setSelectedPieceId(null);
     setRotation(0);
     setHoverIndex(null);
@@ -389,7 +389,7 @@ export function NebulaLinkGame() {
   usePlaySetupNavigation(isSetupScreen, reset);
 
   const setupHint = (
-    <p className="text-xs text-slate-500">
+    <p className="text-xs text-fg-subtle">
       2人は北・南、3人は北・東・西（南は中立）、4人は四辺。初手はホーム辺から、2手目以降は自分のブロックに角だけでつなぎます。
     </p>
   );
@@ -628,7 +628,7 @@ export function NebulaLinkGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {resultIsDraw
                 ? "全員が連続パスし、引き分けになりました。"
                 : "星核を自分のホーム辺側に閉じ込めました。"}
@@ -645,7 +645,7 @@ export function NebulaLinkGame() {
               ? "…"
               : isOnline
                 ? formatSeatLabel(online.players, game.currentPlayer)
-                : `プレイヤー ${game.currentPlayer + 1}`
+                : `プレイヤー${game.currentPlayer + 1}`
           }
           subtitleLines={2}
           stats={`ホーム辺：${homeEdgeLabel(home)} · 置ける手 ${legalMoves.length}`}
@@ -723,7 +723,7 @@ export function NebulaLinkGame() {
                   ? "cursor-pointer"
                   : "cursor-default"
               } flex items-center justify-center`}
-              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー ${owner + 1}`}
+              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー${owner + 1}`}
             >
               {isCore ? "★" : null}
             </div>

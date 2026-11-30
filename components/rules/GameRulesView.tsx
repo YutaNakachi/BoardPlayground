@@ -125,7 +125,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
 
   const toc = (
     <nav aria-label="ルール目次">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
         目次
       </p>
       <ul className="space-y-1">
@@ -141,7 +141,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
                 } ${
                   isActive
                     ? "bg-accent/15 font-medium text-accent"
-                    : "text-slate-400 hover:bg-surface-raised hover:text-white"
+                    : "text-fg-muted hover:bg-surface-raised hover:text-white"
                 }`}
               >
                 {section.title}
@@ -204,7 +204,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="min-h-9 rounded-lg px-3 text-sm text-slate-400 transition hover:bg-surface-raised hover:text-white"
+              className="min-h-9 rounded-lg px-3 text-sm text-fg-muted transition hover:bg-surface-raised hover:text-white"
             >
               閉じる
             </button>
@@ -219,7 +219,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
             aria-expanded={mobileTocOpen}
           >
             目次
-            <span className="text-slate-500">{mobileTocOpen ? "▲" : "▼"}</span>
+            <span className="text-slate-500" aria-hidden>{mobileTocOpen ? "▲" : "▼"}</span>
           </button>
           {mobileTocOpen ? <div className="py-3">{toc}</div> : null}
         </div>
@@ -239,7 +239,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
           aria-expanded={mobileTocOpen}
         >
           目次
-          <span className="text-slate-500">{mobileTocOpen ? "▲" : "▼"}</span>
+          <span className="text-slate-500" aria-hidden>{mobileTocOpen ? "▲" : "▼"}</span>
         </button>
         {mobileTocOpen ? <div className="pt-3">{toc}</div> : null}
       </div>

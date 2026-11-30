@@ -126,8 +126,21 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 
 ## デザイン
 
-- ダークテーマ、accent は indigo 系（`tailwind.config.ts`）
-- モバイルでもプレイ可能なレイアウト
+- ダークテーマ。色は `tailwind.config.ts` のトークンを使い、生の hex や `slate-*`・`border-white/10` を新規に書かない
+  - 面: `surface-base`（body）< `surface`（ヘッダー等）< `surface-raised`（カード）< `surface-overlay`（チップ・入力）、枠線 `surface-border`
+  - 文字: `fg`（本文）/ `fg-muted`（補足）/ `fg-subtle`（キャプション）。いずれも `surface-raised` 上で 4.5:1 以上。`slate-500` 以下はアイコン・区切りなど装飾だけ
+  - accent はブランドのピンク（`accent` #ff5c8a）。線・アイコン・大きい文字用。**白文字を載せる塗りは `accent-strong`**（#d02a63、白で 5:1）
+  - グラデーションとフォーカスリングは `app/globals.css` の CSS 変数（`--accent-gradient` / `--focus-ring`）
+- 部品
+  - ボタン: `.btn-primary` / `.btn-secondary` + `.btn-sm` / `.btn-md` / `.btn-lg`（`.btn-play` / `.btn-game` は旧名の別名）
+  - バッジ: `components/ui/Badge.tsx`（online = エメラルド / cpu = スカイ / local = バイオレット、ピル形）
+  - 選択式のピル・チップ: `lib/chip-styles.ts` の `selectableClass(active)`（準備画面・絞り込み・タブ共通）
+  - モーダル・ドロワー: `hooks/useFocusTrap.ts`（中へフォーカス・Tab 循環・Escape・トリガーへ戻す）。閉じたドロワーは `inert`
+- 角丸: カード `rounded-2xl` / ボタン・入力などコントロール `rounded-lg` / ピル `rounded-full`
+- 見出し: ページの h1 は `font-display`。トップは h1（ヒーロー）→ h2（一覧）→ h3（カード）
+- タップ領域はモバイルで 44px 以上（`min-h-11 min-w-11`）。点滅・揺れには `motion-reduce:animate-none`
+- 余白はヘッダー・フッター・本文とも `lib/site-layout.ts` の `SITE_GUTTER_CLASS` / `SITE_CONTAINER_CLASS`
+- モバイル（375px）でもプレイ可能なレイアウト
 
 ## Agent の分け方
 
@@ -155,6 +168,7 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - **担当**: `games/*/rules.md`（文章）、`lib/games.ts`（`title` / `description` / `rulesSummary`）、`app/` のページ文、`components/` の表示文言、`app/layout.tsx` のメタデータ
 - **やる**: 日本語の正確さ（誤字・文法・用語）、説明のわかりやすさ、同一概念の表記統一、`rules.md` と一覧・プレイ画面の説明が矛盾しないかの確認。トリビュート・フィクションでは**商品名・作品名・公式誤認**の表現チェック
 - **やらない**: ルール仕様の変更（実装と食い違う記述の**指摘**はする。直すのはゲーム追加 or ロジック検証と連携）、レイアウト変更、新ゲーム追加、ロジック修正
+- 用語・表記の対応表: `docs/glossary.md`
 - ルール Cursor ルール: `.cursor/rules/copy-verification.mdc`
 
 ### オンライン対戦 Agent

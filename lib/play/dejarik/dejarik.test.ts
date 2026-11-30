@@ -31,7 +31,7 @@ import {
   type DejarikState,
 } from "./state";
 
-export type AssertFn = (cond: boolean, message: string) => void;
+export type AssertFn = (cond: unknown, message: string) => void;
 
 function withPlaying(
   current: Player,
