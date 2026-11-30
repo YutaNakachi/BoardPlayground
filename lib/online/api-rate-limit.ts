@@ -8,7 +8,7 @@ import { hashIp } from "@/lib/stats/rate-limit";
  * DB 側の関数が無い・失敗したときは制限せずに通す（オンライン対戦自体を止めない）。
  */
 
-export type RoomRateLimitAction = "create" | "join" | "move" | "start" | "options" | "ready";
+export type RoomRateLimitAction = "create" | "join" | "move" | "start" | "options" | "ready" | "leave";
 
 export const ROOM_RATE_LIMITS: Record<
   RoomRateLimitAction,
@@ -20,6 +20,7 @@ export const ROOM_RATE_LIMITS: Record<
   start: { windowSeconds: 60, max: 30 },
   options: { windowSeconds: 60, max: 120 },
   ready: { windowSeconds: 60, max: 60 },
+  leave: { windowSeconds: 60, max: 30 },
 };
 
 export function clientIpFromRequest(request: Request): string {
