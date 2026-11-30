@@ -1,18 +1,23 @@
 import Image, { type StaticImageData } from "next/image";
+import hexCover from "@/public/games/hex/catalog-cover.webp";
+import nimCover from "@/public/games/nim/catalog-cover.webp";
+import dotsAndBoxesCover from "@/public/games/dots-and-boxes/catalog-cover.webp";
+import gravityFourCover from "@/public/games/gravity-four/catalog-cover.webp";
+import ticTacToeCover from "@/public/games/tic-tac-toe/catalog-cover.webp";
+import nineMensMorrisCover from "@/public/games/nine-mens-morris/catalog-cover.webp";
+import checkersCover from "@/public/games/checkers/catalog-cover.webp";
+import gomokuCover from "@/public/games/gomoku/catalog-cover.webp";
+import mancalaCover from "@/public/games/mancala/catalog-cover.webp";
 import reversiCover from "@/public/games/reversi/catalog-cover.webp";
 import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
 import type { ReactNode } from "react";
 import { DejarikBoardPreview } from "@/components/game-art/DejarikBoardPreview";
-import { GravityFourBoardPreview } from "@/components/game-art/GravityFourBoardPreview";
-import { HexBoardPreview } from "@/components/game-art/HexBoardPreview";
 import { LudoBoardPreview } from "@/components/game-art/LudoBoardPreview";
-import { MancalaBoardPreview } from "@/components/game-art/MancalaBoardPreview";
 import { NebulaLinkBoardPreview } from "@/components/game-art/NebulaLinkBoardPreview";
 import { OverheatChickenBoardPreview } from "@/components/game-art/OverheatChickenBoardPreview";
 import { SenkaiSenkiBoardPreview } from "@/components/game-art/SenkaiSenkiBoardPreview";
 import type { GameMeta } from "@/lib/games";
 import { kingAndSpyCardFaceSrc } from "@/lib/play/king-and-spy/card-art";
-import { MORRIS_LINES, MORRIS_XY } from "@/lib/play/nine-mens-morris";
 
 type Props = { game: GameMeta };
 
@@ -39,166 +44,12 @@ function ArtFrame({
   );
 }
 
-function GomokuPreview() {
-  const stones: Record<string, 0 | 1> = {
-    "3,3": 0,
-    "3,4": 1,
-    "4,4": 0,
-    "4,5": 1,
-    "5,5": 0,
-    "5,6": 1,
-    "6,6": 0,
-    "6,5": 1,
-    "6,4": 0,
-  };
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#451a03" />
-      {Array.from({ length: 9 }, (_, row) =>
-        Array.from({ length: 9 }, (_, col) => {
-          const key = `${row},${col}`;
-          const stone = stones[key];
-          const x = 12 + col * 12;
-          const y = 12 + row * 12;
-          return (
-            <g key={key}>
-              <rect x={x - 5.5} y={y - 5.5} width="11" height="11" fill="#78350f" opacity="0.35" />
-              {stone !== undefined ? (
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="4.2"
-                  fill={stone === 0 ? "#18181b" : "#f4f4f5"}
-                  stroke={stone === 0 ? "#000" : "#fff"}
-                  strokeWidth="0.5"
-                />
-              ) : null}
-            </g>
-          );
-        })
-      )}
-    </svg>
-  );
-}
-
-function MancalaPreview() {
-  return <MancalaBoardPreview />;
-}
-
-function CheckersPreview() {
-  const dark = (index: number) => {
-    const row = Math.floor(index / 8);
-    const col = index % 8;
-    return (row + col) % 2 === 1;
-  };
-  const pieces: Record<number, 0 | 1> = {
-    9: 1,
-    11: 1,
-    18: 0,
-    20: 0,
-    27: 1,
-    36: 0,
-    42: 1,
-    49: 0,
-    58: 1,
-  };
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#1c1917" />
-      {Array.from({ length: 64 }, (_, index) => {
-        const row = Math.floor(index / 8);
-        const col = index % 8;
-        const x = col * 15;
-        const y = row * 15;
-        const piece = pieces[index];
-        return (
-          <g key={index}>
-            <rect
-              x={x}
-              y={y}
-              width="15"
-              height="15"
-              fill={dark(index) ? "#064e3b" : "#fef3c7"}
-              opacity={dark(index) ? 1 : 0.85}
-            />
-            {piece !== undefined ? (
-              <circle
-                cx={x + 7.5}
-                cy={y + 7.5}
-                r="5"
-                fill={piece === 0 ? "#6366f1" : "#fda4af"}
-                stroke={piece === 0 ? "#312e81" : "#9f1239"}
-                strokeWidth="0.6"
-              />
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function NebulaPreview() {
   return <NebulaLinkBoardPreview />;
 }
 
 function SenkaiSenkiPreview() {
   return <SenkaiSenkiBoardPreview />;
-}
-
-function MorrisPreview() {
-  const owners: (0 | 1 | null)[] = Array(24).fill(null);
-  owners[1] = 0;
-  owners[2] = 1;
-  owners[4] = 0;
-  owners[7] = 1;
-  owners[9] = 0;
-  owners[10] = 1;
-  owners[13] = 0;
-  owners[16] = 1;
-  owners[19] = 0;
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="12" fill="#0f172a" />
-      {MORRIS_LINES.map(([a, b], index) => (
-        <line
-          key={index}
-          x1={MORRIS_XY[a][0] * 0.4}
-          y1={MORRIS_XY[a][1] * 0.4}
-          x2={MORRIS_XY[b][0] * 0.4}
-          y2={MORRIS_XY[b][1] * 0.4}
-          stroke="#64748b"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-      ))}
-      {MORRIS_XY.map(([x, y], index) => {
-        const owner = owners[index];
-        const cx = x * 0.4;
-        const cy = y * 0.4;
-        return (
-          <circle
-            key={index}
-            cx={cx}
-            cy={cy}
-            r={owner === null ? 4 : 5.5}
-            fill={
-              owner === 0 ? "#6366f1" : owner === 1 ? "#f43f5e" : "#1e293b"
-            }
-            stroke={owner === null ? "#475569" : "none"}
-            strokeWidth="1"
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
-function HexPreview() {
-  return <HexBoardPreview />;
 }
 
 function DejarikPreview() {
@@ -602,165 +453,6 @@ function MahjongPreview() {
   );
 }
 
-function TttPreview() {
-  const marks: (0 | 1 | null)[] = [0, null, 1, null, 0, 1, null, 0, null];
-  const cellSize = 34;
-  const origin = 9;
-  const gridStroke = "#64748b";
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#0f172a" />
-      <rect
-        x={origin}
-        y={origin}
-        width={cellSize * 3 + 2}
-        height={cellSize * 3 + 2}
-        rx="6"
-        fill="none"
-        stroke={gridStroke}
-        strokeWidth="2"
-      />
-      {[1, 2].map((line) => (
-        <line
-          key={`v-${line}`}
-          x1={origin + cellSize * line}
-          y1={origin}
-          x2={origin + cellSize * line}
-          y2={origin + cellSize * 3}
-          stroke={gridStroke}
-          strokeWidth="2"
-        />
-      ))}
-      {[1, 2].map((line) => (
-        <line
-          key={`h-${line}`}
-          x1={origin}
-          y1={origin + cellSize * line}
-          x2={origin + cellSize * 3}
-          y2={origin + cellSize * line}
-          stroke={gridStroke}
-          strokeWidth="2"
-        />
-      ))}
-      {marks.map((mark, index) => {
-        const row = Math.floor(index / 3);
-        const col = index % 3;
-        const cx = origin + col * cellSize + cellSize / 2;
-        const cy = origin + row * cellSize + cellSize / 2;
-        if (mark === 0) {
-          return (
-            <text
-              key={index}
-              x={cx}
-              y={cy + 1}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="20"
-              fill="#f8fafc"
-              fontWeight="700"
-            >
-              ×
-            </text>
-          );
-        }
-        if (mark === 1) {
-          return (
-            <circle
-              key={index}
-              cx={cx}
-              cy={cy}
-              r="10"
-              fill="none"
-              stroke="#f8fafc"
-              strokeWidth="2.5"
-            />
-          );
-        }
-        return null;
-      })}
-    </svg>
-  );
-}
-
-function GravityFourPreview() {
-  return <GravityFourBoardPreview />;
-}
-
-function DotsBoxesPreview() {
-  const dot = (row: number, col: number) => ({
-    cx: 24 + col * 36,
-    cy: 24 + row * 36,
-  });
-
-  const edge = (
-    from: { cx: number; cy: number },
-    to: { cx: number; cy: number },
-    color = "#e2e8f0"
-  ) => (
-    <line
-      key={`${from.cx}-${from.cy}-${to.cx}-${to.cy}`}
-      x1={from.cx}
-      y1={from.cy}
-      x2={to.cx}
-      y2={to.cy}
-      stroke={color}
-      strokeWidth="3"
-    />
-  );
-
-  const topLeft = dot(0, 0);
-  const topMid = dot(0, 1);
-  const midLeft = dot(1, 0);
-  const midMid = dot(1, 1);
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#0f172a" />
-      {[0, 1, 2].map((row) =>
-        [0, 1, 2].map((col) => (
-          <circle
-            key={`${row}-${col}`}
-            cx={dot(row, col).cx}
-            cy={dot(row, col).cy}
-            r="4"
-            fill="#94a3b8"
-          />
-        ))
-      )}
-      {edge(topLeft, topMid)}
-      {edge(topMid, midMid)}
-      {edge(midMid, midLeft)}
-      {edge(midLeft, topLeft)}
-      {edge(topMid, dot(0, 2), "#64748b")}
-      {edge(midMid, dot(1, 2), "#64748b")}
-      <text x="42" y="48" textAnchor="middle" fontSize="14" fill="#d4849a" fontWeight="700">
-        1
-      </text>
-    </svg>
-  );
-}
-
-function NimPreview() {
-  const heaps = [3, 5, 2];
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#1e293b" />
-      {heaps.map((count, heap) =>
-        Array.from({ length: count }, (_, i) => (
-          <circle
-            key={`${heap}-${i}`}
-            cx={24 + heap * 36}
-            cy={88 - i * 12}
-            r="5"
-            fill="#cbd5e1"
-          />
-        ))
-      )}
-    </svg>
-  );
-}
-
 function KingAndSpyPreview() {
   return (
     <div className="flex h-24 items-center justify-center gap-2">
@@ -786,15 +478,6 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   "king-and-spy": KingAndSpyPreview,
   "nebula-link": NebulaPreview,
   "senkai-senki": SenkaiSenkiPreview,
-  mancala: MancalaPreview,
-  gomoku: GomokuPreview,
-  checkers: CheckersPreview,
-  "nine-mens-morris": MorrisPreview,
-  "tic-tac-toe": TttPreview,
-  "gravity-four": GravityFourPreview,
-  "dots-and-boxes": DotsBoxesPreview,
-  nim: NimPreview,
-  hex: HexPreview,
   "fox-hounds": FoxHoundsPreview,
   dejarik: DejarikPreview,
   "overheat-chicken": OverheatChickenPreview,
@@ -820,6 +503,15 @@ function bannerGradient(game: GameMeta): string {
 }
 
 const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
+  "hex": hexCover,
+  "nim": nimCover,
+  "dots-and-boxes": dotsAndBoxesCover,
+  "gravity-four": gravityFourCover,
+  "tic-tac-toe": ticTacToeCover,
+  "nine-mens-morris": nineMensMorrisCover,
+  "checkers": checkersCover,
+  "gomoku": gomokuCover,
+  "mancala": mancalaCover,
   reversi: reversiCover,
   "slide-puzzle": slidePuzzleCover,
 };
