@@ -23,7 +23,7 @@ export default function RankingLoading() {
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}
-            className="h-12 animate-pulse rounded-xl bg-surface-raised ring-1 ring-surface-border"
+            className="h-12 animate-pulse rounded-xl motion-reduce:animate-none bg-surface-raised ring-1 ring-surface-border"
           />
         ))}
       </div>

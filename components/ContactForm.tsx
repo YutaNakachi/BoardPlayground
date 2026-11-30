@@ -92,7 +92,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={80}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
           autoComplete="name"
         />
       </div>
@@ -109,7 +109,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
           autoComplete="email"
         />
       </div>
@@ -126,7 +126,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={5000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full resize-y rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full resize-y rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
         />
       </div>
 

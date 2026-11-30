@@ -31,7 +31,7 @@ export function CatalogSortSelect({
             value={value}
             onChange={(event) => onChange(event.target.value as CatalogSort)}
             aria-label="並び替え"
-            className="min-h-10 min-w-[9.5rem] appearance-none rounded-lg bg-surface-raised py-2 pl-3 pr-8 text-sm text-slate-300 ring-1 ring-surface-border transition hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
+            className="min-h-10 min-w-[9.5rem] appearance-none rounded-lg bg-surface-raised py-2 pl-3 pr-8 text-sm text-slate-300 ring-1 ring-surface-border transition hover:text-white"
           >
             {CATALOG_SORT_OPTIONS.map((option) => (
               <option key={option.key} value={option.key}>
@@ -55,7 +55,7 @@ export function CatalogSortSelect({
             ? CATALOG_SORT_ORDER_LABEL.desc
             : CATALOG_SORT_ORDER_LABEL.asc
         }に変更`}
-        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-surface-raised text-base text-slate-300 ring-1 ring-surface-border transition hover:text-white focus:outline-none focus:ring-2 focus:ring-accent"
+        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-surface-raised text-base text-slate-300 ring-1 ring-surface-border transition hover:text-white"
       >
         <span aria-hidden>{order === "asc" ? "↑" : "↓"}</span>
       </button>
