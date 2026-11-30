@@ -153,7 +153,7 @@ export function DominoesGame() {
     return (
       <SetupPanel
         title="ドミノ"
-        description="ダブルシックスの28枚を各7枚ずつ配ります。端の数字に合う牌を並べ、手札が先に空いた方が勝ち。"
+        description="0〜6の目の牌28枚から、各7枚ずつ配ります。端の数字に合う牌を並べ、手札を先に出し切った方の勝ち。"
         playerCount={2}
         playerOptions={[2]}
         onPlayerCount={() => {}}
@@ -182,7 +182,7 @@ export function DominoesGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー ${state.current + 1}`
+          `プレイヤー${state.current + 1}`
         )}
         action={
           cpuThinking
@@ -198,7 +198,7 @@ export function DominoesGame() {
       <div className="rounded-xl border border-surface-border bg-surface-raised p-4">
         <p className="mb-2 text-center text-xs text-fg-subtle">
           {state.ends
-            ? `端: ${state.ends.left} — ${state.ends.right}`
+            ? `端：${state.ends.left} — ${state.ends.right}`
             : "最初の牌を出してください"}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1">
@@ -244,7 +244,7 @@ export function DominoesGame() {
       ) : null}
 
       <p className="text-center text-xs text-fg-subtle">
-        相手の手札: {state.hands[state.current === 0 ? 1 : 0].length} 枚（伏せ）
+        相手の手札：{state.hands[state.current === 0 ? 1 : 0].length}枚（伏せ）
       </p>
 
     </div>

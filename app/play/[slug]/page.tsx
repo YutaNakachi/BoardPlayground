@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!game) return { title: "ゲームが見つかりません" };
   return {
     title: `${game.title}をプレイ`,
-    description: `${game.title}をブラウザでローカルプレイ。${game.description}`,
+    description: `${game.title}をブラウザで遊べます。${game.description}`,
   };
 }
 

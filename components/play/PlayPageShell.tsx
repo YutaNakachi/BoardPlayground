@@ -50,7 +50,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
           ) : playMode.mode === "cpu" ? (
             <Badge variant="cpu">CPU対戦</Badge>
           ) : (
-            <Badge variant="local">ローカルプレイ</Badge>
+            <Badge variant="local">ローカル対戦</Badge>
           )}
         </div>
       </div>

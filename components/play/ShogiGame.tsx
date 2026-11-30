@@ -210,7 +210,7 @@ export function ShogiGame() {
       <TurnBanner
         playerIndex={current}
         playerLabel={localCpuTurnLabel(matchKind, current, humanSeat,
-          `プレイヤー ${current + 1}`
+          `プレイヤー${current + 1}`
         )}
         action={
           cpuThinking

@@ -149,8 +149,8 @@ export function StarTradeGame() {
   if (phase === "handoff") {
     return (
       <HandoffGate
-        eyebrow={`ラウンド ${round} / 3 · 山札 ${deck.length} 枚`}
-        title={`プレイヤー ${currentPlayer + 1} の番です`}
+        eyebrow={`ラウンド${round}/3 · 山札${deck.length}枚`}
+        title={`プレイヤー${currentPlayer + 1}の番です`}
         description="端末を渡したら、手札を見る準備ができてから開始してください。"
         onContinue={() => setPhase("playing")}
       />
@@ -162,11 +162,11 @@ export function StarTradeGame() {
   if (phase === "round-end") {
     return (
       <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
-        <h2 className="text-xl font-semibold">ラウンド {round} 終了</h2>
+        <h2 className="text-xl font-semibold">ラウンド{round}終了</h2>
         <ul className="mt-4 space-y-1 text-slate-300">
           {scores.map((s, i) => (
             <li key={i}>
-              プレイヤー {i + 1}: このラウンド {lastRoundScores[i] ?? 0} 点 · 累計 {s} 点
+              プレイヤー{i + 1}：このラウンド{lastRoundScores[i] ?? 0}点 · 累計{s}点
             </li>
           ))}
         </ul>
@@ -175,7 +175,7 @@ export function StarTradeGame() {
           onClick={nextRound}
           className="btn-game mt-8"
         >
-          ラウンド {round + 1} を開始
+          ラウンド{round + 1}を開始
         </button>
       </div>
     );
@@ -192,7 +192,7 @@ export function StarTradeGame() {
             <ul className="space-y-1 text-fg-muted">
               {scores.map((s, i) => (
                 <li key={i}>
-                  プレイヤー {i + 1}: {s} 点
+                  プレイヤー{i + 1}：{s}点
                 </li>
               ))}
             </ul>
@@ -203,8 +203,8 @@ export function StarTradeGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={currentPlayer}
-        playerLabel={`プレイヤー ${currentPlayer + 1}`}
-        stats={`ラウンド ${round} / 3 · 山札 ${deck.length} 枚`}
+        playerLabel={`プレイヤー${currentPlayer + 1}`}
+        stats={`ラウンド${round}/3 · 山札${deck.length}枚`}
         action={turnStep === "draw" ? "山札から引く" : "手札を1枚出す"}
       />
       )}
@@ -224,11 +224,11 @@ export function StarTradeGame() {
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
-                プレイヤー {playerIndex + 1}
+                プレイヤー{playerIndex + 1}
               </h3>
               <span className="text-sm text-fg-subtle">
-                累計 {scores[playerIndex]} 点
-                {isCurrent ? ` · 見込み ${preview.total} 点` : ""}
+                累計{scores[playerIndex]}点
+                {isCurrent ? ` · 見込み${preview.total}点` : ""}
               </span>
             </div>
 

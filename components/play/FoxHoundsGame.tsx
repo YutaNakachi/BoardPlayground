@@ -424,7 +424,7 @@ export function FoxHoundsGame() {
                   PLAYER_LABELS[activeCurrent]
                 )
               : localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-                  `プレイヤー ${activeCurrent + 1}（${PLAYER_LABELS[activeCurrent]}）`
+                  `プレイヤー${activeCurrent + 1}（${PLAYER_LABELS[activeCurrent]}）`
                 )
           }
           stats={[
@@ -544,7 +544,7 @@ export function FoxHoundsGame() {
       <p className="text-center text-xs text-fg-subtle">
         {isOnline
           ? "猟犬が先手（部屋で役割を決めます）"
-          : "プレイヤー1＝猟犬（先手）／プレイヤー2＝ウサギ"}
+          : "プレイヤー1＝猟犬（先手）、プレイヤー2＝ウサギ"}
       </p>
     </div>
   );

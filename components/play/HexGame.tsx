@@ -58,7 +58,7 @@ const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
   const stone = state.playerStone[player];
-  return `プレイヤー ${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
+  return `プレイヤー${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
 }
 
 type HexBoardProps = {
@@ -501,11 +501,11 @@ export function HexGame() {
       <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#ff7d9e]" />
-          赤: 南北
+          赤：南北
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#62b4ff]" />
-          青: 東西
+          青：東西
         </span>
         {!isOnline && !isGameOver && (
           <button

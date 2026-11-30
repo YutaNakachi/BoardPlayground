@@ -217,13 +217,13 @@ export function BackgammonGame() {
       <TurnBanner
         playerIndex={player}
         playerLabel={localCpuTurnLabel(matchKind, player, humanSeat,
-          `プレイヤー ${player + 1}`
+          `プレイヤー${player + 1}`
         )}
         action={
           cpuThinking
             ? "CPUの手番…"
             : state.dice
-              ? `残りダイス: ${state.movesLeft.join(", ")}`
+              ? `残りダイス：${state.movesLeft.join(", ")}`
               : "サイコロを振る"
         }
       />

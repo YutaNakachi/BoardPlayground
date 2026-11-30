@@ -341,7 +341,7 @@ export function NimGame() {
       ) : null}
 
       <p className="text-center text-xs text-fg-subtle">
-        初期配置は {NIM_HEAPS.join("・")} 個の3山です。
+        初期配置は{NIM_HEAPS.join("・")}個の3山です。
       </p>
     </div>
   );

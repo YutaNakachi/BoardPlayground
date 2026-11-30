@@ -98,7 +98,7 @@ export function MahjongSolitaireGame() {
       )}
 
       <p className="text-center text-sm text-fg-muted">
-        残り {(state.tiles.length - state.removed.length) / 2} ペア
+        残り{(state.tiles.length - state.removed.length) / 2}ペア
         {stuck ? " · 行き詰まり" : ""}
       </p>
       <div className="relative mx-auto h-72 w-full max-w-lg">

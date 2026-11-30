@@ -8,7 +8,7 @@ type Props = {
 export function LegalDocument({ sections, lastUpdated }: Props) {
   return (
     <div className="space-y-10 text-slate-300">
-      <p className="text-sm text-fg-subtle">最終更新: {lastUpdated}</p>
+      <p className="text-sm text-fg-subtle">最終更新：{lastUpdated}</p>
       {sections.map((section) => (
         <section key={section.title}>
           <h2 className="text-xl font-semibold text-white">{section.title}</h2>

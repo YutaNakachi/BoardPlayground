@@ -196,7 +196,7 @@ export function CatalogFilterPanel({
             ) : null}
             {hasCpu ? (
               <FilterChip
-                label="CPU戦可"
+                label="CPU対戦可"
                 active={filters.cpu}
                 onClick={() => patch({ cpu: !filters.cpu })}
                 layout="stack"

@@ -45,7 +45,7 @@ export function OnlineBadge({ className }: { className?: string }) {
 export function CpuBadge({ className }: { className?: string }) {
   return (
     <Badge variant="cpu" className={className}>
-      CPU戦可
+      CPU対戦可
     </Badge>
   );
 }

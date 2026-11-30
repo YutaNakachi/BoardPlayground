@@ -396,10 +396,10 @@ export function DotsAndBoxesGame() {
           details={
             <ul className="space-y-1 text-fg-muted">
               <li>
-                {getSeatDisplayName(roomPlayers, 0)}: {activeState.scores[0]} 箱
+                {getSeatDisplayName(roomPlayers, 0)}：{activeState.scores[0]}箱
               </li>
               <li>
-                {getSeatDisplayName(roomPlayers, 1)}: {activeState.scores[1]} 箱
+                {getSeatDisplayName(roomPlayers, 1)}：{activeState.scores[1]}箱
               </li>
             </ul>
           }

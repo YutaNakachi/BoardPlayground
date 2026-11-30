@@ -35,7 +35,7 @@ export function PlayModeLocalMatchTabs({
           type="button"
           disabled={!cpuSupported}
           aria-disabled={!cpuSupported}
-          title={cpuSupported ? undefined : "このゲームはCPU戦未対応です"}
+          title={cpuSupported ? undefined : "このゲームはCPU対戦に未対応です"}
           onClick={() => {
             if (cpuSupported) onKindChange("cpu");
           }}
@@ -45,11 +45,11 @@ export function PlayModeLocalMatchTabs({
               : setupPillDisabledClass()
           }
         >
-          CPU戦
+          CPU対戦
         </button>
       </div>
       {!cpuSupported ? (
-        <p className="mt-2 text-center text-xs text-fg-subtle">CPU戦未対応</p>
+        <p className="mt-2 text-center text-xs text-fg-subtle">CPU対戦は未対応</p>
       ) : null}
     </div>
   );

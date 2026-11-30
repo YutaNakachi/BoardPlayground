@@ -101,14 +101,14 @@ export function SlidePuzzleGame() {
           onReplay={() => setPhase("idle")}
           details={
             <p className="text-fg-muted">
-              {size}×{size} を {moves} 手で完成しました。
+              {size}×{size}を{moves}手で完成しました。
             </p>
           }
         />
       )}
 
       <p className="text-center text-sm text-fg-muted">
-        {size}×{size} · 手数: {moves}
+        {size}×{size} · 手数：{moves}
       </p>
       <div
         className={`mx-auto grid gap-1.5 rounded-xl bg-white/5 p-2 ${boardMaxWidth(size)}`}

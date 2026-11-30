@@ -168,6 +168,7 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - **担当**: `games/*/rules.md`（文章）、`lib/games.ts`（`title` / `description` / `rulesSummary`）、`app/` のページ文、`components/` の表示文言、`app/layout.tsx` のメタデータ
 - **やる**: 日本語の正確さ（誤字・文法・用語）、説明のわかりやすさ、同一概念の表記統一、`rules.md` と一覧・プレイ画面の説明が矛盾しないかの確認。トリビュート・フィクションでは**商品名・作品名・公式誤認**の表現チェック
 - **やらない**: ルール仕様の変更（実装と食い違う記述の**指摘**はする。直すのはゲーム追加 or ロジック検証と連携）、レイアウト変更、新ゲーム追加、ロジック修正
+- 用語・表記の対応表: `docs/glossary.md`
 - ルール Cursor ルール: `.cursor/rules/copy-verification.mdc`
 
 ### オンライン対戦 Agent
