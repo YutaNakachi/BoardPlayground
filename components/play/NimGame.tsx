@@ -332,7 +332,7 @@ export function NimGame() {
               key={count}
               type="button"
               onClick={() => take(selectedHeap, count)}
-              className="min-h-11 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium transition hover:bg-white/10"
+              className="btn-secondary min-h-11 rounded-full px-4 text-sm"
             >
               {count}個取る
             </button>
