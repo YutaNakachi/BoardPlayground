@@ -149,7 +149,7 @@ export function NineMensMorrisGame() {
           winners={winners}
           onReplay={() => setPhase("setup")}
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {state.notice ?? "相手の駒が足りないか、動けなくなりました。"}
             </p>
           }
@@ -160,7 +160,7 @@ export function NineMensMorrisGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー ${state.current + 1}`
+          `プレイヤー${state.current + 1}`
         )}
         action={cpuThinking ? "CPUの手番…" : right}
         notice={state.notice ?? undefined}

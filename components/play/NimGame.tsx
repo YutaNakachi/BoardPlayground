@@ -6,7 +6,10 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -180,8 +183,21 @@ export function NimGame() {
     (isOnline ? online.isMyTurn : humanTurn) && !isGameOver && !cpuThinking;
   const selectedCount = selectedHeap === null ? 0 : activeHeaps[selectedHeap];
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -207,39 +223,6 @@ export function NimGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="ニム"
-        description="3つの山から石を取ります。1手で1つの山から1個以上。最後の石を取ったプレイヤーの勝ちです。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }
@@ -271,7 +254,7 @@ export function NimGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               最後の石を取った {getSeatDisplayName(roomPlayers, Number(activeWinner))} の勝ちです。
             </p>
           }
@@ -306,10 +289,10 @@ export function NimGame() {
             className={`rounded-2xl border p-4 text-left transition ${
               selectedHeap === index
                 ? "border-accent bg-accent/10"
-                : "border-white/10 bg-surface-raised hover:border-white/20"
+                : "border-surface-border bg-surface-raised hover:border-white/20"
             } disabled:cursor-default disabled:opacity-50`}
           >
-            <p className="text-sm text-slate-400">山 {index + 1}</p>
+            <p className="text-sm text-fg-muted">山 {index + 1}</p>
             <p className="mt-2 text-3xl font-bold">{count}</p>
             <div className="mt-3 flex flex-wrap gap-1">
               {Array.from({ length: count }, (_, i) => (
@@ -331,7 +314,7 @@ export function NimGame() {
               key={count}
               type="button"
               onClick={() => take(selectedHeap, count)}
-              className="min-h-11 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium transition hover:bg-white/10"
+              className="btn-secondary min-h-11 rounded-full px-4 text-sm"
             >
               {count}個取る
             </button>
@@ -339,8 +322,8 @@ export function NimGame() {
         </div>
       ) : null}
 
-      <p className="text-center text-xs text-slate-500">
-        初期配置は {NIM_HEAPS.join("・")} 個の3山です。
+      <p className="text-center text-xs text-fg-subtle">
+        初期配置は{NIM_HEAPS.join("・")}個の3山です。
       </p>
     </div>
   );

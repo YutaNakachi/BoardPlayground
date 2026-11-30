@@ -21,7 +21,7 @@ export function formatResultWinnersLabel(
     if (winners.length === 0) return "—";
     const names = winners.map(label);
     return winners.length > 1
-      ? `${names.join(" / ")}（引き分け）`
+      ? `${names.join("・")}（引き分け）`
       : names[0]!;
   }
   return formatWinners(winners);

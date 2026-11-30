@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
-import { CpuBadge, GameMetaIndicators, OnlineBadge } from "@/components/GameMetaIndicators";
+import { GameMetaIndicators } from "@/components/GameMetaIndicators";
+import { CpuBadge, OnlineBadge } from "@/components/ui/Badge";
 import { OriginChip } from "@/components/OriginChip";
 import { PlayCountIndicator } from "@/components/PlayCountIndicator";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -25,6 +26,8 @@ export function GameCard({ game, initialPlayCount }: Props) {
   const showCpu = game.cpu;
   const playable = game.status === "playable";
   const playHref = playable ? `/play/${game.slug}` : `/games/${game.slug}`;
+  /** カード上のチップは系統 + 先頭タグの最大2つ */
+  const primaryTag = game.tags[0];
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-surface-border bg-surface-raised transition duration-300 hover:border-accent/40 hover:shadow-lg hover:shadow-accent/10">
@@ -33,32 +36,29 @@ export function GameCard({ game, initialPlayCount }: Props) {
       </div>
 
       {showOnline || showCpu ? (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5">
-          {showOnline ? <OnlineBadge /> : null}
-          {showCpu ? <CpuBadge /> : null}
+        <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5 sm:gap-1">
+          {showOnline ? <OnlineBadge className="backdrop-blur-sm" /> : null}
+          {showCpu ? <CpuBadge className="backdrop-blur-sm" /> : null}
         </div>
       ) : null}
 
       <Link
         href={`/games/${game.slug}`}
-        className="pointer-events-auto absolute right-3 top-3 z-20 inline-flex min-h-8 items-center rounded-full border border-white/20 bg-black/45 px-3 text-xs text-slate-200 backdrop-blur-sm transition hover:border-white/35 hover:bg-black/60 hover:text-white"
+        className="pointer-events-auto absolute right-2 top-2 z-20 inline-flex min-h-11 items-center rounded-full border border-white/20 bg-black/55 px-4 text-sm text-fg backdrop-blur-sm lg:min-h-9 lg:px-3.5 lg:text-xs transition hover:border-white/40 hover:bg-black/70 hover:text-white"
+        aria-label={`${game.title}のルール`}
       >
         ルール
       </Link>
 
-      <div className="pointer-events-none relative z-10 flex flex-1 flex-col p-5">
-        <div className="mb-2 flex flex-wrap gap-1.5">
+      <div className="pointer-events-none relative z-10 flex flex-1 flex-col px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
+        <div className="mb-1.5 flex flex-wrap gap-1.5">
           <OriginChip origin={game.origin} />
-          {game.tags.map((tag) => (
-            <span key={tag} className={TAG_CHIP_CLASS}>
-              {tag}
-            </span>
-          ))}
+          {primaryTag ? <span className={TAG_CHIP_CLASS}>{primaryTag}</span> : null}
         </div>
-        <h4 className="pr-16 text-lg font-semibold tracking-tight text-white/95">
+        <h3 className="font-display text-lg font-extrabold leading-snug tracking-tight text-white sm:text-xl">
           {game.title}
-        </h4>
-        <p className="mt-2 flex-1 text-sm text-slate-400 line-clamp-2">
+        </h3>
+        <p className="mt-1 text-sm leading-relaxed text-fg-muted line-clamp-1 sm:line-clamp-2">
           {game.description}
         </p>
         <div className="mt-auto flex min-w-0 flex-nowrap items-center gap-2 pt-3">

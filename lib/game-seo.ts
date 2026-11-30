@@ -1,0 +1,85 @@
+import type { GameMeta } from "@/lib/games";
+import { isOnlineGame } from "@/lib/online/types";
+
+/**
+ * 検索用の別名（一般名称のみ）。
+ * 商標・商品名・作品名は入れない。正確か自信がないものは入れない（空配列のまま）。
+ * `lib/games.ts` にはフィールドを増やさず、ここで slug → 別名を持つ。
+ */
+const GAME_ALIASES: Record<string, readonly string[]> = {
+  "tic-tac-toe": ["まるばつゲーム", "○×ゲーム", "ティック・タック・トー"],
+  "gravity-four": ["四目並べ"],
+  mancala: ["マンカラ", "カラハ"],
+  "nine-mens-morris": ["モリス", "ミューレ"],
+  checkers: ["ドラフツ"],
+  "fox-hounds": ["キツネと猟犬"],
+  "mini-shogi": ["五五将棋", "ミニ将棋"],
+  "slide-puzzle": ["15パズル", "スライディングパズル"],
+};
+
+export function getGameAliases(slug: string): readonly string[] {
+  return GAME_ALIASES[slug] ?? [];
+}
+
+export type GamePlayModes = {
+  online: boolean;
+  cpu: boolean;
+  solo: boolean;
+};
+
+export function getGamePlayModes(game: GameMeta): GamePlayModes {
+  return {
+    online: isOnlineGame(game.slug),
+    cpu: game.cpu,
+    solo: game.playersMax === 1,
+  };
+}
+
+/** 例: 「五目並べのルールと遊び方｜無料でオンライン対戦・CPU対戦」 */
+export function buildGameRulesTitle(game: GameMeta): string {
+  const modes = getGamePlayModes(game);
+  const labels = [
+    modes.online ? "オンライン対戦" : null,
+    modes.cpu ? "CPU対戦" : null,
+  ].filter((label): label is string => label != null);
+  const suffix =
+    labels.length > 0
+      ? `無料で${labels.join("・")}`
+      : modes.solo
+        ? "無料ブラウザゲーム"
+        : "無料でブラウザ対戦";
+  return `${game.title}のルールと遊び方｜${suffix}`;
+}
+
+function formatPlayers(game: GameMeta): string {
+  return `${game.players}人`;
+}
+
+/** 遊べる形式の一文（例: 「オンライン対戦・CPU対戦・同じ画面での対戦に対応。」） */
+function describeModes(game: GameMeta): string {
+  const modes = getGamePlayModes(game);
+  if (modes.solo) return "1人でじっくり遊べます。";
+  const labels = [
+    modes.online ? "オンライン対戦" : null,
+    modes.cpu ? "CPU対戦" : null,
+    "同じ画面での対戦",
+  ].filter((label): label is string => label != null);
+  return `${labels.join("・")}に対応。`;
+}
+
+/** ルールページの meta description */
+export function buildGameRulesDescription(game: GameMeta): string {
+  const aliases = getGameAliases(game.slug);
+  const aliasText = aliases.length > 0 ? `（別名: ${aliases.join("、")}）` : "";
+  return `${game.title}${aliasText}のルールと遊び方。${game.description}${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}登録不要・無料でブラウザからすぐ遊べます。`;
+}
+
+/** プレイページの meta description */
+export function buildGamePlayDescription(game: GameMeta): string {
+  return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;
+}
+
+/** meta keywords 相当（検索エンジンは参照しないが、別名の整理用に description と共用） */
+export function getGameKeywords(game: GameMeta): string[] {
+  return [game.title, ...getGameAliases(game.slug), ...game.tags, "ルール", "遊び方", "無料", "ブラウザ"];
+}

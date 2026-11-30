@@ -15,7 +15,10 @@ import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPla
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -523,8 +526,21 @@ export function MancalaGame() {
     leaveToSetup
   );
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -554,39 +570,6 @@ export function MancalaGame() {
     );
   }
 
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="マンカラ・カラハ"
-        description={SETUP_DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
-      />
-    );
-  }
-
   return (
     <div className="space-y-6">
       {isGameOver && winners && (
@@ -608,18 +591,18 @@ export function MancalaGame() {
             ) : undefined
           }
           details={
-            <ul className="space-y-1 text-slate-400">
+            <ul className="space-y-1 text-fg-muted">
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 0)
-                  : "プレイヤー 1"}
-                のゴール: {displayPits[6]} 個
+                  : "プレイヤー1"}
+                のゴール：{displayPits[6]}個
               </li>
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 1)
-                  : "プレイヤー 2"}
-                のゴール: {displayPits[13]} 個
+                  : "プレイヤー2"}
+                のゴール：{displayPits[13]}個
               </li>
             </ul>
           }
@@ -723,7 +706,7 @@ function Store({
           : "border-surface-border bg-surface-raised"
       }`}
     >
-      <span className="text-center text-[10px] font-medium text-slate-500">
+      <span className="text-center text-[10px] font-medium text-fg-subtle">
         {label}
       </span>
       <span className="text-2xl tabular-nums">{count}</span>

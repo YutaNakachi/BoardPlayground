@@ -38,7 +38,7 @@ export function SiteBrand({ variant }: Props) {
         height={218}
         className="h-6 w-auto max-w-[11rem] mix-blend-lighten"
       />
-      <p className="text-sm text-slate-400">{SITE_NAME_EN}</p>
+      <p className="text-sm text-fg-muted">{SITE_NAME_EN}</p>
     </div>
   );
 }

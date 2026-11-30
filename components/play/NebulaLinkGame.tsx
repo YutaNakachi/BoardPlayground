@@ -14,7 +14,10 @@ import { NebulaPiecePreview } from "@/components/play/shared/NebulaPiecePreview"
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -361,7 +364,7 @@ export function NebulaLinkGame() {
     }
     const next = applyNebulaPass(game);
     if (!next) return;
-    setNotice(`プレイヤー ${game.currentPlayer + 1} がパスしました。`);
+    setNotice(`プレイヤー${game.currentPlayer + 1}がパスしました。`);
     setSelectedPieceId(null);
     setRotation(0);
     setHoverIndex(null);
@@ -389,13 +392,30 @@ export function NebulaLinkGame() {
   usePlaySetupNavigation(isSetupScreen, reset);
 
   const setupHint = (
-    <p className="text-xs text-slate-500">
+    <p className="text-xs text-fg-subtle">
       2人は北・南、3人は北・東・西（南は中立）、4人は四辺。初手はホーム辺から、2手目以降は自分のブロックに角だけでつなぎます。
     </p>
   );
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <>
+            {setupHint}
+            <OnlineFirstPlayerPicker
+              players={online.players}
+              value={firstPlayer}
+              seatCount={seatCount}
+              onChange={online.isHost ? onFirstPlayerChange : undefined}
+              readOnly={!online.isHost}
+            />
+          </>
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -437,43 +457,6 @@ export function NebulaLinkGame() {
             {setupHint}
           </>
         }
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="ネビュラ・リンク"
-        description="21×21の盤面で、様々な形状のブロックを配置し、星核を自分のホーム辺側に閉じ込めたら勝ち。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <>
-              {setupHint}
-              <OnlineFirstPlayerPicker
-                players={online.players}
-                value={firstPlayer}
-                seatCount={seatCount}
-                onChange={online.isHost ? onFirstPlayerChange : undefined}
-                readOnly={!online.isHost}
-              />
-            </>
-          ),
-        }}
       />
     );
   }
@@ -627,7 +610,7 @@ export function NebulaLinkGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {resultIsDraw
                 ? "全員が連続パスし、引き分けになりました。"
                 : "星核を自分のホーム辺側に閉じ込めました。"}
@@ -644,7 +627,7 @@ export function NebulaLinkGame() {
               ? "…"
               : isOnline
                 ? formatSeatLabel(online.players, game.currentPlayer)
-                : `プレイヤー ${game.currentPlayer + 1}`
+                : `プレイヤー${game.currentPlayer + 1}`
           }
           subtitleLines={2}
           stats={`ホーム辺：${homeEdgeLabel(home)} · 置ける手 ${legalMoves.length}`}
@@ -722,7 +705,7 @@ export function NebulaLinkGame() {
                   ? "cursor-pointer"
                   : "cursor-default"
               } flex items-center justify-center`}
-              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー ${owner + 1}`}
+              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー${owner + 1}`}
             >
               {isCore ? "★" : null}
             </div>

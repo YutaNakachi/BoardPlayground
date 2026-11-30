@@ -7,7 +7,10 @@ import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPla
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -58,7 +61,7 @@ const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
   const stone = state.playerStone[player];
-  return `プレイヤー ${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
+  return `プレイヤー${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
 }
 
 type HexBoardProps = {
@@ -366,8 +369,21 @@ export function HexGame() {
     : stoneForPlayer(game, game.current);
   const roomPlayers = isOnline ? online.players : [];
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -393,39 +409,6 @@ export function HexGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="ヘックス"
-        description="11×11の菱形グリッドに石を置き、南北（赤）または東西（青）の辺をつなげた方が勝ちです。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }
@@ -478,7 +461,7 @@ export function HexGame() {
             ) : undefined
           }
           details={
-            winDetails ? <p className="text-slate-400">{winDetails}</p> : undefined
+            winDetails ? <p className="text-fg-muted">{winDetails}</p> : undefined
           }
         />
       )}
@@ -497,20 +480,20 @@ export function HexGame() {
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#ff7d9e]" />
-          赤: 南北
+          赤：南北
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#62b4ff]" />
-          青: 東西
+          青：東西
         </span>
         {!isOnline && !isGameOver && (
           <button
             type="button"
             onClick={resetLocal}
-            className="rounded-full border border-white/10 px-3 py-1 text-slate-400 transition hover:border-white/20 hover:text-slate-200"
+            className="rounded-full border border-surface-border px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
             リセット
           </button>
@@ -540,7 +523,7 @@ export function HexGame() {
           <button
             type="button"
             onClick={handleDeclineSwap}
-            className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10"
+            className="btn-secondary btn-sm rounded-full"
           >
             そのまま打つ
           </button>

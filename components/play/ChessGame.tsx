@@ -191,7 +191,7 @@ export function ChessGame() {
           winners={result.winners}
           draw={result.winners.length > 1}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">{result.message}</p>}
+          details={<p className="text-fg-muted">{result.message}</p>}
         />
       )}
 
@@ -199,7 +199,7 @@ export function ChessGame() {
       <TurnBanner
         playerIndex={current}
         playerLabel={localCpuTurnLabel(matchKind, current, humanSeat,
-          `プレイヤー ${current + 1}`
+          `プレイヤー${current + 1}`
         )}
         action={
           cpuThinking ? "CPUの手番…" : inCheck ? "チェック" : undefined
@@ -224,7 +224,7 @@ export function ChessGame() {
               }`}
               aria-label={
                 piece
-                  ? `プレイヤー ${piece.player + 1} ${chessPieceLabel(piece)}`
+                  ? `プレイヤー${piece.player + 1} ${chessPieceLabel(piece)}`
                   : isDest
                     ? "移動先"
                     : "空マス"

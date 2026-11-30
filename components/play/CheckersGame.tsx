@@ -7,7 +7,10 @@ import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPla
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { playerPieceClasses } from "@/lib/player-colors";
@@ -285,8 +288,21 @@ export function CheckersGame() {
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";
   usePlaySetupNavigation(isSetupScreen, reset);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -312,39 +328,6 @@ export function CheckersGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="チェッカー"
-        description="黒マスだけを使います。斜めに進み、隣の相手を飛び越えて取ります。取れるときは必ず取ってください。"
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }
@@ -380,7 +363,7 @@ export function CheckersGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               相手の駒がなくなったか、相手が動ける手がありませんでした。
             </p>
           }

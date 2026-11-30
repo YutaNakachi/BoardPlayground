@@ -153,7 +153,7 @@ export function DominoesGame() {
     return (
       <SetupPanel
         title="ドミノ"
-        description="ダブルシックスの28枚を各7枚ずつ配ります。端の数字に合う牌を並べ、手札が先に空いた方が勝ち。"
+        description="0〜6の目の牌28枚から、各7枚ずつ配ります。端の数字に合う牌を並べ、手札を先に出し切った方の勝ち。"
         playerCount={2}
         playerOptions={[2]}
         onPlayerCount={() => {}}
@@ -174,7 +174,7 @@ export function DominoesGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">手札をすべて出し切りました。</p>}
+          details={<p className="text-fg-muted">手札をすべて出し切りました。</p>}
         />
       )}
 
@@ -182,7 +182,7 @@ export function DominoesGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー ${state.current + 1}`
+          `プレイヤー${state.current + 1}`
         )}
         action={
           cpuThinking
@@ -196,9 +196,9 @@ export function DominoesGame() {
       )}
 
       <div className="rounded-xl border border-surface-border bg-surface-raised p-4">
-        <p className="mb-2 text-center text-xs text-slate-500">
+        <p className="mb-2 text-center text-xs text-fg-subtle">
           {state.ends
-            ? `端: ${state.ends.left} — ${state.ends.right}`
+            ? `端：${state.ends.left} — ${state.ends.right}`
             : "最初の牌を出してください"}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1">
@@ -209,7 +209,7 @@ export function DominoesGame() {
       </div>
 
       <div className="space-y-2">
-        <p className="text-center text-sm text-slate-400">あなたの手札</p>
+        <p className="text-center text-sm text-fg-muted">あなたの手札</p>
         <div className="flex flex-wrap justify-center gap-2">
           {hand.map((tile) => {
             const canPlayTile = canInteract && plays.some((p) => p.tileId === tile.id);
@@ -243,8 +243,8 @@ export function DominoesGame() {
         </div>
       ) : null}
 
-      <p className="text-center text-xs text-slate-500">
-        相手の手札: {state.hands[state.current === 0 ? 1 : 0].length} 枚（伏せ）
+      <p className="text-center text-xs text-fg-subtle">
+        相手の手札：{state.hands[state.current === 0 ? 1 : 0].length}枚（伏せ）
       </p>
 
     </div>

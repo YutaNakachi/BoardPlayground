@@ -3,12 +3,16 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BackToHomeLink } from "@/components/BackToHomeLink";
 import { PageContainer } from "@/components/PageContainer";
-import { SITE_CONTACT_PATH, SITE_GUIDE_PATH, SITE_NAME } from "@/lib/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { reactNodeToText } from "@/lib/react-text";
+import { buildPageMetadata, faqPageJsonLd } from "@/lib/seo";
+import { SITE_CONTACT_PATH, SITE_GUIDE_PATH, SITE_HELP_PATH, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "ヘルプ",
-  description: `${SITE_NAME}のよくある質問（ランキング・オンライン部屋・表示について）`,
-};
+  description: `${SITE_NAME}のよくある質問（ランキング・オンライン対戦・表示について）`,
+  path: SITE_HELP_PATH,
+});
 
 type FaqItem = { question: string; answer: ReactNode };
 
@@ -25,12 +29,12 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "オンライン対戦の部屋はどう使いますか？",
     answer:
-      "オンライン対応の2人ゲームでは、プレイ画面で「オンライン」を選びます。部屋を作る側は表示されたコードを相手に伝え、相手は「部屋に入る」でコードと表示名を入力します。合言葉を設定した部屋もあります。2人揃ったらホストがゲーム開始します。",
+      "オンライン対応のゲームでは、プレイ画面で「オンライン」を選びます。部屋を作る側は表示されたコードを相手に伝え、相手は「部屋に入る」でコードとプレイヤー名を入力します。合言葉を設定した部屋もあります。ルドーやネビュラ・リンクなど一部のゲームは、ホストが部屋の人数を選べます。全員そろったらホストがゲームを開始します。",
   },
   {
     question: "「オンライン可」の表示が出ない・オンラインタブがない",
     answer:
-      "オンライン部屋はサーバーの設定が有効なときだけ利用できます。未設定や障害時は、一覧の「オンライン可」バッジ・絞り込み・プレイ画面のオンライン切替は表示されません。ローカルプレイは引き続き利用できます。",
+      "オンライン対戦はサーバーの設定が有効なときだけ利用できます。未設定や障害時は、一覧の「オンライン可」バッジ・絞り込み・プレイ画面のオンライン切替は表示されません。ローカル対戦は引き続き利用できます。",
   },
   {
     question: "同じ端末で2人で遊ぶには？",
@@ -55,7 +59,7 @@ export default function HelpPage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">ヘルプ</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">ヘルプ</h1>
       <p className="mt-4 leading-relaxed text-slate-300">
         {SITE_NAME}のよくある質問です。概要は
         <Link href={SITE_GUIDE_PATH} className="text-accent hover:underline">
@@ -72,6 +76,15 @@ export default function HelpPage() {
           </div>
         ))}
       </dl>
+
+      <JsonLd
+        data={faqPageJsonLd(
+          FAQ_ITEMS.map((item) => ({
+            question: item.question,
+            answer: reactNodeToText(item.answer),
+          }))
+        )}
+      />
     </PageContainer>
   );
 }

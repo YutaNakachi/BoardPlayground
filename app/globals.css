@@ -5,6 +5,10 @@
 :root {
   --background: #0e0c14;
   --foreground: #f4f0f8;
+  /* tailwind.config.ts の accent.strong 系と揃える（白文字 4.5:1 以上） */
+  --accent-gradient: linear-gradient(135deg, #d02a63 0%, #c94a2a 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #b9265c 0%, #bd3f24 100%);
+  --focus-ring: #ff7aa3;
 }
 
 html {
@@ -24,8 +28,44 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #ff7aa3;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/*
+ * ボタン（1種類 + サイズ違い）。角丸スケール: カード 2xl / コントロール lg / ピル full。
+ * .btn-play / .btn-game は既存呼び出し用の別名（.btn-game は lg サイズ込み）。
+ */
+@layer components {
+  .btn-primary,
+  .btn-play,
+  .btn-game {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-bold text-white shadow-lg shadow-accent/20 transition disabled:cursor-not-allowed disabled:opacity-60;
+    background-image: var(--accent-gradient);
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .btn-play:hover:not(:disabled),
+  .btn-game:hover:not(:disabled) {
+    background-image: var(--accent-gradient-hover);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-surface-border bg-surface-overlay font-medium text-fg transition hover:border-accent/40 hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-sm {
+    @apply min-h-10 px-4 text-sm;
+  }
+
+  .btn-md {
+    @apply min-h-11 px-6 text-sm;
+  }
+
+  .btn-lg,
+  .btn-game {
+    @apply min-h-12 px-8 py-3 text-base;
+  }
 }
 
 @layer utilities {
@@ -48,39 +88,4 @@ body {
   .text-balance {
     text-wrap: balance;
   }
-
-  .btn-play {
-    @apply rounded-2xl font-bold text-white shadow-lg shadow-accent/25;
-    background-image: linear-gradient(135deg, #ff5c8a 0%, #ff8a5c 100%);
-  }
-
-  .btn-play:hover {
-    background-image: linear-gradient(135deg, #ff7aa3 0%, #ff9f70 100%);
-  }
-
-  .btn-game {
-    @apply min-h-12 rounded-2xl px-8 py-3 font-bold text-white shadow-lg shadow-accent/25;
-    background-image: linear-gradient(135deg, #ff5c8a 0%, #ff8a5c 100%);
-  }
-
-  .btn-game:hover {
-    background-image: linear-gradient(135deg, #ff7aa3 0%, #ff9f70 100%);
-  }
-
-  .badge-muted {
-    @apply rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-[#c7c7cc] ring-1 ring-white/15;
-  }
-
-  .badge-local {
-    @apply rounded-full bg-violet-500/20 px-3 py-1 text-xs font-medium text-violet-200 ring-1 ring-violet-400/35;
-  }
-
-  .badge-online {
-    @apply rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-200 ring-1 ring-emerald-400/35;
-  }
-
-  .badge-cpu {
-    @apply rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-medium text-indigo-200 ring-1 ring-indigo-400/35;
-  }
-
 }

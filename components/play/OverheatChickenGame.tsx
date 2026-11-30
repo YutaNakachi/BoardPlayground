@@ -7,7 +7,10 @@ import { OverheatGlass } from "@/components/play/overheat-chicken/OverheatGlass"
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import {
   PlaySetupSection,
   setupPillClass,
@@ -40,10 +43,10 @@ import {
 type LocalPhase = "setup" | "playing" | "game-over";
 
 const SETUP_DESCRIPTION =
-  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方が負け。1手番は最大3枚、終えるときはボタンを押します。";
+  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
 
 function playerLabel(player: PlayerId): string {
-  return `プレイヤー ${player + 1}`;
+  return `プレイヤー${player + 1}`;
 }
 
 export function OverheatChickenGame() {
@@ -121,8 +124,22 @@ export function OverheatChickenGame() {
     setLocalState(next);
   }, [isOnline, online, onlineState?.phase, localPhase, localState]);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        canStart={online.players.length >= 2}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -155,38 +172,6 @@ export function OverheatChickenGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="オーバーヒート・チキンレース"
-        description={SETUP_DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.players.length >= 2,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }
@@ -240,7 +225,7 @@ export function OverheatChickenGame() {
             ) : undefined
           }
           details={
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               水が溢れました。溢れさせた側の負けです。
             </p>
           }
@@ -255,7 +240,7 @@ export function OverheatChickenGame() {
         />
       ) : null}
 
-      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
+      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-fg-muted">
         {([0, 1] as const).map((seat) => (
           <span key={seat} className="inline-flex items-center gap-1.5">
             <span

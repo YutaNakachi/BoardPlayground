@@ -35,7 +35,7 @@ function AnnouncementRow({
       {dateLabel ? (
         <time
           dateTime={item.startsAt}
-          className="shrink-0 tabular-nums text-xs text-slate-500"
+          className="shrink-0 tabular-nums text-xs text-fg-subtle"
         >
           {dateLabel}
         </time>

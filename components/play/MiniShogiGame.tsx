@@ -7,7 +7,10 @@ import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPla
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { ShogiPieceTile } from "@/components/play/shared/ShogiPieceTile";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
@@ -98,12 +101,12 @@ function HandPanel({
           : "border-surface-border bg-surface-raised opacity-80"
       }`}
     >
-      <h3 className="mb-2 text-sm font-medium text-slate-400">
+      <h3 className="mb-2 text-sm font-medium text-fg-muted">
         持ち駒（{PLAYER_LABELS[playerIndex]}）
       </h3>
       <div className="flex flex-wrap gap-2">
         {droppables.length === 0 ? (
-          <span className="text-sm text-slate-600">なし</span>
+          <span className="text-sm text-fg-subtle">なし</span>
         ) : (
           droppables.map((piece) => {
             const active = isCurrent && dropPiece === piece;
@@ -391,8 +394,21 @@ export function MiniShogiGame() {
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";
   usePlaySetupNavigation(isSetupScreen, reset);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -418,39 +434,6 @@ export function MiniShogiGame() {
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="5五将棋"
-        description={SETUP_DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
       />
     );
   }
@@ -494,7 +477,7 @@ export function MiniShogiGame() {
               />
             ) : undefined
           }
-          details={<p className="text-slate-400">{displayEndReason}</p>}
+          details={<p className="text-fg-muted">{displayEndReason}</p>}
         />
       )}
 
@@ -589,7 +572,7 @@ export function MiniShogiGame() {
                   );
                   if (move) applyMove(move);
                 }}
-                className="flex-1 rounded-lg bg-accent px-4 py-3 text-sm font-medium text-white hover:bg-accent/90"
+                className="flex-1 rounded-lg bg-accent-strong px-4 py-3 text-sm font-medium text-white hover:bg-accent-strong-hover"
               >
                 成る
               </button>
@@ -609,7 +592,7 @@ export function MiniShogiGame() {
             <button
               type="button"
               onClick={() => setPendingPromotion(null)}
-              className="mt-3 w-full text-center text-xs text-slate-500 hover:text-slate-400"
+              className="mt-3 w-full text-center text-xs text-fg-subtle hover:text-fg-muted"
             >
               キャンセル
             </button>

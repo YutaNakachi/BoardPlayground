@@ -1,0 +1,85 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { usePlayPage } from "@/components/play/PlayPageContext";
+import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
+import { RoomInviteLink } from "@/components/play/shared/RoomInviteLink";
+import type { useOnlineRoom } from "@/hooks/useOnlineRoom";
+
+type OnlineRoom = Pick<
+  ReturnType<typeof useOnlineRoom>,
+  | "completingPendingJoin"
+  | "phase"
+  | "room"
+  | "players"
+  | "maxPlayers"
+  | "isHost"
+  | "canStart"
+  | "loading"
+>;
+
+type Props = {
+  online: OnlineRoom;
+  onStart: () => void;
+  canStart?: boolean;
+  extra?: ReactNode;
+};
+
+export function shouldShowOnlineRoomGate(
+  online: Pick<OnlineRoom, "completingPendingJoin" | "phase" | "room">
+) {
+  return online.completingPendingJoin || (online.phase === "waiting" && online.room !== null);
+}
+
+export function OnlineRoomGate({ online, onStart, canStart = online.canStart, extra }: Props) {
+  const { gameSlug } = usePlayPage();
+  if (online.completingPendingJoin) return <PendingJoinConnecting />;
+
+  const { room } = online;
+  if (!room || online.phase !== "waiting") return null;
+
+  const targetCount = online.maxPlayers;
+  const remaining = Math.max(0, targetCount - online.players.length);
+  return (
+    <PlaySetupCard
+      title={remaining > 0 ? "対戦相手を待っています" : "全員そろいました"}
+      description="部屋コードか招待リンクを対戦相手に送ってください"
+    >
+      <p className="font-mono text-3xl font-bold tracking-widest text-accent">
+        {room.code}
+      </p>
+      <RoomInviteLink gameSlug={gameSlug} code={room.code} />
+      {extra}
+      <ul className="space-y-2 text-sm text-slate-300">
+        {online.players.map((p) => (
+          <li key={p.seatIndex}>
+            席{p.seatIndex + 1}：{p.displayName}
+            {p.seatIndex === 0 ? "（ホスト）" : ""}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-slate-400">
+        {remaining > 0
+          ? `人数：${targetCount}人（あと${remaining}人）`
+          : `人数：${targetCount}人`}
+      </p>
+      {online.isHost && canStart ? (
+        <button
+          type="button"
+          onClick={onStart}
+          disabled={online.loading}
+          className="btn-game"
+        >
+          {online.loading ? "開始中…" : "ゲーム開始"}
+        </button>
+      ) : (
+        <p className="text-sm text-slate-400">
+          {remaining > 0
+            ? "参加者の入室を待っています…"
+            : "ホストの開始を待っています…"}
+        </p>
+      )}
+    </PlaySetupCard>
+  );
+}

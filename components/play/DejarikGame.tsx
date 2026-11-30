@@ -5,7 +5,10 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
@@ -419,16 +422,29 @@ export function DejarikGame() {
             ? "あなたの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
-              : `プレイヤー ${activeState!.winner! + 1} の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+              : `プレイヤー${activeState!.winner! + 1}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUがあなたのクリーチャーをすべて除去しました。"
-              : `プレイヤー ${activeState!.winner! + 1} が相手のクリーチャーをすべて除去しました。`
+              : `プレイヤー${activeState!.winner! + 1}が相手のクリーチャーをすべて除去しました。`
       : null;
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
+    );
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
@@ -465,39 +481,6 @@ export function DejarikGame() {
     );
   }
 
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="ホロチェス"
-        description={DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          maxPlayers: online.maxPlayers,
-          isHost: online.isHost,
-          onStart: () => online.handleStart({ firstPlayer }),
-          canStart: online.canStart,
-          extra: (
-            <OnlineFirstPlayerPicker
-              players={online.players}
-              value={firstPlayer}
-              onChange={online.isHost ? onFirstPlayerChange : undefined}
-              readOnly={!online.isHost}
-            />
-          ),
-        }}
-      />
-    );
-  }
-
   if (!activeState) return null;
 
   const localPlayerLabel =
@@ -505,7 +488,7 @@ export function DejarikGame() {
       ? "CPU"
       : matchKind === "cpu" && turnPlayer === humanSeat
         ? "あなた"
-        : `プレイヤー ${turnPlayer + 1}`;
+        : `プレイヤー${turnPlayer + 1}`;
 
   const defaultPlayingAction =
     scoutEndVisible && selectedPieceId === null
@@ -536,7 +519,7 @@ export function DejarikGame() {
               : undefined
           }
           details={
-            winDetails ? <p className="text-slate-400">{winDetails}</p> : undefined
+            winDetails ? <p className="text-fg-muted">{winDetails}</p> : undefined
           }
           onReplay={isOnline ? undefined : () => startMatch(matchKind)}
           {...replayProps}
@@ -562,15 +545,15 @@ export function DejarikGame() {
           }
           stats={
             placement
-              ? `配置 ${activeState.placementStep + 1}/8 · 先攻は${
+              ? `配置 ${activeState.placementStep + 1}/8 · 先手は${
                   isOnline
                     ? formatSeatLabel(roomPlayers, activeState.firstPlayer)
-                    : `プレイヤー ${activeState.firstPlayer + 1}`
+                    : `プレイヤー${activeState.firstPlayer + 1}`
                 }`
               : [
                   isOnline
-                    ? `先攻: ${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
-                    : `先攻: プレイヤー ${activeState.firstPlayer + 1}`,
+                    ? `先手：${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
+                    : `先手：プレイヤー${activeState.firstPlayer + 1}`,
                   stallLabelForPlayer(activeState, turnPlayer),
                 ]
                   .filter(Boolean)
@@ -587,8 +570,8 @@ export function DejarikGame() {
               ? placementHint ??
                 (activeState.placementStep === 0
                   ? isOnline
-                    ? `配置は後攻の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
-                    : `配置は後攻のプレイヤー ${placementSecond + 1} からです。`
+                    ? `配置は後手の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
+                    : `配置は後手のプレイヤー${placementSecond + 1}からです。`
                   : undefined)
               : scoutEndVisible
                 ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"
@@ -610,15 +593,15 @@ export function DejarikGame() {
           selectedPieceId={canInteract ? actingPieceId : null}
           onPointerDown={onBoardPointer}
         />
-        <p className="mt-2 text-center text-xs text-slate-500">
+        <p className="mt-2 text-center text-xs text-fg-subtle">
           クリーチャーは常に盤の中心を向きます。
         </p>
       </div>
 
       {!gameOver && placement && canInteract && (
         <div className="flex flex-wrap justify-center gap-2">
-          <p className="w-full text-center text-xs text-slate-400">
-            残り {activeState.unplaced[turnPlayer].length} 体。置く型を選んでください。
+          <p className="w-full text-center text-xs text-fg-muted">
+            残り{activeState.unplaced[turnPlayer].length}体。置く型を選んでください。
           </p>
           {activeState.unplaced[turnPlayer].map((type) => (
             <button
