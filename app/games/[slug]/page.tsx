@@ -49,6 +49,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: buildGameRulesTitle(game),
       description: buildGameRulesDescription(game),
       path: `/games/${game.slug}`,
+      // 同セグメントの opengraph-image.tsx を使う
+      ogImagePath: null,
       noindex: !game.listed,
     }),
     keywords: getGameKeywords(game),

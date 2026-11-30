@@ -22,8 +22,11 @@ type PageSeoInput = {
   description: string;
   /** canonical にするサイト内パス */
   path: string;
-  /** OG 画像のサイト内パス。省略時はファイルベースの画像（なければサイト共通）に任せる */
-  ogImagePath?: string;
+  /**
+   * OG 画像のサイト内パス。省略時はサイト共通の `/opengraph-image`。
+   * 同じセグメントに opengraph-image ファイルがあるページは null（ファイルベースに任せる）
+   */
+  ogImagePath?: string | null;
   noindex?: boolean;
 };
 
@@ -35,7 +38,7 @@ export function buildPageMetadata({
   title,
   description,
   path,
-  ogImagePath,
+  ogImagePath = "/opengraph-image",
   noindex,
 }: PageSeoInput): Metadata {
   const images = ogImagePath ? [{ url: ogImagePath, width: 1200, height: 630 }] : undefined;
