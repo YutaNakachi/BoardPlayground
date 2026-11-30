@@ -3,12 +3,16 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BackToHomeLink } from "@/components/BackToHomeLink";
 import { PageContainer } from "@/components/PageContainer";
-import { SITE_CONTACT_PATH, SITE_GUIDE_PATH, SITE_NAME } from "@/lib/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { reactNodeToText } from "@/lib/react-text";
+import { buildPageMetadata, faqPageJsonLd } from "@/lib/seo";
+import { SITE_CONTACT_PATH, SITE_GUIDE_PATH, SITE_HELP_PATH, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "ヘルプ",
   description: `${SITE_NAME}のよくある質問（ランキング・オンライン部屋・表示について）`,
-};
+  path: SITE_HELP_PATH,
+});
 
 type FaqItem = { question: string; answer: ReactNode };
 
@@ -72,6 +76,15 @@ export default function HelpPage() {
           </div>
         ))}
       </dl>
+
+      <JsonLd
+        data={faqPageJsonLd(
+          FAQ_ITEMS.map((item) => ({
+            question: item.question,
+            answer: reactNodeToText(item.answer),
+          }))
+        )}
+      />
     </PageContainer>
   );
 }
