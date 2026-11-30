@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { selectableClass } from "@/lib/chip-styles";
 import { RankingList } from "@/components/RankingList";
 import type { RankingEntry } from "@/lib/stats/ranking-data";
 import type { RankingPeriod } from "@/lib/stats/jst-date";
@@ -83,11 +84,9 @@ export function RankingTabs({
             aria-selected={period === p.key}
             disabled={loading && period === p.key}
             onClick={() => void loadPeriod(p.key)}
-            className={`inline-flex min-h-9 items-center justify-center rounded-full px-4 text-sm font-medium leading-none transition disabled:opacity-70 ${
-              period === p.key
-                ? "bg-accent text-white"
-                : "bg-white/10 text-slate-300 ring-1 ring-white/10 hover:bg-white/15"
-            }`}
+            className={`inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-medium leading-none transition disabled:opacity-70 ${selectableClass(
+              period === p.key,
+            )}`}
           >
             {p.label}
           </button>

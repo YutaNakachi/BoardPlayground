@@ -15,7 +15,7 @@ export default function NotFound() {
         URL が間違っているか、ページが移動した可能性があります。
       </p>
       <div className="mt-8">
-        <BackToHomeLink className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-medium text-white transition hover:bg-accent-hover" />
+        <BackToHomeLink className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-strong px-5 text-sm font-medium text-white transition hover:bg-accent-strong-hover" />
       </div>
     </PageContainer>
   );

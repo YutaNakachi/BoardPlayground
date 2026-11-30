@@ -590,7 +590,7 @@ export function MiniShogiGame() {
                   );
                   if (move) applyMove(move);
                 }}
-                className="flex-1 rounded-lg bg-accent px-4 py-3 text-sm font-medium text-white hover:bg-accent/90"
+                className="flex-1 rounded-lg bg-accent-strong px-4 py-3 text-sm font-medium text-white hover:bg-accent-strong-hover"
               >
                 成る
               </button>
