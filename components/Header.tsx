@@ -9,7 +9,7 @@ import { JoinRoomModal } from "@/components/JoinRoomModal";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { countSidebarFilters } from "@/lib/games";
 import { SiteBrand } from "@/components/SiteBrand";
-import { SITE_MAX_WIDTH_CLASS } from "@/lib/site-layout";
+import { SITE_GUTTER_CLASS, SITE_MAX_WIDTH_CLASS } from "@/lib/site-layout";
 import {
   SITE_CONTACT_PATH,
   SITE_GUIDE_PATH,
@@ -147,11 +147,23 @@ function RankingIcon() {
   );
 }
 
+/** タップ領域 44px。xl 以上はテキストラベルを表示（それ未満はツールチップ） */
 const headerActionClass =
-  "group relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border text-slate-300 transition hover:border-white/25 hover:text-white sm:min-h-10 sm:min-w-10 sm:rounded-full";
+  "group relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border text-fg/85 transition hover:border-accent/40 hover:text-white xl:px-3.5";
+
+/** モバイルでは隠す（フッターにリンクあり） */
+const headerSecondaryClass = "max-sm:hidden";
+
+function HeaderLabel({ children }: { children: string }) {
+  return (
+    <span className="hidden whitespace-nowrap text-sm font-medium xl:inline">
+      {children}
+    </span>
+  );
+}
 
 const headerTooltipBaseClass =
-  "pointer-events-none absolute top-full z-50 mt-2 whitespace-nowrap rounded-lg border border-surface-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-fg opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100";
+  "pointer-events-none absolute top-full z-50 mt-2 whitespace-nowrap xl:hidden rounded-lg border border-surface-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-fg opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100";
 
 function headerTooltipPositionClass(align: "center" | "end") {
   return align === "end"
@@ -177,7 +189,9 @@ function HeaderTooltip({
 
 function headerNavLinkClass(active: boolean) {
   return `${headerActionClass} ${
-    active ? "border-accent/50 bg-accent/20 text-white" : "border-white/15 bg-white/5"
+    active
+      ? "border-accent/50 bg-accent/20 text-white"
+      : "border-surface-border bg-surface-raised/60"
   }`;
 }
 
@@ -217,7 +231,7 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 overflow-visible border-b border-surface-border bg-surface/85 backdrop-blur-md">
         <div
-          className={`${SITE_MAX_WIDTH_CLASS} flex h-12 items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6`}
+          className={`${SITE_MAX_WIDTH_CLASS} ${SITE_GUTTER_CLASS} flex h-14 items-center gap-1.5 sm:gap-3`}
         >
           {isHome ? (
             <button
@@ -225,12 +239,12 @@ export function Header() {
               onClick={toggleSidebar}
               aria-expanded={open}
               aria-controls="site-sidebar"
-              className="relative inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl text-slate-300 transition hover:bg-surface-raised hover:text-white sm:min-h-10 sm:min-w-10"
+              className="relative -ml-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg/85 transition hover:bg-surface-raised hover:text-white"
               aria-label="検索・絞り込みメニューを開く"
             >
               <MenuIcon />
               {filterCount > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-strong px-1 text-[10px] font-semibold text-white">
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-strong px-1 text-[10px] font-semibold text-white">
                   {filterCount}
                 </span>
               ) : null}
@@ -253,10 +267,11 @@ export function Header() {
                   setJoinModalKey((k) => k + 1);
                   setJoinOpen(true);
                 }}
-                className={`${headerActionClass} border-white/15 bg-white/5`}
+                className={`${headerActionClass} border-surface-border bg-surface-raised/60`}
                 aria-label="部屋に入る"
               >
                 <JoinRoomIcon />
+                <HeaderLabel>部屋に入る</HeaderLabel>
                 <HeaderTooltip label="部屋に入る" />
               </button>
             ) : null}
@@ -267,24 +282,27 @@ export function Header() {
               aria-label="プレイ回数ランキング"
             >
               <RankingIcon />
+              <HeaderLabel>ランキング</HeaderLabel>
               <HeaderTooltip label="ランキング" />
             </Link>
             <Link
               href={SITE_CONTACT_PATH}
               aria-current={pathname === SITE_CONTACT_PATH ? "page" : undefined}
-              className={headerNavLinkClass(pathname === SITE_CONTACT_PATH)}
+              className={`${headerNavLinkClass(pathname === SITE_CONTACT_PATH)} ${headerSecondaryClass}`}
               aria-label="お問い合わせ"
             >
               <ContactIcon />
+              <HeaderLabel>お問い合わせ</HeaderLabel>
               <HeaderTooltip label="お問い合わせ" />
             </Link>
             <Link
               href={SITE_GUIDE_PATH}
               aria-current={pathname === SITE_GUIDE_PATH ? "page" : undefined}
-              className={headerNavLinkClass(pathname === SITE_GUIDE_PATH)}
+              className={`${headerNavLinkClass(pathname === SITE_GUIDE_PATH)} ${headerSecondaryClass}`}
               aria-label="このサイトについて"
             >
               <GuideIcon />
+              <HeaderLabel>このサイトについて</HeaderLabel>
               <HeaderTooltip label="このサイトについて" align="end" />
             </Link>
           </div>
