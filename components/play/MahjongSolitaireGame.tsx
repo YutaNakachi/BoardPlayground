@@ -66,7 +66,7 @@ export function MahjongSolitaireGame() {
 
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">麻雀ソリティア</h2>
         <p className="mt-2 text-sm text-fg-muted">
           左右どちらかが開き、上に牌がない牌だけ選べます。同じ種類のペアを取り除いて盤面を空にします。

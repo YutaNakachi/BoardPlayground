@@ -63,7 +63,7 @@ export function GameCatalog({ games, initialPlayCounts = {} }: Props) {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-semibold">{CATALOG_HEADING}</h2>
         <span
-          className="inline-flex min-w-9 items-center justify-center rounded-md bg-white/10 px-2.5 py-1 ring-1 ring-white/10"
+          className="inline-flex min-w-9 items-center justify-center rounded-md bg-surface-overlay px-2.5 py-1 ring-1 ring-surface-border"
           aria-label={`${displayed.length}件のゲーム`}
         >
           <span className="text-base font-bold tabular-nums text-accent">

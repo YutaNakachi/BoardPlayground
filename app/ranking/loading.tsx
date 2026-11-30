@@ -13,7 +13,7 @@ export default function RankingLoading() {
         {["日間", "週間", "月間", "全期間"].map((label) => (
           <span
             key={label}
-            className="inline-flex min-h-9 items-center rounded-full bg-white/10 px-4 text-sm text-fg-subtle ring-1 ring-white/10"
+            className="inline-flex min-h-9 items-center rounded-full bg-surface-overlay px-4 text-sm text-fg-subtle ring-1 ring-surface-border"
           >
             {label}
           </span>
@@ -23,7 +23,7 @@ export default function RankingLoading() {
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}
-            className="h-12 animate-pulse rounded-xl bg-white/5 ring-1 ring-white/10"
+            className="h-12 animate-pulse rounded-xl bg-surface-raised ring-1 ring-surface-border"
           />
         ))}
       </div>

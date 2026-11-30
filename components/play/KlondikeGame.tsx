@@ -90,7 +90,7 @@ export function KlondikeGame() {
 
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">クロンダイク</h2>
         <p className="mt-2 text-sm text-fg-muted">
           7列のタブローと4つの組札。山札は1枚ずつめくります。組札をすべて完成させれば勝ち。

@@ -511,7 +511,7 @@ export function HexGame() {
           <button
             type="button"
             onClick={resetLocal}
-            className="rounded-full border border-white/10 px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
+            className="rounded-full border border-surface-border px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
             リセット
           </button>

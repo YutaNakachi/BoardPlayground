@@ -123,7 +123,7 @@ export function SlidePuzzleGame() {
             className={`flex aspect-square items-center justify-center rounded-lg font-bold ${tileLabelClass(size)} ${
               value === 0
                 ? "bg-transparent"
-                : "bg-surface-raised ring-1 ring-white/10 hover:ring-accent/50"
+                : "bg-surface-raised ring-1 ring-surface-border hover:ring-accent/50"
             }`}
           >
             {value === 0 ? "" : value}

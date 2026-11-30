@@ -307,7 +307,7 @@ export function NimGame() {
             className={`rounded-2xl border p-4 text-left transition ${
               selectedHeap === index
                 ? "border-accent bg-accent/10"
-                : "border-white/10 bg-surface-raised hover:border-white/20"
+                : "border-surface-border bg-surface-raised hover:border-white/20"
             } disabled:cursor-default disabled:opacity-50`}
           >
             <p className="text-sm text-fg-muted">山 {index + 1}</p>

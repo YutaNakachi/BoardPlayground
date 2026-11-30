@@ -10,14 +10,14 @@ export function RankingList({ ranking }: Props) {
   }
 
   return (
-    <ol className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-surface-raised">
+    <ol className="divide-y divide-surface-border rounded-2xl border border-surface-border bg-surface-raised">
       {ranking.map((entry) => (
         <li key={entry.slug} className="flex items-center gap-4 px-5 py-4">
           <span
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
               entry.rank <= 3
                 ? "bg-accent/30 text-accent"
-                : "bg-white/10 text-fg-muted"
+                : "bg-surface-overlay text-fg-muted"
             }`}
           >
             {entry.rank}

@@ -82,7 +82,7 @@ export function SpiderGame() {
 
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">スパイダー</h2>
         <p className="mt-2 text-sm text-fg-muted">
           1スート版。降順の連続列を動かし、K→Aの13枚を揃えて除去。10列すべてにカードがあるとき配布できます。
