@@ -23,15 +23,15 @@ export function CatalogSortSelect({
   const orderLabel = CATALOG_SORT_ORDER_LABEL[order];
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="flex items-center gap-2">
-        <span className="text-sm text-fg-subtle">並び替え</span>
+    <div className="flex min-w-0 items-center gap-2">
+      <label className="flex min-w-0 items-center gap-2">
+        <span className="sr-only text-sm text-fg-subtle sm:not-sr-only">並び替え</span>
         <span className="relative inline-flex">
           <select
             value={value}
             onChange={(event) => onChange(event.target.value as CatalogSort)}
             aria-label="並び替え"
-            className="min-h-10 min-w-[9.5rem] appearance-none rounded-lg bg-surface-raised py-2 pl-3 pr-8 text-sm text-slate-300 ring-1 ring-surface-border transition hover:text-white"
+            className="min-h-11 min-w-0 appearance-none sm:min-w-[9.5rem] rounded-lg bg-surface-raised py-2 pl-3 pr-8 text-sm text-slate-300 ring-1 ring-surface-border transition hover:text-white"
           >
             {CATALOG_SORT_OPTIONS.map((option) => (
               <option key={option.key} value={option.key}>
@@ -55,7 +55,7 @@ export function CatalogSortSelect({
             ? CATALOG_SORT_ORDER_LABEL.desc
             : CATALOG_SORT_ORDER_LABEL.asc
         }に変更`}
-        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-surface-raised text-base text-slate-300 ring-1 ring-surface-border transition hover:text-white"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-surface-raised text-base text-slate-300 ring-1 ring-surface-border transition hover:text-white"
       >
         <span aria-hidden>{order === "asc" ? "↑" : "↓"}</span>
       </button>

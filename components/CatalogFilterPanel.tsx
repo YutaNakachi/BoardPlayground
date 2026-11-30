@@ -103,7 +103,7 @@ export function CatalogFilterPanel({
           <button
             type="button"
             onClick={onClear}
-            className="min-h-10 w-full rounded-lg border border-surface-border bg-surface-raised px-3 text-sm text-slate-300 transition hover:border-white/20 hover:text-white"
+            className="btn-secondary btn-sm min-h-11 w-full"
           >
             条件をクリア（{activeCount}）
           </button>
@@ -124,7 +124,7 @@ export function CatalogFilterPanel({
             placeholder="ゲーム名・説明で検索"
             autoComplete="off"
             enterKeyHint="search"
-            className="min-h-10 w-full rounded-lg border border-surface-border bg-surface-raised px-3 text-sm text-white placeholder:text-fg-subtle focus:border-accent/60"
+            className="min-h-11 w-full rounded-lg border border-surface-border bg-surface-raised px-3 text-base text-white placeholder:text-fg-subtle focus:border-accent/60"
           />
         </div>
 
