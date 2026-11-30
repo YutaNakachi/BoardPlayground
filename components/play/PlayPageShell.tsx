@@ -5,6 +5,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { PlayCatalogLink } from "@/components/play/PlayCatalogLink";
 import { PlayPageProvider, usePlayPage } from "@/components/play/PlayPageContext";
 import { GameRulesOverlay } from "@/components/rules/GameRulesOverlay";
+import { Badge } from "@/components/ui/Badge";
 import type { GameRulesDocument } from "@/lib/game-rules";
 import type { GameMeta } from "@/lib/games";
 
@@ -23,14 +24,14 @@ function PlayPageShellInner({ game, rules, children }: Props) {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <PlayCatalogLink />
-          <h1 className="mt-2 text-2xl font-bold">{game.title}</h1>
+          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight">{game.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {setupNav.backToSetup ? (
             <button
               type="button"
               onClick={setupNav.backToSetup}
-              className="min-h-9 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-[#e8e8ed] transition hover:border-white/25 hover:bg-white/10"
+              className="btn-secondary btn-sm rounded-full"
             >
               はじめから
             </button>
@@ -38,18 +39,18 @@ function PlayPageShellInner({ game, rules, children }: Props) {
           <button
             type="button"
             onClick={() => setRulesOpen(true)}
-            className="min-h-9 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-[#e8e8ed] transition hover:border-white/25 hover:bg-white/10"
+            className="btn-secondary btn-sm rounded-full"
           >
             ルール
           </button>
           {playMode.mode === "online" ? (
-            <span className="badge-online">
+            <Badge variant="online">
               オンライン · {playMode.roomCode ?? "接続中"}
-            </span>
+            </Badge>
           ) : playMode.mode === "cpu" ? (
-            <span className="badge-cpu">CPU対戦</span>
+            <Badge variant="cpu">CPU対戦</Badge>
           ) : (
-            <span className="badge-local">ローカルプレイ</span>
+            <Badge variant="local">ローカル対戦</Badge>
           )}
         </div>
       </div>

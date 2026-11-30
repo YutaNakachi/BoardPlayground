@@ -15,7 +15,7 @@ import {
 
 export const metadata: Metadata = {
   title: "このサイトについて",
-  description: `${SITE_NAME}の使い方・無料プレイ・オンライン部屋・ランキングの概要`,
+  description: `${SITE_NAME}の使い方・無料プレイ・オンライン対戦・ランキングの概要`,
 };
 
 const ORIGIN_KEYS: GameOrigin[] = ["original", "classic", "tribute", "fiction"];
@@ -27,14 +27,14 @@ const ORIGIN_GUIDE_DESCRIPTION: Record<GameOrigin, string> = {
   tribute:
     "身近な市販ボードゲームの体験に近いルールを、当サイト独自に再現した非公式プレイ版です。公式商品・権利者提供ではありません。",
   fiction:
-    "漫画・アニメ・映画などの作品に登場するゲームを、作品で分かる範囲をベースにした当サイトのプレイ版です。足りないルールはサイトで補完しています。",
+    "漫画・アニメ・映画などの作品に登場するゲームを、作品で描かれた範囲をもとにした当サイトのプレイ版です。足りないルールはサイトで補完しています。",
 };
 
 export default function GuidePage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">このサイトについて</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">このサイトについて</h1>
       <p className="mt-4 text-lg leading-relaxed text-slate-300">
         {SITE_NAME}は、ブラウザですぐ遊べるボードゲームの遊び場です。アカウント登録やアプリのインストールは不要で、無料で利用できます。
       </p>
@@ -45,11 +45,11 @@ export default function GuidePage() {
           <li>
             トップの一覧でゲームカードを選ぶと、プレイの準備画面へ進みます。ルールを先に読む場合はカード上の「ルール」から詳細ページへ行き、そこから「遊ぶ！」でプレイ画面へ進めます。
           </li>
-          <li>同じ画面で順番に操作する<strong className="font-medium text-slate-200">ローカルプレイ</strong>が基本です。2人以上で1台の端末を共有して遊べます。</li>
+          <li>同じ画面で交代して操作する<strong className="font-medium text-slate-200">ローカル対戦</strong>が基本です。2人以上で1台の端末を共有して遊べます。</li>
           <li>
-            一覧に<strong className="font-medium text-slate-200">CPU戦可</strong>とあるゲームでは、プレイ準備で
+            一覧に<strong className="font-medium text-slate-200">CPU対戦可</strong>とあるゲームでは、プレイ準備で
             <strong className="font-medium text-slate-200">CPU対戦</strong>
-            を選べます。コンピュータが相手の手番を進めるので、1人でも雰囲気を味わえます。本格的な対戦向けではなく、ルールや手触りを試す
+            を選べます。CPUが相手の手番を進めるので、1人でも雰囲気を味わえます。本格的な対戦向けではなく、ルールや手触りを試す
             <strong className="font-medium text-slate-200">おまけ程度</strong>
             の機能です。
           </li>

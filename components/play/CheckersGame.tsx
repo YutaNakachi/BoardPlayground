@@ -364,7 +364,7 @@ export function CheckersGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               相手の駒がなくなったか、相手が動ける手がありませんでした。
             </p>
           }

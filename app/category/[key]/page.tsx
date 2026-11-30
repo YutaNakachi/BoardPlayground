@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CategoryLinks } from "@/components/CategoryLinks";
+import { GameCard } from "@/components/GameCard";
+import { PageContainer } from "@/components/PageContainer";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  CATEGORY_INDEX_PATH,
+  categoryPath,
+  getCategoryByKey,
+  getCategoryGames,
+  getVisibleCategories,
+} from "@/lib/categories";
+import { buildPageMetadata, itemListJsonLd } from "@/lib/seo";
+import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
+
+type Props = { params: Promise<{ key: string }> };
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getVisibleCategories().map((category) => ({ key: category.key }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { key } = await params;
+  const category = getCategoryByKey(key);
+  if (!category) return { title: "カテゴリが見つかりません" };
+  return buildPageMetadata({
+    title: `${category.heading}一覧｜無料でブラウザですぐ遊べる`,
+    description: category.description,
+    path: categoryPath(category.key),
+  });
+}
+
+export default async function CategoryPage({ params }: Props) {
+  const { key } = await params;
+  const category = getCategoryByKey(key);
+  if (!category) notFound();
+
+  const games = getCategoryGames(category);
+  if (games.length === 0) notFound();
+
+  const otherCategories = getVisibleCategories();
+
+  return (
+    <PageContainer>
+      <Breadcrumbs
+        items={[
+          { name: "トップ", path: "/" },
+          { name: "カテゴリ", path: CATEGORY_INDEX_PATH },
+          { name: category.label, path: categoryPath(category.key) },
+        ]}
+      />
+
+      <header className="mb-8 max-w-3xl">
+        <h1 className="text-3xl font-bold sm:text-4xl">{category.heading}</h1>
+        <div className="mt-4 space-y-3 leading-relaxed text-slate-300">
+          {category.intro.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-slate-400">{games.length}件のゲーム</p>
+      </header>
+
+      <div className={CATALOG_GRID_CLASS}>
+        {games.map((game) => (
+          <GameCard key={game.slug} game={game} />
+        ))}
+      </div>
+
+      <section className="mt-14" aria-labelledby="other-categories">
+        <h2 id="other-categories" className="mb-4 text-xl font-bold">
+          ほかのカテゴリから探す
+        </h2>
+        <CategoryLinks categories={otherCategories} currentKey={category.key} />
+        <p className="mt-6 text-sm">
+          <Link href="/" className="text-accent hover:underline">
+            すべてのゲームを見る
+          </Link>
+          <span className="mx-2 text-slate-600">/</span>
+          <Link href={CATEGORY_INDEX_PATH} className="text-accent hover:underline">
+            カテゴリ一覧
+          </Link>
+        </p>
+      </section>
+
+      <JsonLd
+        data={itemListJsonLd(
+          category.heading,
+          games.map((game) => ({ name: game.title, path: `/games/${game.slug}` }))
+        )}
+      />
+    </PageContainer>
+  );
+}

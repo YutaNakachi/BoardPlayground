@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { GameRulesDocument } from "@/lib/game-rules";
 import { GameRulesView } from "@/components/rules/GameRulesView";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 type Props = {
   rules: GameRulesDocument;
@@ -11,14 +12,8 @@ type Props = {
 };
 
 export function GameRulesOverlay({ rules, open, onClose }: Props) {
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open, { onEscape: onClose });
 
   useEffect(() => {
     if (!open) return;
@@ -38,6 +33,7 @@ export function GameRulesOverlay({ rules, open, onClose }: Props) {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${rules.title}のルール`}

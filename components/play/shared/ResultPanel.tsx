@@ -18,7 +18,7 @@ type Props = {
   winnersLabel?: string;
   /** 1人用ゲームなど、勝者行を出さない場合 */
   solo?: boolean;
-  /** 引き分けのときは「引き分け」だけ表示（「勝者:」なし） */
+  /** 引き分けのときは「引き分け」だけ表示（「勝者：」なし） */
   draw?: boolean;
   /** 盤面の上に結果を表示するコンパクト版 */
   variant?: "default" | "inline";
@@ -56,7 +56,7 @@ export function ResultPanel({
       </h2>
       {!solo ? (
         <p className={inline ? "mt-2 text-base" : "mt-4 text-lg"}>
-          {draw ? "引き分け" : `勝者: ${winnerLine}`}
+          {draw ? "引き分け" : `勝者：${winnerLine}`}
         </p>
       ) : null}
       {details ? <div className={inline ? "mt-2" : "mt-4"}>{details}</div> : null}
@@ -83,7 +83,7 @@ export function ResultPanel({
           {replayLabel}
         </button>
       ) : !replayLoading && replayHint ? (
-        <p className={inline ? "mt-4 text-sm text-slate-400" : "mt-8 text-sm text-slate-400"}>
+        <p className={inline ? "mt-4 text-sm text-fg-muted" : "mt-8 text-sm text-fg-muted"}>
           {replayHint}
         </p>
       ) : null}

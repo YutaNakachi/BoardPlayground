@@ -23,7 +23,7 @@ function ArtFrame({
 }) {
   return (
     <div
-      className="relative h-32 overflow-hidden"
+      className="relative aspect-[12/5] overflow-hidden"
       style={{ background: gradient }}
       aria-hidden
     >

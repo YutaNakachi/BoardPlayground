@@ -100,15 +100,15 @@ export function SlidePuzzleGame() {
           winners={[0]}
           onReplay={() => setPhase("idle")}
           details={
-            <p className="text-slate-400">
-              {size}×{size} を {moves} 手で完成しました。
+            <p className="text-fg-muted">
+              {size}×{size}を{moves}手で完成しました。
             </p>
           }
         />
       )}
 
-      <p className="text-center text-sm text-slate-400">
-        {size}×{size} · 手数: {moves}
+      <p className="text-center text-sm text-fg-muted">
+        {size}×{size} · 手数：{moves}
       </p>
       <div
         className={`mx-auto grid gap-1.5 rounded-xl bg-white/5 p-2 ${boardMaxWidth(size)}`}
@@ -123,7 +123,7 @@ export function SlidePuzzleGame() {
             className={`flex aspect-square items-center justify-center rounded-lg font-bold ${tileLabelClass(size)} ${
               value === 0
                 ? "bg-transparent"
-                : "bg-surface-raised ring-1 ring-white/10 hover:ring-accent/50"
+                : "bg-surface-raised ring-1 ring-surface-border hover:ring-accent/50"
             }`}
           >
             {value === 0 ? "" : value}

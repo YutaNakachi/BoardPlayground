@@ -596,18 +596,18 @@ export function MancalaGame() {
             ) : undefined
           }
           details={
-            <ul className="space-y-1 text-slate-400">
+            <ul className="space-y-1 text-fg-muted">
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 0)
-                  : "プレイヤー 1"}
-                のゴール: {displayPits[6]} 個
+                  : "プレイヤー1"}
+                のゴール：{displayPits[6]}個
               </li>
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 1)
-                  : "プレイヤー 2"}
-                のゴール: {displayPits[13]} 個
+                  : "プレイヤー2"}
+                のゴール：{displayPits[13]}個
               </li>
             </ul>
           }
@@ -711,7 +711,7 @@ function Store({
           : "border-surface-border bg-surface-raised"
       }`}
     >
-      <span className="text-center text-[10px] font-medium text-slate-500">
+      <span className="text-center text-[10px] font-medium text-fg-subtle">
         {label}
       </span>
       <span className="text-2xl tabular-nums">{count}</span>

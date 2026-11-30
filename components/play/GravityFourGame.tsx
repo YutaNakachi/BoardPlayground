@@ -278,7 +278,7 @@ export function GravityFourGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {activeWinner === "draw"
                 ? "盤が埋まり、4つ並びはありませんでした。"
                 : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が4つ以上並べました。`}
@@ -311,7 +311,7 @@ export function GravityFourGame() {
               type="button"
               disabled={!canInteract || !legal.includes(col)}
               onClick={() => drop(col)}
-              className="min-h-9 rounded-md text-xs text-slate-500 transition enabled:hover:bg-white/10 enabled:hover:text-white disabled:cursor-default"
+              className="min-h-9 rounded-md text-xs text-fg-subtle transition enabled:hover:bg-white/10 enabled:hover:text-white disabled:cursor-default"
               aria-label={`${col + 1}列目に落とす`}
             >
               ↓

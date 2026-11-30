@@ -26,7 +26,7 @@ export function OnlineFirstPlayerPicker({
   const seats = Array.from({ length: seatCount }, (_, i) => i);
 
   return (
-    <PlaySetupSection label={seatCount > 2 ? "先攻" : "先手"}>
+    <PlaySetupSection label={seatCount > 2 ? "最初の手番" : "先手"}>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
           {getSeatDisplayName(players, value)}

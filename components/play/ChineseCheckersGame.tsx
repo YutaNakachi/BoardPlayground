@@ -86,14 +86,14 @@ export function ChineseCheckersGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">すべての駒を向かい側のエリアへ移動しました。</p>}
+          details={<p className="text-fg-muted">すべての駒を向かい側のエリアへ移動しました。</p>}
         />
       )}
 
       {!isGameOver && (
       <TurnBanner
         playerIndex={state.current}
-        playerLabel={`プレイヤー ${state.current + 1}`}
+        playerLabel={`プレイヤー${state.current + 1}`}
       />
       )}
 
@@ -117,7 +117,7 @@ export function ChineseCheckersGame() {
                 } ${isSel ? "ring-2 ring-accent" : ""} ${
                   piece ? "" : "bg-white/5"
                 }`}
-                aria-label={piece ? `プレイヤー ${piece.player + 1}` : "空き"}
+                aria-label={piece ? `プレイヤー${piece.player + 1}` : "空き"}
               >
                 {piece ? (
                   <span
@@ -131,7 +131,7 @@ export function ChineseCheckersGame() {
           })}
         </div>
       </div>
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         駒をタップして選択し、移動先（緑）をタップ。ジャンプは連続可能。
       </p>
 

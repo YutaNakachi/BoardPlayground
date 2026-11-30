@@ -255,7 +255,7 @@ export function NimGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               最後の石を取った {getSeatDisplayName(roomPlayers, Number(activeWinner))} の勝ちです。
             </p>
           }
@@ -290,10 +290,10 @@ export function NimGame() {
             className={`rounded-2xl border p-4 text-left transition ${
               selectedHeap === index
                 ? "border-accent bg-accent/10"
-                : "border-white/10 bg-surface-raised hover:border-white/20"
+                : "border-surface-border bg-surface-raised hover:border-white/20"
             } disabled:cursor-default disabled:opacity-50`}
           >
-            <p className="text-sm text-slate-400">山 {index + 1}</p>
+            <p className="text-sm text-fg-muted">山 {index + 1}</p>
             <p className="mt-2 text-3xl font-bold">{count}</p>
             <div className="mt-3 flex flex-wrap gap-1">
               {Array.from({ length: count }, (_, i) => (
@@ -315,7 +315,7 @@ export function NimGame() {
               key={count}
               type="button"
               onClick={() => take(selectedHeap, count)}
-              className="min-h-11 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium transition hover:bg-white/10"
+              className="btn-secondary min-h-11 rounded-full px-4 text-sm"
             >
               {count}個取る
             </button>
@@ -323,8 +323,8 @@ export function NimGame() {
         </div>
       ) : null}
 
-      <p className="text-center text-xs text-slate-500">
-        初期配置は {NIM_HEAPS.join("・")} 個の3山です。
+      <p className="text-center text-xs text-fg-subtle">
+        初期配置は{NIM_HEAPS.join("・")}個の3山です。
       </p>
     </div>
   );

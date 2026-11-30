@@ -70,7 +70,7 @@ export function ContactForm({ configured }: Props) {
         <button
           type="button"
           onClick={() => setStatus("idle")}
-          className="text-sm text-slate-400 underline-offset-2 hover:text-white hover:underline"
+          className="text-sm text-fg-muted underline-offset-2 hover:text-white hover:underline"
         >
           別の内容を送る
         </button>
@@ -92,7 +92,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={80}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
           autoComplete="name"
         />
       </div>
@@ -109,7 +109,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
           autoComplete="email"
         />
       </div>
@@ -126,7 +126,7 @@ export function ContactForm({ configured }: Props) {
           maxLength={5000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full resize-y rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white outline-none transition focus:border-accent/50"
+          className="w-full resize-y rounded-xl border border-surface-border bg-surface-raised px-4 py-2.5 text-white transition focus:border-accent/50"
         />
       </div>
 
@@ -147,9 +147,9 @@ export function ContactForm({ configured }: Props) {
         <p className="text-sm text-red-300" role="alert">{errorMessage}</p>
       ) : null}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-fg-subtle">
         送信内容は
-        <Link href={SITE_PRIVACY_PATH} className="text-slate-400 underline-offset-2 hover:text-white hover:underline">
+        <Link href={SITE_PRIVACY_PATH} className="text-fg-muted underline-offset-2 hover:text-white hover:underline">
           プライバシーポリシー
         </Link>
         に基づき取り扱います。

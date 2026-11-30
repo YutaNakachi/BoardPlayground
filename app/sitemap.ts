@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getAllGames } from "@/lib/games";
+import { CATEGORY_INDEX_PATH, categoryPath, getCategoryGames, getVisibleCategories } from "@/lib/categories";
+import { getAllGames, type GameMeta } from "@/lib/games";
 import {
   SHOW_ABOUT_PAGE,
   SITE_CONTACT_PATH,
@@ -11,25 +12,64 @@ import {
   SITE_URL,
 } from "@/lib/site";
 
+/** ビルド日時（静的ページの lastModified 用） */
+const BUILD_DATE = new Date();
+
+function gameLastModified(game: GameMeta): Date {
+  return game.listedAt ? new Date(`${game.listedAt}T00:00:00+09:00`) : BUILD_DATE;
+}
+
+function latest(dates: readonly Date[]): Date {
+  return dates.reduce((a, b) => (b > a ? b : a), dates[0] ?? BUILD_DATE);
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_URL;
-  const games = getAllGames().flatMap((game) => [
-    { url: `${base}/games/${game.slug}`, changeFrequency: "monthly" as const, priority: 0.8 },
-    { url: `${base}/play/${game.slug}`, changeFrequency: "monthly" as const, priority: 0.7 },
+  const listed = getAllGames();
+
+  // 掲載ゲームのみ（未掲載は noindex のため載せない）。プレイ画面はルールページより優先度を下げる
+  const games: MetadataRoute.Sitemap = listed.flatMap((game) => [
+    {
+      url: `${base}/games/${game.slug}`,
+      lastModified: gameLastModified(game),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    },
+    {
+      url: `${base}/play/${game.slug}`,
+      lastModified: gameLastModified(game),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    },
   ]);
 
+  const categories: MetadataRoute.Sitemap = [
+    {
+      url: `${base}${CATEGORY_INDEX_PATH}`,
+      lastModified: latest(listed.map(gameLastModified)),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...getVisibleCategories(listed).map((category) => ({
+      url: `${base}${categoryPath(category.key)}`,
+      lastModified: latest(getCategoryGames(category, listed).map(gameLastModified)),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+  ];
+
   const staticPages: MetadataRoute.Sitemap = [
-    { url: base, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}${SITE_RANKING_PATH}`, changeFrequency: "daily", priority: 0.7 },
-    { url: `${base}${SITE_GUIDE_PATH}`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}${SITE_HELP_PATH}`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}${SITE_TERMS_PATH}`, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${base}${SITE_PRIVACY_PATH}`, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${base}${SITE_CONTACT_PATH}`, changeFrequency: "monthly", priority: 0.4 },
+    { url: base, lastModified: BUILD_DATE, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}${SITE_RANKING_PATH}`, lastModified: BUILD_DATE, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}${SITE_GUIDE_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}${SITE_HELP_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}${SITE_TERMS_PATH}`, lastModified: BUILD_DATE, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}${SITE_PRIVACY_PATH}`, lastModified: BUILD_DATE, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}${SITE_CONTACT_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.4 },
   ];
   if (SHOW_ABOUT_PAGE) {
-    staticPages.push({ url: `${base}/about`, changeFrequency: "monthly", priority: 0.5 });
+    staticPages.push({ url: `${base}/about`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 });
   }
 
-  return [...staticPages, ...games];
+  return [...staticPages, ...categories, ...games];
 }

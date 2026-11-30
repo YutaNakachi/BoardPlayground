@@ -11,6 +11,7 @@ export const SITE_RANKING_PATH = "/ranking";
 
 export const FOOTER_NAV_LINKS = [
   { href: "/", label: "トップ" },
+  { href: "/category", label: "カテゴリから探す" },
   { href: SITE_RANKING_PATH, label: "ランキング" },
   { href: SITE_GUIDE_PATH, label: "このサイトについて" },
   { href: SITE_HELP_PATH, label: "ヘルプ" },
@@ -23,10 +24,10 @@ export const COPYRIGHT_YEAR = 2026;
 export const SITE_NAME = "ボドパッ！";
 export const SITE_NAME_EN = "Board Game Park";
 export const SITE_DESCRIPTION =
-  "オリジナルルールのゲーム多数、テーブルゲームの遊び場。登録なし・インストールなしでパッ！と遊べる。";
+  "オリジナルゲームも多数。登録・インストール不要で、パッ！と遊べるボードゲームの遊び場。";
 export const SITE_TAGLINE = "ボードゲームを、もっと気軽に、もっと楽しく。";
 export const SITE_NAME_EN_HERO = "~ Board Game Park ~";
 export const SITE_TAGLINE_SUB =
-  "オリジナルゲームも多数！登録不要・インストール不要ですぐ遊べる！";
+  "オリジナルゲームも多数。登録・インストール不要ですぐ遊べる！";
 export const CATALOG_HEADING = "今日は何で遊ぶ？";
 export const BACK_TO_HOME_LABEL = "← ゲーム一覧";

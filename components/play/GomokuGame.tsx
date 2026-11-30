@@ -269,7 +269,7 @@ export function GomokuGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {activeWinner === "draw"
                 ? "盤が埋まり、5つ並びはありませんでした。"
                 : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が5つ並べました。`}

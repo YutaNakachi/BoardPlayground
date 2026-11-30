@@ -43,10 +43,10 @@ import {
 type LocalPhase = "setup" | "playing" | "game-over";
 
 const SETUP_DESCRIPTION =
-  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方が負け。1手番は最大3枚、終えるときはボタンを押します。";
+  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
 
 function playerLabel(player: PlayerId): string {
-  return `プレイヤー ${player + 1}`;
+  return `プレイヤー${player + 1}`;
 }
 
 export function OverheatChickenGame() {
@@ -226,7 +226,7 @@ export function OverheatChickenGame() {
             ) : undefined
           }
           details={
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-muted">
               水が溢れました。溢れさせた側の負けです。
             </p>
           }
@@ -241,7 +241,7 @@ export function OverheatChickenGame() {
         />
       ) : null}
 
-      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
+      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-fg-muted">
         {([0, 1] as const).map((seat) => (
           <span key={seat} className="inline-flex items-center gap-1.5">
             <span

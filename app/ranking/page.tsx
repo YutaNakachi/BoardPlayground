@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { BackToHomeLink } from "@/components/BackToHomeLink";
 import { PageContainer } from "@/components/PageContainer";
-import { SITE_NAME } from "@/lib/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildPageMetadata, itemListJsonLd } from "@/lib/seo";
+import { SITE_NAME, SITE_RANKING_PATH } from "@/lib/site";
 
-export const metadata: Metadata = {
+// canonical はクエリ（?period=）なしの /ranking に統一
+export const metadata: Metadata = buildPageMetadata({
   title: "プレイ回数ランキング",
   description: `${SITE_NAME}のゲーム別プレイ回数ランキング。ゲーム開始時にカウントされ、日本時間（JST）基準で集計されます。`,
-};
+  path: SITE_RANKING_PATH,
+});
 import { RankingTabs } from "@/components/RankingTabs";
 import {
   fetchRankingCached,
@@ -27,8 +31,8 @@ export default async function RankingPage({ searchParams }: Props) {
     return (
       <PageContainer>
         <BackToHomeLink />
-        <h1 className="mt-4 text-2xl font-bold">プレイ回数ランキング</h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">プレイ回数ランキング</h1>
+        <p className="mt-2 text-sm text-fg-muted">
           ゲーム開始時にカウントされます（JST 基準）
         </p>
         <RankingTabs initialPeriod={period} initialRanking={[]} statsEnabled={false} />
@@ -40,20 +44,33 @@ export default async function RankingPage({ searchParams }: Props) {
     checkStatsHealth(),
     fetchRankingCached(period),
   ]);
+  const visibleRanking = statsHealth.stats ? ranking : [];
 
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-2xl font-bold">プレイ回数ランキング</h1>
-      <p className="mt-2 text-sm text-slate-400">
+      <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">プレイ回数ランキング</h1>
+      <p className="mt-2 text-sm text-fg-muted">
         ゲーム開始時にカウントされます（JST 基準）
       </p>
 
       <RankingTabs
         initialPeriod={period}
-        initialRanking={statsHealth.stats ? ranking : []}
+        initialRanking={visibleRanking}
         statsEnabled={statsHealth.stats}
       />
+
+      {visibleRanking.length > 0 ? (
+        <JsonLd
+          data={itemListJsonLd(
+            "プレイ回数ランキング",
+            visibleRanking.map((entry) => ({
+              name: entry.title,
+              path: `/games/${entry.slug}`,
+            }))
+          )}
+        />
+      ) : null}
     </PageContainer>
   );
 }

@@ -25,7 +25,7 @@ export function LocalCpuHumanSeatPicker({
   labels = DEFAULT_LABELS,
 }: Props) {
   return (
-    <PlaySetupSection label="あなたの手番">
+    <PlaySetupSection label="あなたの順番">
       <div className="flex justify-center gap-2">
         <button
           type="button"
