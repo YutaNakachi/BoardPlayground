@@ -58,6 +58,13 @@ import {
   shouldApplyRemoteGameVersion,
 } from "@/lib/online/sync-game-state";
 import { createCoalescedRunner } from "@/lib/online/refresh-coalescer";
+import {
+  CONNECTION_LOST_GRACE_MS,
+  CONNECTION_LOST_NOTICE,
+  disconnectedSeats,
+  seatsFromPresenceState,
+  setOnlineConnectionNotice,
+} from "@/lib/online/connection-notice";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import {
   isOnlineGame,
@@ -90,6 +97,11 @@ export function useOnlineRoom(gameSlug: string) {
   const [movePending, setMovePending] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [roomSyncReady, setRoomSyncReady] = useState(true);
+  /** Realtime Presence で接続中の席（null = まだ分からない / Realtime なし） */
+  const [presence, setPresence] = useState<{
+    roomId: string;
+    seats: number[];
+  } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const realtimeCleanupRef = useRef<(() => void) | undefined>(undefined);
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -175,6 +187,7 @@ export function useOnlineRoom(gameSlug: string) {
     realtimeCleanupRef.current = undefined;
     channelRef.current = null;
     pendingMoveRef.current = false;
+    setOnlineConnectionNotice(null);
   }, []);
 
   const applyRemoteGameState = useCallback(
@@ -386,7 +399,18 @@ export function useOnlineRoom(gameSlug: string) {
             applyRow(payload.new);
           }
         )
-        .subscribe();
+        // Presence: 相手の接続切れを TurnBanner に出す（表示用のヒント。認証には使わない）
+        .on("presence", { event: "sync" }, () => {
+          setPresence({
+            roomId,
+            seats: seatsFromPresenceState(channel.presenceState()),
+          });
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED" && mySeatRef.current >= 0) {
+            void channel.track({ seat: mySeatRef.current });
+          }
+        });
 
       channelRef.current = channel;
 
@@ -431,6 +455,34 @@ export function useOnlineRoom(gameSlug: string) {
       }
     };
   }, [phase, room?.id, gameSlug, startPoll]);
+
+  // 相手の接続切れ（Presence から一定時間消えた）を TurnBanner の notice に出す
+  const rosterSeatsKey = (room?.players ?? EMPTY_PLAYERS)
+    .map((p) => p.seatIndex)
+    .join(",");
+  // 別の部屋の Presence は使わない
+  const presentSeats =
+    presence && presence.roomId === room?.id ? presence.seats : null;
+  useEffect(() => {
+    if (phase !== "playing" || presentSeats == null || mySeat < 0) {
+      setOnlineConnectionNotice(null);
+      return;
+    }
+    const rosterSeats = rosterSeatsKey
+      ? rosterSeatsKey.split(",").map((s) => Number(s))
+      : [];
+    if (disconnectedSeats(rosterSeats, presentSeats, mySeat).length === 0) {
+      setOnlineConnectionNotice(null);
+      return;
+    }
+    const timer = setTimeout(
+      () => setOnlineConnectionNotice(CONNECTION_LOST_NOTICE),
+      CONNECTION_LOST_GRACE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [phase, presentSeats, mySeat, rosterSeatsKey]);
+
+  useEffect(() => () => setOnlineConnectionNotice(null), []);
 
   // タブ復帰・回線復帰で即座に取り直す（スリープ中に Realtime を取りこぼしても追いつく）
   useEffect(() => {

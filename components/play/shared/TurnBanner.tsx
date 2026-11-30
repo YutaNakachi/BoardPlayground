@@ -1,6 +1,13 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
+import {
+  getOnlineConnectionNotice,
+  getServerOnlineConnectionNotice,
+  joinNotices,
+  subscribeOnlineConnectionNotice,
+} from "@/lib/online/connection-notice";
 
 type Props = {
   playerIndex: number;
@@ -21,11 +28,18 @@ export function TurnBanner({
   playerLabel,
   stats,
   action,
-  notice,
+  notice: noticeProp,
   showTurnPhrase = true,
   compact = false,
   subtitleLines = 1,
 }: Props) {
+  // オンライン対戦の接続通知（相手の切断など）を同じ 1 行に連結する
+  const connectionNotice = useSyncExternalStore(
+    subscribeOnlineConnectionNotice,
+    getOnlineConnectionNotice,
+    getServerOnlineConnectionNotice
+  );
+  const notice = joinNotices(noticeProp, connectionNotice);
   const style = getPlayerTurnStyle(playerIndex);
   const hasSubtitle = Boolean(stats || action || notice);
 
