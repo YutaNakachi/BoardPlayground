@@ -52,7 +52,12 @@ import {
   updateRoomGameOptions,
   type StartRoomParams,
 } from "@/lib/online/room-client";
-import { shouldApplyRemoteGameVersion } from "@/lib/online/sync-game-state";
+import {
+  parseRoomStateRow,
+  realtimeHintNeedsRefetch,
+  shouldApplyRemoteGameVersion,
+} from "@/lib/online/sync-game-state";
+import { createCoalescedRunner } from "@/lib/online/refresh-coalescer";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import {
   isOnlineGame,
@@ -67,12 +72,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 type OnlinePhase = "idle" | "waiting" | "playing" | "finished";
 
 const EMPTY_PLAYERS: RoomPlayer[] = [];
-
-type RoomStateBroadcast = {
-  state: GameState;
-  version: number;
-  currentPlayer: number | null;
-};
 
 export function useOnlineRoom(gameSlug: string) {
   const { registerPlayExit } = usePlayPage();
@@ -150,27 +149,18 @@ export function useOnlineRoom(gameSlug: string) {
     }
   }, []);
 
+  /**
+   * 相手へ「状態が進んだ」合図だけを送る。
+   * ブロードキャストは偽装できるため、受け手は中身を使わず API から取り直す。
+   */
   const broadcastGameState = useCallback(
-    (state: GameState, remoteVersion: number, remoteCurrentPlayer: number | null) => {
-      if (
-        roomRef.current &&
-        isOnlineSecretGame(roomRef.current.gameSlug)
-      ) {
-        const channel = channelRef.current;
-        if (!channel) return;
-        void channel.send({
-          type: "broadcast",
-          event: "room_state",
-          payload: { version: remoteVersion, secretTick: true },
-        });
-        return;
-      }
+    (_state: GameState, remoteVersion: number, _remoteCurrentPlayer: number | null) => {
       const channel = channelRef.current;
       if (!channel) return;
       void channel.send({
         type: "broadcast",
         event: "room_state",
-        payload: { state, version: remoteVersion, currentPlayer: remoteCurrentPlayer },
+        payload: { version: remoteVersion },
       });
     },
     []
@@ -345,46 +335,32 @@ export function useOnlineRoom(gameSlug: string) {
       }
 
       // room_state only: it is the sole table in supabase_realtime publication.
-      // Broadcast is the fast path; postgres_changes reconciles after DB replication.
-      const applyRow = (row: {
-        state: GameState;
-        version: number;
-        current_player: number | null;
-      }) => {
+      // Broadcast（誰でも送れる）は API を取り直す合図だけに使う。
+      // postgres_changes は DB 由来なので形を検証して適用する。
+      const hintRefresh = createCoalescedRunner(() => refreshRoom(roomId));
+      const applyRow = (raw: unknown) => {
+        const row = parseRoomStateRow(raw);
         if (
-          roomRef.current &&
-          isOnlineSecretGame(roomRef.current.gameSlug)
+          !row ||
+          (roomRef.current && isOnlineSecretGame(roomRef.current.gameSlug))
         ) {
-          void refreshRoom(roomId);
+          hintRefresh();
           return;
         }
-        applyRemoteGameState(row.state, row.version, row.current_player);
+        applyRemoteGameState(row.state, row.version, row.currentPlayer);
       };
 
       const channel = supabase
         .channel(`room-${roomId}`, {
           config: { broadcast: { ack: false, self: false } },
         })
-        .on("broadcast", { event: "room_options" }, ({ payload }) => {
-          const options = (payload as { gameOptions?: unknown }).gameOptions;
-          if (!options || typeof options !== "object") return;
-          optionsRevRef.current += 1;
-          setRoom((prev) =>
-            prev
-              ? { ...prev, gameOptions: options as Record<string, unknown> }
-              : prev
-          );
+        .on("broadcast", { event: "room_options" }, () => {
+          hintRefresh();
         })
         .on("broadcast", { event: "room_state" }, ({ payload }) => {
-          if (
-            roomRef.current &&
-            isOnlineSecretGame(roomRef.current.gameSlug)
-          ) {
-            void refreshRoom(roomId);
-            return;
+          if (realtimeHintNeedsRefetch(payload, versionRef.current)) {
+            hintRefresh();
           }
-          const row = payload as RoomStateBroadcast;
-          applyRemoteGameState(row.state, row.version, row.currentPlayer);
         })
         .on(
           "postgres_changes",
@@ -395,13 +371,7 @@ export function useOnlineRoom(gameSlug: string) {
             filter: `room_id=eq.${roomId}`,
           },
           (payload) => {
-            applyRow(
-              payload.new as {
-                state: GameState;
-                version: number;
-                current_player: number | null;
-              }
-            );
+            applyRow(payload.new);
           }
         )
         .on(
@@ -413,13 +383,7 @@ export function useOnlineRoom(gameSlug: string) {
             filter: `room_id=eq.${roomId}`,
           },
           (payload) => {
-            applyRow(
-              payload.new as {
-                state: GameState;
-                version: number;
-                current_player: number | null;
-              }
-            );
+            applyRow(payload.new);
           }
         )
         .subscribe();
@@ -716,14 +680,15 @@ export function useOnlineRoom(gameSlug: string) {
     [completeJoinWithCode]
   );
 
+  /** 設定変更の合図だけを送る（受け手は API から取り直す） */
   const broadcastGameOptions = useCallback(
-    (gameOptions: Record<string, unknown>) => {
+    (_gameOptions: Record<string, unknown>) => {
       const channel = channelRef.current;
       if (!channel) return;
       void channel.send({
         type: "broadcast",
         event: "room_options",
-        payload: { gameOptions },
+        payload: {},
       });
     },
     []

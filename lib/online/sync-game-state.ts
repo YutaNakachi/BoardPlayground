@@ -36,6 +36,44 @@ function isRematchStart(
   );
 }
 
+/**
+ * Realtime ブロードキャストは同じ部屋を知っている誰でも送れる（偽装できる）。
+ * 中身の状態は使わず「API から取り直す合図」としてだけ扱う。
+ * 手元と同じ version の合図だけは取り直さない（自分の手のこだまなど）。
+ */
+export function realtimeHintNeedsRefetch(
+  payload: unknown,
+  currentVersion: number
+): boolean {
+  const version =
+    payload && typeof payload === "object"
+      ? (payload as { version?: unknown }).version
+      : undefined;
+  if (typeof version !== "number" || !Number.isSafeInteger(version)) return true;
+  return version !== currentVersion;
+}
+
+/**
+ * postgres_changes の行（DB 由来）を検証して取り出す。形が崩れていれば null（取り直す）。
+ */
+export function parseRoomStateRow(row: unknown): {
+  state: GameState;
+  version: number;
+  currentPlayer: number | null;
+} | null {
+  if (!row || typeof row !== "object") return null;
+  const r = row as { state?: unknown; version?: unknown; current_player?: unknown };
+  if (!r.state || typeof r.state !== "object") return null;
+  if (typeof r.version !== "number" || !Number.isSafeInteger(r.version) || r.version < 0) {
+    return null;
+  }
+  const currentPlayer =
+    typeof r.current_player === "number" && Number.isInteger(r.current_player)
+      ? r.current_player
+      : null;
+  return { state: r.state as GameState, version: r.version, currentPlayer };
+}
+
 export function shouldApplyRemoteGameVersion(
   remoteVersion: number,
   currentVersion: number,
