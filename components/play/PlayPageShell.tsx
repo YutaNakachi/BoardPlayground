@@ -1,9 +1,10 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageContainer } from "@/components/PageContainer";
 import { PlayCatalogLink } from "@/components/play/PlayCatalogLink";
-import { PlayPageProvider, usePlayPage } from "@/components/play/PlayPageContext";
+import { PlayPageProvider, usePlayPage, type PlayModeInfo } from "@/components/play/PlayPageContext";
 import { GameRulesOverlay } from "@/components/rules/GameRulesOverlay";
 import { Badge } from "@/components/ui/Badge";
 import type { GameRulesDocument } from "@/lib/game-rules";
@@ -14,6 +15,17 @@ type Props = {
   rules: GameRulesDocument;
   children: React.ReactNode;
 };
+
+function SpectatorModeBadge({ children }: { children: React.ReactNode }) {
+  const searchParams = useSearchParams();
+  return searchParams.has("watch") ? <Badge variant="online">観戦</Badge> : children;
+}
+
+function PlayModeBadge({ mode, roomCode }: PlayModeInfo) {
+  if (mode === "online") return <Badge variant="online">オンライン · {roomCode ?? "接続中"}</Badge>;
+  if (mode === "cpu") return <Badge variant="cpu">CPU対戦</Badge>;
+  return <Badge variant="local">ローカル対戦</Badge>;
+}
 
 function PlayPageShellInner({ game, rules, children }: Props) {
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -43,15 +55,9 @@ function PlayPageShellInner({ game, rules, children }: Props) {
           >
             ルール
           </button>
-          {playMode.mode === "online" ? (
-            <Badge variant="online">
-              オンライン · {playMode.roomCode ?? "接続中"}
-            </Badge>
-          ) : playMode.mode === "cpu" ? (
-            <Badge variant="cpu">CPU対戦</Badge>
-          ) : (
-            <Badge variant="local">ローカル対戦</Badge>
-          )}
+          <Suspense fallback={<PlayModeBadge {...playMode} />}>
+            <SpectatorModeBadge><PlayModeBadge {...playMode} /></SpectatorModeBadge>
+          </Suspense>
         </div>
       </div>
 

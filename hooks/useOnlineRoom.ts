@@ -46,9 +46,11 @@ import { normalizeRoomCodeInput } from "@/lib/online/room-code";
 import {
   createRoom,
   fetchRoom,
+  findRoomToWatch,
   joinRoom,
   leaveRoom,
   RoomMoveError,
+  RoomReadError,
   sendRoomMove,
   setRoomRematchReady,
   startRoomGame,
@@ -56,6 +58,7 @@ import {
   type StartRoomParams,
 } from "@/lib/online/room-client";
 import { rematchReadiness } from "@/lib/online/rematch-ready";
+import { canWatchGame, roomWatchPath } from "@/lib/online/room-invite";
 import {
   shouldApplyRemoteGameVersion,
 } from "@/lib/online/sync-game-state";
@@ -75,6 +78,8 @@ const EMPTY_PLAYERS: RoomPlayer[] = [];
 export function useOnlineRoom(gameSlug: string) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const watchCode = searchParams.get("watch");
+  const isSpectating = watchCode !== null;
   const pendingUrlJoinRef = useRef<string | null>(null);
   const [phase, setPhase] = useState<OnlinePhase>("idle");
   const [room, setRoom] = useState<RoomInfo | null>(null);
@@ -235,7 +240,17 @@ export function useOnlineRoom(gameSlug: string) {
     try {
       // トークンで自分の席が分かる（手札秘匿ゲームは自分の手札も返る）
       data = await fetchRoom(roomId, playerToken);
-    } catch {
+    } catch (e) {
+      if (
+        playerToken === null && roomRef.current?.id === roomId &&
+        playerTokenRef.current === null && e instanceof RoomReadError &&
+        (e.status === 404 || e.status === 410)
+      ) {
+        roomRef.current = null;
+        setRoom(null);
+        setPhase("idle");
+        setError(e.message);
+      }
       return null;
     }
     if (
@@ -332,7 +347,7 @@ export function useOnlineRoom(gameSlug: string) {
     (
       roomId: string,
       playerId: string,
-      playerToken: string,
+      playerToken: string | null,
       seatIndex: number,
       roomInfo: RoomInfo,
       initialGameState?: RoomGameState | null
@@ -348,14 +363,14 @@ export function useOnlineRoom(gameSlug: string) {
       setMoveError(null);
       conflictAtVersionRef.current = null;
       setAutoJoinFailureCode(null);
-      const me = roomInfo.players.find((p) => p.seatIndex === seatIndex);
-      savePendingJoin(roomInfo.code, me?.displayName ?? "プレイヤー", {
-        roomId,
-        playerId,
-        seatIndex,
-      });
-      if (me?.displayName) {
-        saveLastDisplayName(me.displayName);
+      if (playerToken) {
+        const me = roomInfo.players.find((p) => p.seatIndex === seatIndex);
+        savePendingJoin(roomInfo.code, me?.displayName ?? "プレイヤー", {
+          roomId,
+          playerId,
+          seatIndex,
+        });
+        if (me?.displayName) saveLastDisplayName(me.displayName);
       }
       setVersion(0);
       versionRef.current = 0;
@@ -382,11 +397,40 @@ export function useOnlineRoom(gameSlug: string) {
         setRoomSyncReady(false);
       }
       subscribeRealtime(roomId);
-      syncRoomUrl(roomInfo.code);
+      if (playerToken) syncRoomUrl(roomInfo.code);
       void refreshRoom(roomId);
     },
     [applyRemoteGameState, clearRealtime, refreshRoom, subscribeRealtime, syncRoomUrl]
   );
+
+  useEffect(() => {
+    if (watchCode === null) return;
+    const controller = new AbortController();
+    const watch = async () => {
+      try {
+        const code = normalizeRoomCodeInput(watchCode);
+        const match = await findRoomToWatch(code, controller.signal);
+        if (controller.signal.aborted) return;
+        if (match.gameSlug !== gameSlug) {
+          router.replace(roomWatchPath(match.gameSlug, code));
+          return;
+        }
+        const data = await fetchRoom(match.roomId);
+        if (controller.signal.aborted) return;
+        if (data.room.gameSlug !== gameSlug || !canWatchGame(data.room.gameSlug)) {
+          throw new Error("観戦できる部屋が見つかりません");
+        }
+        setError(null);
+        setupRoom(match.roomId, "", null, -1, data.room, data.gameState);
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "観戦する部屋を開けませんでした");
+        }
+      }
+    };
+    void watch();
+    return () => controller.abort();
+  }, [watchCode, gameSlug, router, setupRoom]);
 
   const reset = useCallback(() => {
     clearRealtime();
@@ -407,7 +451,8 @@ export function useOnlineRoom(gameSlug: string) {
     conflictAtVersionRef.current = null;
     pendingUrlJoinRef.current = null;
     setAutoJoinFailureCode(null);
-  }, [clearRealtime]);
+    if (isSpectating) router.replace(`/play/${gameSlug}`, { scroll: false });
+  }, [clearRealtime, gameSlug, isSpectating, router]);
 
   const completeJoinWithCode = useCallback(
     async (code: string, displayName: string) => {
@@ -468,17 +513,19 @@ export function useOnlineRoom(gameSlug: string) {
   );
 
   const joinCodeFromUrl = useMemo(() => {
+    if (isSpectating) return null;
     const raw = searchParams.get("room");
     if (!raw) return null;
     const normalized = normalizeRoomCodeInput(raw);
     return normalized.length >= 6 ? normalized : null;
-  }, [searchParams]);
+  }, [isSpectating, searchParams]);
 
   const autoJoinGaveUp =
     autoJoinFailureCode != null && autoJoinFailureCode === joinCodeFromUrl;
 
   const completingPendingJoin = useMemo(() => {
     if (autoJoinGaveUp || error) return false;
+    if (watchCode !== null) return !room || room.code !== normalizeRoomCodeInput(watchCode) || mySeat >= 0;
     const pending = pendingJoinMatchesUrlCode(joinCodeFromUrl);
     return shouldResumeFromRoomUrl({
       roomCode: joinCodeFromUrl,
@@ -486,7 +533,7 @@ export function useOnlineRoom(gameSlug: string) {
       hasRoom: room != null,
       displayName: pending?.displayName ?? readLastDisplayName(),
     });
-  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl]);
+  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat]);
 
   useEffect(() => {
     if (autoJoinGaveUp || error) return;
@@ -990,6 +1037,7 @@ export function useOnlineRoom(gameSlug: string) {
       players,
       maxPlayers,
       canStart,
+      isSpectating,
       error,
       loading,
       rematchLoading,
@@ -1024,6 +1072,7 @@ export function useOnlineRoom(gameSlug: string) {
       players,
       maxPlayers,
       canStart,
+      isSpectating,
       error,
       loading,
       rematchLoading,

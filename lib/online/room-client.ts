@@ -126,6 +126,13 @@ export async function joinRoom(
   return data;
 }
 
+export class RoomReadError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "RoomReadError";
+  }
+}
+
 export async function fetchRoom(
   roomId: string,
   playerToken?: string | null
@@ -139,7 +146,22 @@ export async function fetchRoom(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error ?? "部屋情報の取得に失敗しました");
+    throw new RoomReadError(err.error ?? "部屋情報の取得に失敗しました", res.status);
+  }
+  return res.json();
+}
+
+export async function findRoomToWatch(
+  code: string,
+  signal: AbortSignal
+): Promise<{ roomId: string; gameSlug: string }> {
+  const res = await fetch(`/api/rooms/watch?code=${encodeURIComponent(code)}`, {
+    ...noStore,
+    signal,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? "観戦する部屋を開けませんでした");
   }
   return res.json();
 }

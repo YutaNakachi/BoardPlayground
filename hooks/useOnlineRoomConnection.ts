@@ -123,6 +123,7 @@ export function useOnlineRoomConnection({
       // postgres_changes は DB 由来なので形を検証して適用する。
       const hintRefresh = createCoalescedRunner(() => refreshRoom(roomId));
       const applyRow = (raw: unknown) => {
+        if (roomRef.current?.id !== roomId) return;
         const row = parseRoomStateRow(raw);
         if (
           !row ||
