@@ -52,7 +52,7 @@ export default function AboutPage() {
           <li>スタンダード: ラウンド進行や手札秘匿がある中規模</li>
           <li>フル: 複数フェイズや独自ボードが必要な複雑ルール</li>
         </ul>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-fg-subtle">
           正式な金額はココナラの出品ページで提示します。工数はヒアリング後に確定します。
         </p>
       </section>
@@ -74,7 +74,7 @@ export default function AboutPage() {
           if (group.length === 0) return null;
           return (
             <div key={origin} className="space-y-2">
-              <h3 className="text-sm font-medium text-slate-400">
+              <h3 className="text-sm font-medium text-fg-muted">
                 {ORIGIN_LABEL[origin]}
               </h3>
               <ul className="space-y-2">
@@ -86,7 +86,7 @@ export default function AboutPage() {
                     >
                       {game.title}
                     </Link>
-                    <span className="text-sm text-slate-500">
+                    <span className="text-sm text-fg-subtle">
                       {" "}
                       — {game.players}人 · 約{game.durationMinutes}分
                     </span>
@@ -96,7 +96,7 @@ export default function AboutPage() {
             </div>
           );
         })}
-        <Link href="/" className="inline-flex text-sm text-slate-400 transition hover:text-white">
+        <Link href="/" className="inline-flex text-sm text-fg-muted transition hover:text-white">
           ゲーム一覧を見る
         </Link>
       </section>

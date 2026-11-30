@@ -25,7 +25,7 @@ export function CatalogSortSelect({
   return (
     <div className="flex items-center gap-2">
       <label className="flex items-center gap-2">
-        <span className="text-sm text-slate-500">並び替え</span>
+        <span className="text-sm text-fg-subtle">並び替え</span>
         <span className="relative inline-flex">
           <select
             value={value}

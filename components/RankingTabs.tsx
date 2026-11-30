@@ -67,7 +67,7 @@ export function RankingTabs({
 
   if (!statsEnabled) {
     return (
-      <p className="text-slate-400">
+      <p className="text-fg-muted">
         ランキングは現在利用できません。Supabase の環境変数とマイグレーションの設定を確認してください。
       </p>
     );

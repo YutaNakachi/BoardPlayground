@@ -9,7 +9,7 @@ type Props = {
 };
 
 export function PlayCatalogLink({
-  className = "text-sm text-slate-400 transition hover:text-white",
+  className = "text-sm text-fg-muted transition hover:text-white",
 }: Props) {
   const { exitPlayPage } = usePlayPage();
 

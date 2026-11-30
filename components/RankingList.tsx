@@ -6,7 +6,7 @@ type Props = { ranking: RankingEntry[] };
 
 export function RankingList({ ranking }: Props) {
   if (ranking.length === 0) {
-    return <p className="text-slate-400">まだプレイデータがありません。</p>;
+    return <p className="text-fg-muted">まだプレイデータがありません。</p>;
   }
 
   return (
@@ -17,7 +17,7 @@ export function RankingList({ ranking }: Props) {
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
               entry.rank <= 3
                 ? "bg-accent/30 text-accent"
-                : "bg-white/10 text-slate-400"
+                : "bg-white/10 text-fg-muted"
             }`}
           >
             {entry.rank}
@@ -30,7 +30,7 @@ export function RankingList({ ranking }: Props) {
               {entry.title}
             </Link>
           </div>
-          <span className="shrink-0 text-sm text-slate-400">
+          <span className="shrink-0 text-sm text-fg-muted">
             {formatPlayCount(entry.playCount)}回
           </span>
         </li>

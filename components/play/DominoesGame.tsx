@@ -174,7 +174,7 @@ export function DominoesGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">手札をすべて出し切りました。</p>}
+          details={<p className="text-fg-muted">手札をすべて出し切りました。</p>}
         />
       )}
 
@@ -196,7 +196,7 @@ export function DominoesGame() {
       )}
 
       <div className="rounded-xl border border-surface-border bg-surface-raised p-4">
-        <p className="mb-2 text-center text-xs text-slate-500">
+        <p className="mb-2 text-center text-xs text-fg-subtle">
           {state.ends
             ? `端: ${state.ends.left} — ${state.ends.right}`
             : "最初の牌を出してください"}
@@ -209,7 +209,7 @@ export function DominoesGame() {
       </div>
 
       <div className="space-y-2">
-        <p className="text-center text-sm text-slate-400">あなたの手札</p>
+        <p className="text-center text-sm text-fg-muted">あなたの手札</p>
         <div className="flex flex-wrap justify-center gap-2">
           {hand.map((tile) => {
             const canPlayTile = canInteract && plays.some((p) => p.tileId === tile.id);
@@ -243,7 +243,7 @@ export function DominoesGame() {
         </div>
       ) : null}
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         相手の手札: {state.hands[state.current === 0 ? 1 : 0].length} 枚（伏せ）
       </p>
 

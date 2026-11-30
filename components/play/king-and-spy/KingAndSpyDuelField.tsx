@@ -52,7 +52,7 @@ export function KingAndSpyDuelField({
             <span className="text-slate-300">
               {CARD_KIND_LABEL[c0.kind]} 対 {CARD_KIND_LABEL[c1.kind]}
             </span>
-            <span className="mx-2 text-slate-600">→</span>
+            <span className="mx-2 text-slate-500" aria-hidden>→</span>
             <span className="text-indigo-200">
               {labels[recipientSeat]} +{points}
             </span>
@@ -74,7 +74,7 @@ export function KingAndSpyDuelField({
           return (
             <div key={seat} className="flex flex-col items-center gap-1 sm:gap-2">
               <span
-                className={`text-xs ${seat === mySeat ? "text-indigo-300" : "text-slate-500"}`}
+                className={`text-xs ${seat === mySeat ? "text-indigo-300" : "text-fg-subtle"}`}
               >
                 {labels[seat]}
               </span>

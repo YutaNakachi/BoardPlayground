@@ -49,7 +49,7 @@ export function PlayModeLocalMatchTabs({
         </button>
       </div>
       {!cpuSupported ? (
-        <p className="mt-2 text-center text-xs text-slate-500">CPU戦未対応</p>
+        <p className="mt-2 text-center text-xs text-fg-subtle">CPU戦未対応</p>
       ) : null}
     </div>
   );

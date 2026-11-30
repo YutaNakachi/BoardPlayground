@@ -84,7 +84,7 @@ export function SpiderGame() {
     return (
       <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">スパイダー</h2>
-        <p className="mt-2 text-sm text-[#a1a1a6]">
+        <p className="mt-2 text-sm text-fg-muted">
           1スート版。降順の連続列を動かし、K→Aの13枚を揃えて除去。10列すべてにカードがあるとき配布できます。
         </p>
         <button type="button" onClick={startGame} className="btn-game mt-8">
@@ -104,12 +104,12 @@ export function SpiderGame() {
           solo
           winners={[0]}
           onReplay={() => setPhase("idle")}
-          details={<p className="text-slate-400">8組の完成列をすべて除去しました。</p>}
+          details={<p className="text-fg-muted">8組の完成列をすべて除去しました。</p>}
         />
       )}
 
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-slate-400">完成: {state.completed} / 8</p>
+        <p className="text-sm text-fg-muted">完成: {state.completed} / 8</p>
         <button
           type="button"
           onClick={onDeal}

@@ -209,7 +209,7 @@ export function BackgammonGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">15個すべてをベアオフしました。</p>}
+          details={<p className="text-fg-muted">15個すべてをベアオフしました。</p>}
         />
       )}
 
@@ -230,7 +230,7 @@ export function BackgammonGame() {
       )}
 
       <div className="mx-auto flex max-w-2xl flex-col gap-2">
-        <div className="flex justify-between text-xs text-slate-500">
+        <div className="flex justify-between text-xs text-fg-subtle">
           <span>P2 ホーム (19-24)</span>
           <span>P1 ホーム (1-6)</span>
         </div>
@@ -256,7 +256,7 @@ export function BackgammonGame() {
                   isDest ? "ring-2 ring-lime-300" : ""
                 }`}
               >
-                <span className="text-slate-500">{point + 1}</span>
+                <span className="text-fg-subtle">{point + 1}</span>
                 <div className="flex flex-col gap-0.5">
                   {p1 > 0 ? (
                     <span
@@ -313,7 +313,7 @@ export function BackgammonGame() {
                 <DiceFace value={diceFaces[0]} size="lg" rolling={isRolling} />
                 <DiceFace value={diceFaces[1]} size="lg" rolling={isRolling} />
               </div>
-              {isRolling ? <p className="text-sm text-slate-400">振っています…</p> : null}
+              {isRolling ? <p className="text-sm text-fg-muted">振っています…</p> : null}
             </div>
           )}
 

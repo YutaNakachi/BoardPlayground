@@ -17,7 +17,7 @@ type MetaItemProps = {
 export function MetaItem({ icon, label, children, className = "" }: MetaItemProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 text-sm tabular-nums text-slate-400 ${className}`}
+      className={`inline-flex items-center gap-1 text-sm tabular-nums text-fg-muted ${className}`}
       aria-label={label}
     >
       <span className="inline-flex shrink-0" aria-hidden>{icon}</span>

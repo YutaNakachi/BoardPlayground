@@ -477,7 +477,7 @@ export function SenkaiSenkiGame() {
           winners={[state.winner]}
           onReplay={backToSetup}
           details={
-            <p className="text-slate-400">{winReasonLabel(state.winReason)}</p>
+            <p className="text-fg-muted">{winReasonLabel(state.winReason)}</p>
           }
         />
       )}
@@ -573,7 +573,7 @@ export function SenkaiSenkiGame() {
         })}
       </div>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         緑＝移動／体当たり · 橙＝射撃 · 縁の矢印＝旋回 · 色付き↻＝旋回権
       </p>
     </div>

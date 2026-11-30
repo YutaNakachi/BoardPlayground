@@ -52,7 +52,7 @@ export function TurnBanner({
             : "min-h-[1.25rem]"
         } ${hasSubtitle ? "" : "invisible"}`}
       >
-        {stats ? <span className="text-slate-400">{stats}</span> : null}
+        {stats ? <span className="text-fg-muted">{stats}</span> : null}
         {stats && (action || notice) ? (
           <span className="text-slate-500"> · </span>
         ) : null}

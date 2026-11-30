@@ -70,7 +70,7 @@ export function ContactForm({ configured }: Props) {
         <button
           type="button"
           onClick={() => setStatus("idle")}
-          className="text-sm text-slate-400 underline-offset-2 hover:text-white hover:underline"
+          className="text-sm text-fg-muted underline-offset-2 hover:text-white hover:underline"
         >
           別の内容を送る
         </button>
@@ -147,9 +147,9 @@ export function ContactForm({ configured }: Props) {
         <p className="text-sm text-red-300" role="alert">{errorMessage}</p>
       ) : null}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-fg-subtle">
         送信内容は
-        <Link href={SITE_PRIVACY_PATH} className="text-slate-400 underline-offset-2 hover:text-white hover:underline">
+        <Link href={SITE_PRIVACY_PATH} className="text-fg-muted underline-offset-2 hover:text-white hover:underline">
           プライバシーポリシー
         </Link>
         に基づき取り扱います。

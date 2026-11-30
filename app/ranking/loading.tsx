@@ -6,14 +6,14 @@ export default function RankingLoading() {
     <PageContainer>
       <BackToHomeLink />
       <h1 className="mt-4 text-2xl font-bold">プレイ回数ランキング</h1>
-      <p className="mt-2 text-sm text-slate-400">
+      <p className="mt-2 text-sm text-fg-muted">
         ゲーム開始時にカウントされます（JST 基準）
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         {["日間", "週間", "月間", "全期間"].map((label) => (
           <span
             key={label}
-            className="inline-flex min-h-9 items-center rounded-full bg-white/10 px-4 text-sm text-slate-500 ring-1 ring-white/10"
+            className="inline-flex min-h-9 items-center rounded-full bg-white/10 px-4 text-sm text-fg-subtle ring-1 ring-white/10"
           >
             {label}
           </span>

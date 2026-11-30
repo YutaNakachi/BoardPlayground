@@ -272,7 +272,7 @@ export function NimGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               最後の石を取った {getSeatDisplayName(roomPlayers, Number(activeWinner))} の勝ちです。
             </p>
           }
@@ -310,7 +310,7 @@ export function NimGame() {
                 : "border-white/10 bg-surface-raised hover:border-white/20"
             } disabled:cursor-default disabled:opacity-50`}
           >
-            <p className="text-sm text-slate-400">山 {index + 1}</p>
+            <p className="text-sm text-fg-muted">山 {index + 1}</p>
             <p className="mt-2 text-3xl font-bold">{count}</p>
             <div className="mt-3 flex flex-wrap gap-1">
               {Array.from({ length: count }, (_, i) => (
@@ -340,7 +340,7 @@ export function NimGame() {
         </div>
       ) : null}
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         初期配置は {NIM_HEAPS.join("・")} 個の3山です。
       </p>
     </div>

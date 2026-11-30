@@ -68,7 +68,7 @@ export function MahjongSolitaireGame() {
     return (
       <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">麻雀ソリティア</h2>
-        <p className="mt-2 text-sm text-[#a1a1a6]">
+        <p className="mt-2 text-sm text-fg-muted">
           左右どちらかが開き、上に牌がない牌だけ選べます。同じ種類のペアを取り除いて盤面を空にします。
         </p>
         <button type="button" onClick={startGame} className="btn-game mt-8">
@@ -90,14 +90,14 @@ export function MahjongSolitaireGame() {
           winners={won ? [0] : []}
           onReplay={() => setPhase("idle")}
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {won ? "すべての牌を取り除きました。" : "これ以上ペアを取れません。"}
             </p>
           }
         />
       )}
 
-      <p className="text-center text-sm text-slate-400">
+      <p className="text-center text-sm text-fg-muted">
         残り {(state.tiles.length - state.removed.length) / 2} ペア
         {stuck ? " · 行き詰まり" : ""}
       </p>

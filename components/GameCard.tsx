@@ -58,7 +58,7 @@ export function GameCard({ game, initialPlayCount }: Props) {
         <h4 className="pr-16 text-lg font-semibold tracking-tight text-white/95">
           {game.title}
         </h4>
-        <p className="mt-2 flex-1 text-sm text-slate-400 line-clamp-2">
+        <p className="mt-2 flex-1 text-sm text-fg-muted line-clamp-2">
           {game.description}
         </p>
         <div className="mt-auto flex min-w-0 flex-nowrap items-center gap-2 pt-3">

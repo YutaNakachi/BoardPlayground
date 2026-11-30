@@ -406,7 +406,7 @@ export function FoxHoundsGame() {
             ) : undefined
           }
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {activeWinReason ? foxHoundsWinMessage(activeWinReason) : null}
             </p>
           }
@@ -541,7 +541,7 @@ export function FoxHoundsGame() {
         </svg>
       </div>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         {isOnline
           ? "猟犬が先手（部屋で役割を決めます）"
           : "プレイヤー1＝猟犬（先手）／プレイヤー2＝ウサギ"}

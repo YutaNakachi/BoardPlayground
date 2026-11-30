@@ -479,7 +479,7 @@ export function HexGame() {
             ) : undefined
           }
           details={
-            winDetails ? <p className="text-slate-400">{winDetails}</p> : undefined
+            winDetails ? <p className="text-fg-muted">{winDetails}</p> : undefined
           }
         />
       )}
@@ -498,7 +498,7 @@ export function HexGame() {
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#ff7d9e]" />
           赤: 南北
@@ -511,7 +511,7 @@ export function HexGame() {
           <button
             type="button"
             onClick={resetLocal}
-            className="rounded-full border border-white/10 px-3 py-1 text-slate-400 transition hover:border-white/20 hover:text-slate-200"
+            className="rounded-full border border-white/10 px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
             リセット
           </button>

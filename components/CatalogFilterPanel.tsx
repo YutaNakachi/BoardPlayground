@@ -39,7 +39,7 @@ function FilterGroup({
 }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-medium text-slate-500">{label}</p>
+      <p className="mb-2 text-xs font-medium text-fg-subtle">{label}</p>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   );
@@ -112,7 +112,7 @@ export function CatalogFilterPanel({
         <div>
           <label
             htmlFor="catalog-search"
-            className="mb-2 block text-xs font-medium text-slate-500"
+            className="mb-2 block text-xs font-medium text-fg-subtle"
           >
             キーワード
           </label>
@@ -124,7 +124,7 @@ export function CatalogFilterPanel({
             placeholder="ゲーム名・説明で検索"
             autoComplete="off"
             enterKeyHint="search"
-            className="min-h-10 w-full rounded-lg border border-surface-border bg-surface-raised px-3 text-sm text-white placeholder:text-slate-500 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className="min-h-10 w-full rounded-lg border border-surface-border bg-surface-raised px-3 text-sm text-white placeholder:text-fg-subtle focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/30"
           />
         </div>
 

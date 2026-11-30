@@ -537,7 +537,7 @@ export function DejarikGame() {
               : undefined
           }
           details={
-            winDetails ? <p className="text-slate-400">{winDetails}</p> : undefined
+            winDetails ? <p className="text-fg-muted">{winDetails}</p> : undefined
           }
           onReplay={isOnline ? undefined : () => startMatch(matchKind)}
           {...replayProps}
@@ -611,14 +611,14 @@ export function DejarikGame() {
           selectedPieceId={canInteract ? actingPieceId : null}
           onPointerDown={onBoardPointer}
         />
-        <p className="mt-2 text-center text-xs text-slate-500">
+        <p className="mt-2 text-center text-xs text-fg-subtle">
           クリーチャーは常に盤の中心を向きます。
         </p>
       </div>
 
       {!gameOver && placement && canInteract && (
         <div className="flex flex-wrap justify-center gap-2">
-          <p className="w-full text-center text-xs text-slate-400">
+          <p className="w-full text-center text-xs text-fg-muted">
             残り {activeState.unplaced[turnPlayer].length} 体。置く型を選んでください。
           </p>
           {activeState.unplaced[turnPlayer].map((type) => (

@@ -14,7 +14,7 @@ export function Footer() {
         <div className="flex flex-col items-center gap-6 text-center sm:gap-8">
           <SiteBrand variant="footer" />
           <nav aria-label="フッターナビゲーション">
-            <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-slate-400">
+            <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-fg-muted">
               {FOOTER_NAV_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -27,7 +27,7 @@ export function Footer() {
               ))}
             </ul>
           </nav>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-fg-subtle">
             © {COPYRIGHT_YEAR} {SITE_NAME}
           </p>
         </div>

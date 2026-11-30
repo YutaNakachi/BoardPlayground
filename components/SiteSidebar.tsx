@@ -60,7 +60,7 @@ export function SiteSidebar() {
           <button
             type="button"
             onClick={closeSidebar}
-            className="min-h-9 rounded-lg px-2 text-sm text-slate-400 transition hover:text-white"
+            className="min-h-9 rounded-lg px-2 text-sm text-fg-muted transition hover:text-white"
             aria-label="検索・絞り込みメニューを閉じる"
           >
             閉じる

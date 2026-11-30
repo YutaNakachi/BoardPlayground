@@ -37,11 +37,11 @@ export function PlaySetupSection({
       className={["flex flex-col gap-2", className].filter(Boolean).join(" ")}
     >
       {label ? (
-        <p className="text-center text-xs text-slate-400">{label}</p>
+        <p className="text-center text-xs text-fg-muted">{label}</p>
       ) : null}
       {children}
       {hint ? (
-        <div className="text-center text-xs text-slate-500">{hint}</div>
+        <div className="text-center text-xs text-fg-subtle">{hint}</div>
       ) : null}
     </section>
   );

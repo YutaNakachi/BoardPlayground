@@ -80,7 +80,7 @@ export function GameCatalog({ games, initialPlayCounts = {} }: Props) {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-sm text-slate-500 transition hover:text-white"
+            className="text-sm text-fg-subtle transition hover:text-white"
           >
             条件をクリア（{activeCount}）
           </button>
@@ -107,7 +107,7 @@ export function GameCatalog({ games, initialPlayCounts = {} }: Props) {
       ) : null}
 
       {displayed.length === 0 ? (
-        <p className="text-slate-400">
+        <p className="text-fg-muted">
           該当するゲームはありません。キーワードやタグ、メニューの条件を変えてください。
         </p>
       ) : (

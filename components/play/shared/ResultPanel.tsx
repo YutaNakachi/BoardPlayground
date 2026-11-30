@@ -83,7 +83,7 @@ export function ResultPanel({
           {replayLabel}
         </button>
       ) : !replayLoading && replayHint ? (
-        <p className={inline ? "mt-4 text-sm text-slate-400" : "mt-8 text-sm text-slate-400"}>
+        <p className={inline ? "mt-4 text-sm text-fg-muted" : "mt-8 text-sm text-fg-muted"}>
           {replayHint}
         </p>
       ) : null}
