@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useState, type CSSProperties } from "react";
 import {
   domeRise,
@@ -434,9 +435,12 @@ export function OverheatGlass({ state, label }: Props) {
             </g>
           </svg>
         ) : null}
-        <img
+        <Image
           src="/games/overheat-chicken/glass.png"
           alt=""
+          fill
+          sizes="(max-width: 340px) 100vw, 340px"
+          loading="eager"
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
