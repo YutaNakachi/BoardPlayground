@@ -1,13 +1,17 @@
+import { playerTokenMatches } from "./player-token";
+
 export type RoomPlayerRow = {
   player_id: string;
   seat_index: number;
   display_name: string;
+  token_hash?: string | null;
 };
 
+/** クライアントへ返す席情報。他人の playerId やトークンは含めない。 */
 export type RoomPlayerView = {
-  playerId: string;
   seatIndex: number;
   displayName: string;
+  isMe: boolean;
 };
 
 /**
@@ -16,14 +20,63 @@ export type RoomPlayerView = {
  */
 export function rosterFromQuery(
   rows: RoomPlayerRow[] | null,
-  failed: boolean
+  failed: boolean,
+  mySeat: number | null = null
 ): RoomPlayerView[] | null {
   if (failed) return null;
   return (rows ?? []).map((p) => ({
-    playerId: p.player_id,
     seatIndex: p.seat_index,
     displayName: p.display_name,
+    isMe: mySeat != null && p.seat_index === mySeat,
   }));
+}
+
+/** トークンに一致する席の行（なければ null） */
+export function findRowByToken<T extends RoomPlayerRow>(
+  rows: T[] | null | undefined,
+  token: string | null
+): T | null {
+  if (!token || !rows) return null;
+  return rows.find((row) => playerTokenMatches(token, row.token_hash)) ?? null;
+}
+
+/** ホストの playerId を席番号へ置き換える（playerId は返さない） */
+export function hostSeatFromRows(
+  rows: RoomPlayerRow[] | null | undefined,
+  hostPlayerId: string | null | undefined
+): number | null {
+  if (!rows || !hostPlayerId) return null;
+  return rows.find((row) => row.player_id === hostPlayerId)?.seat_index ?? null;
+}
+
+export type RoomRowForView = {
+  id: string;
+  code: string;
+  game_slug: string;
+  status: string;
+  host_player_id: string;
+  max_players: number | null;
+  game_options?: unknown;
+};
+
+/** API が返す部屋情報（RoomInfo 相当）。playerId は含めない。 */
+export function buildRoomView(
+  room: RoomRowForView,
+  roster: RoomPlayerView[],
+  rows: RoomPlayerRow[] | null,
+  mySeat: number | null
+) {
+  return {
+    id: room.id,
+    code: room.code,
+    gameSlug: room.game_slug,
+    status: room.status,
+    hostSeat: hostSeatFromRows(rows, room.host_player_id),
+    mySeat,
+    maxPlayers: room.max_players ?? 2,
+    gameOptions: (room.game_options as Record<string, unknown> | null) ?? {},
+    players: roster,
+  };
 }
 
 export function isTransientDbError(error: {

@@ -10,7 +10,12 @@ import {
   validateGameOptions,
 } from "@/lib/online/game-options";
 import { gameAllowsVariablePlayerCount } from "@/lib/online/player-count";
-import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
+import { generatePlayerToken, hashPlayerToken } from "@/lib/online/player-token";
+import {
+  isMissingGameOptionsColumn,
+  isMissingHardeningMigration,
+  ONLINE_HARDENING_MIGRATION_HINT,
+} from "@/lib/online/room-schema";
 import { generateRoomCode } from "@/lib/online/room-code";
 import { isOnlineGame, type OnlineGameSlug } from "@/lib/online/types";
 
@@ -118,22 +123,33 @@ export async function POST(request: Request) {
     return apiError(API_ERROR.CREATE_ROOM_FAILED, 500);
   }
 
+  // 操作の認証用トークン。平文はこの応答でだけ返し、DB にはハッシュを保存する。
+  const playerToken = generatePlayerToken();
   const { error: playerError } = await db.from("room_players").insert({
     room_id: room.id,
     player_id: playerId,
     seat_index: 0,
     display_name: displayName.slice(0, 20),
+    token_hash: hashPlayerToken(playerToken),
   });
 
   if (playerError) {
+    console.error("[rooms/create] player", playerError.message);
     await db.from("rooms").delete().eq("id", room.id);
+    if (isMissingHardeningMigration(playerError)) {
+      return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
+    }
     return apiError(API_ERROR.JOIN_ROOM_FAILED, 500);
   }
 
-  return NextResponse.json({
-    roomId: room.id,
-    code: room.code,
-    playerId,
-    seatIndex: 0,
-  });
+  return NextResponse.json(
+    {
+      roomId: room.id,
+      code: room.code,
+      playerId,
+      playerToken,
+      seatIndex: 0,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

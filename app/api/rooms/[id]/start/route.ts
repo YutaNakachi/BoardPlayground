@@ -21,6 +21,7 @@ import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
 import { parseOpeningSeat } from "@/lib/online/player-count";
 import { incrementPlayCount } from "@/lib/stats/record-play";
+import { authenticateRoomMember } from "@/lib/online/room-member";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -32,7 +33,6 @@ export async function POST(request: Request, { params }: Params) {
   const { id } = await params;
 
   let body: {
-    playerId?: string;
     firstPlayer?: number;
     gameOptions?: Record<string, unknown>;
   };
@@ -42,11 +42,8 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { playerId, firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions } =
+  const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions } =
     body;
-  if (!playerId) {
-    return NextResponse.json({ error: "playerId is required" }, { status: 400 });
-  }
 
   const roomSelectWithOptions = await db
     .from("rooms")
@@ -77,7 +74,10 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
   }
 
-  if (room.host_player_id !== playerId) {
+  const member = await authenticateRoomMember(db, id, request);
+  if (member instanceof Response) return member;
+
+  if (room.host_player_id !== member.playerId) {
     return NextResponse.json({ error: "ホストのみ開始できます" }, { status: 403 });
   }
 

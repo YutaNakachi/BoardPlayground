@@ -5,6 +5,7 @@ import { stateConflictPayload } from "@/lib/online/move-sync";
 import { applyOnlineMoveWithSecrets } from "@/lib/online/secret-move";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
+import { authenticateRoomMember } from "@/lib/online/room-member";
 
 function conflictResponse(row: {
   state: unknown;
@@ -27,7 +28,6 @@ export async function POST(request: Request, { params }: Params) {
   const { id } = await params;
 
   let body: {
-    playerId?: string;
     move?: MovePayload;
     expectedVersion?: number;
   };
@@ -37,8 +37,8 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { playerId, move, expectedVersion } = body;
-  if (!playerId || !move) {
+  const { move, expectedVersion } = body;
+  if (!move) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
@@ -56,16 +56,10 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Unsupported game" }, { status: 400 });
   }
 
-  const { data: player } = await db
-    .from("room_players")
-    .select("seat_index")
-    .eq("room_id", id)
-    .eq("player_id", playerId)
-    .maybeSingle();
-
-  if (!player) {
-    return NextResponse.json({ error: "Not a room member" }, { status: 403 });
-  }
+  // 席はトークンから決める（クライアントが送る playerId・席番号は信用しない）
+  const member = await authenticateRoomMember(db, id, request);
+  if (member instanceof Response) return member;
+  const player = { seat_index: member.seatIndex };
 
   const { data: stateRow } = await db
     .from("room_state")
