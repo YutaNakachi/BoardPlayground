@@ -5,6 +5,10 @@
 :root {
   --background: #0e0c14;
   --foreground: #f4f0f8;
+  /* tailwind.config.ts の accent.strong 系と揃える（白文字 4.5:1 以上） */
+  --accent-gradient: linear-gradient(135deg, #d02a63 0%, #c94a2a 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #b9265c 0%, #bd3f24 100%);
+  --focus-ring: #ff7aa3;
 }
 
 html {
@@ -24,7 +28,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #ff7aa3;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
