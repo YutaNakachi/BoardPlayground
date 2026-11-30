@@ -5,7 +5,8 @@ import {
 } from "./king-and-spy-online";
 import type { GameState, MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
-import { deleteRoomSecrets, loadRoomSecrets, saveRoomSecrets } from "./room-secrets";
+import { commitRoomMove } from "./room-commit";
+import { loadRoomSecrets } from "./room-secrets";
 import { isOnlineSecretGame } from "./secret-games";
 
 const CAS_ATTEMPTS = 6;
@@ -13,6 +14,8 @@ const CAS_ATTEMPTS = 6;
 /**
  * 同時確定でも後着が先着を消さないよう、room_state.version で直列化する。
  * 期待バージョンが古くても、席が未確定なら最新状態へ確定を載せる。
+ * 状態と手札（room_secrets）は room_commit_move で同じトランザクションに書くため、
+ * 片方だけ進んで version がずれたまま固まることはない。
  */
 async function commitKingAndSpySerialized(
   db: SupabaseClient,
@@ -30,6 +33,7 @@ async function commitKingAndSpySerialized(
   | { error: string }
 > {
   let lastError = "State conflict";
+  let mismatches = 0;
 
   for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
     const { data: stateRow, error: stateError } = await db
@@ -48,6 +52,8 @@ async function commitKingAndSpySerialized(
     }
 
     if (secretsRow.version !== stateRow.version) {
+      // 読み取りの合間に他席の確定が入ると一瞬ずれる（状態と手札は同時に書かれる）
+      mismatches++;
       await new Promise((resolve) => setTimeout(resolve, 40));
       continue;
     }
@@ -69,32 +75,30 @@ async function commitKingAndSpySerialized(
       return { error: result.error };
     }
 
-    const newVersion = stateRow.version + 1;
-    const { data: updated, error: updateError } = await db
-      .from("room_state")
-      .update({
-        state: result.state,
-        version: newVersion,
-        current_player: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("room_id", roomId)
-      .eq("version", stateRow.version)
-      .select("version");
-
-    if (updateError) {
-      return { error: updateError.message };
-    }
-    if (!updated || updated.length === 0) {
-      lastError = "State conflict";
-      continue;
-    }
-
-    await saveRoomSecrets(db, roomId, result.secrets, newVersion);
     const finished = result.state.phase === "game-over";
-    if (finished) {
-      await deleteRoomSecrets(db, roomId);
+    const committed = await commitRoomMove(db, {
+      roomId,
+      expectedVersion: stateRow.version,
+      state: result.state,
+      currentPlayer: null,
+      finished,
+      secrets: finished
+        ? { mode: "delete" }
+        : { mode: "save", payload: result.secrets },
+    });
+
+    if (!committed.ok) {
+      if (committed.reason === "conflict") {
+        lastError = "State conflict";
+        continue;
+      }
+      if (committed.reason === "not-playing") {
+        return { error: "Game is not in progress" };
+      }
+      console.error("[rooms/move] king-and-spy commit", committed.message);
+      return { error: "手の保存に失敗しました" };
     }
+    const newVersion = committed.version;
     const projected = projectGameStateForSeat(
       "king-and-spy",
       result.state,
@@ -110,6 +114,12 @@ async function commitKingAndSpySerialized(
     };
   }
 
+  if (mismatches === CAS_ATTEMPTS) {
+    // 010 以前の非原子的な書き込みで残ったずれ。この部屋では続行できない
+    return {
+      error: "手札情報の同期が崩れています。お手数ですが部屋を作り直してください",
+    };
+  }
   return { error: lastError };
 }
 
