@@ -4,7 +4,11 @@ import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { mergeGameOptions } from "@/lib/online/game-options";
 import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
 import { isOnlineGame } from "@/lib/online/types";
-import { authenticateRoomMember } from "@/lib/online/room-member";
+import {
+  authenticateRoomMember,
+  isRoomExpired,
+  roomExpiredResponse,
+} from "@/lib/online/room-member";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -32,7 +36,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options")
+    .select("id, game_slug, status, host_player_id, game_options, expires_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -50,6 +54,10 @@ export async function PATCH(request: Request, { params }: Params) {
 
   if (!room) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
+  }
+
+  if (isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
   }
 
   const member = await authenticateRoomMember(db, id, request);

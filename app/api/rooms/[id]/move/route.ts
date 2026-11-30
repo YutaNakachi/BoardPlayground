@@ -8,7 +8,11 @@ import { stateConflictPayload } from "@/lib/online/move-sync";
 import { applyOnlineMoveWithSecrets } from "@/lib/online/secret-move";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
-import { authenticateRoomMember } from "@/lib/online/room-member";
+import {
+  authenticateRoomMember,
+  isRoomExpired,
+  roomExpiredResponse,
+} from "@/lib/online/room-member";
 
 function conflictResponse(row: {
   state: unknown;
@@ -50,9 +54,13 @@ export async function POST(request: Request, { params }: Params) {
 
   const { data: room } = await db
     .from("rooms")
-    .select("id, game_slug, status, game_options")
+    .select("id, game_slug, status, game_options, expires_at")
     .eq("id", id)
     .maybeSingle();
+
+  if (room && isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
+  }
 
   if (!room || room.status !== "playing") {
     return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });

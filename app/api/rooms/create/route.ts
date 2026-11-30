@@ -15,10 +15,13 @@ import { generatePlayerToken, hashPlayerToken } from "@/lib/online/player-token"
 import {
   isMissingGameOptionsColumn,
   isMissingHardeningMigration,
+  isUniqueViolation,
   ONLINE_HARDENING_MIGRATION_HINT,
 } from "@/lib/online/room-schema";
 import { generateRoomCode } from "@/lib/online/room-code";
 import { isOnlineGame, type OnlineGameSlug } from "@/lib/online/types";
+
+const ROOM_CODE_ATTEMPTS = 6;
 
 export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
@@ -71,22 +74,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  let code = generateRoomCode();
-  let attempts = 0;
-
-  while (attempts < 5) {
-    const { data: existing } = await db
-      .from("rooms")
-      .select("id")
-      .eq("code", code)
-      .maybeSingle();
-    if (!existing) break;
-    code = generateRoomCode();
-    attempts++;
-  }
-
   const baseRoomInsert = {
-    code,
     game_slug: gameSlug,
     passphrase_hash: ROOM_PASSPHRASE_PLACEHOLDER,
     status: "waiting",
@@ -94,14 +82,31 @@ export async function POST(request: Request) {
     max_players: maxPlayers,
   };
 
-  let roomInsert = await db
-    .from("rooms")
-    .insert({ ...baseRoomInsert, game_options: validatedOptions })
-    .select("id, code")
-    .single();
-
-  if (roomInsert.error && isMissingGameOptionsColumn(roomInsert.error)) {
+  const insertRoom = async (code: string) => {
+    const withOptions = await db
+      .from("rooms")
+      .insert({ ...baseRoomInsert, code, game_options: validatedOptions })
+      .select("id, code")
+      .single();
+    if (!withOptions.error || !isMissingGameOptionsColumn(withOptions.error)) {
+      return { result: withOptions, optionsUnsupported: false };
+    }
     if (hasNonDefaultGameOptions(gameSlug as OnlineGameSlug, validatedOptions)) {
+      return { result: withOptions, optionsUnsupported: true };
+    }
+    const base = await db
+      .from("rooms")
+      .insert({ ...baseRoomInsert, code })
+      .select("id, code")
+      .single();
+    return { result: base, optionsUnsupported: false };
+  };
+
+  // 部屋コードは暗号学的乱数。一意制約に当たったら作り直す（事前 SELECT は競合に弱いので使わない）
+  let roomInsert: Awaited<ReturnType<typeof insertRoom>>["result"] | null = null;
+  for (let attempt = 0; attempt < ROOM_CODE_ATTEMPTS; attempt++) {
+    const { result, optionsUnsupported } = await insertRoom(generateRoomCode());
+    if (optionsUnsupported) {
       return NextResponse.json(
         {
           error:
@@ -110,11 +115,16 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
-    roomInsert = await db
-      .from("rooms")
-      .insert(baseRoomInsert)
-      .select("id, code")
-      .single();
+    roomInsert = result;
+    if (!isUniqueViolation(result.error)) break;
+  }
+
+  if (!roomInsert || isUniqueViolation(roomInsert.error)) {
+    console.error("[rooms/create] room code collisions");
+    return NextResponse.json(
+      { error: "部屋コードを用意できませんでした。もう一度お試しください" },
+      { status: 503 }
+    );
   }
 
   const { data: room, error: roomError } = roomInsert;

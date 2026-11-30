@@ -22,7 +22,11 @@ import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
 import { parseOpeningSeat } from "@/lib/online/player-count";
 import { incrementPlayCount } from "@/lib/stats/record-play";
-import { authenticateRoomMember } from "@/lib/online/room-member";
+import {
+  authenticateRoomMember,
+  isRoomExpired,
+  roomExpiredResponse,
+} from "@/lib/online/room-member";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -51,7 +55,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options, max_players")
+    .select("id, game_slug, status, host_player_id, game_options, max_players, expires_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -59,7 +63,7 @@ export async function POST(request: Request, { params }: Params) {
   if (roomSelectWithOptions.error && isMissingGameOptionsColumn(roomSelectWithOptions.error)) {
     const roomSelectBase = await db
       .from("rooms")
-      .select("id, game_slug, status, host_player_id, max_players")
+      .select("id, game_slug, status, host_player_id, max_players, expires_at")
       .eq("id", id)
       .maybeSingle();
     room = roomSelectBase.data
@@ -76,6 +80,10 @@ export async function POST(request: Request, { params }: Params) {
 
   if (!room) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
+  }
+
+  if (isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
   }
 
   const member = await authenticateRoomMember(db, id, request);

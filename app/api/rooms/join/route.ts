@@ -25,6 +25,7 @@ import {
 
 /** 席の取り合い（一意制約違反）で再試行する回数 */
 const SEAT_RETRY = 4;
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
@@ -194,6 +195,14 @@ export async function POST(request: Request) {
       { status: 409 }
     );
   }
+
+  // 参加・再入室も活動とみなし、期限を延ばす（短くはしない）
+  const extendedExpiry = new Date(Date.now() + ROOM_TTL_MS).toISOString();
+  await db
+    .from("rooms")
+    .update({ expires_at: extendedExpiry })
+    .eq("id", room.id)
+    .lt("expires_at", extendedExpiry);
 
   const { data: players } = await loadPlayers();
   const rows = (players ?? []) as RoomPlayerRow[];
