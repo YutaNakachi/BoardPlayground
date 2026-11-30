@@ -12,18 +12,18 @@ function assert(cond: boolean, message: string) {
 const gameOver = { phase: "game-over", winner: 0 } as unknown as GameState;
 const playing = { phase: "playing", winner: null } as unknown as GameState;
 
-assert(
-  shouldApplyRemoteGameVersion(1, 48, playing, gameOver),
-  "rematch v1 from finished"
-);
-assert(
-  shouldApplyRemoteGameVersion(8, 48, playing, gameOver),
-  "missed rematch v1, catch up at v8"
-);
-assert(
-  !shouldApplyRemoteGameVersion(1, 10, playing, playing),
-  "ignore stale v1 while in progress"
-);
+// 単調増加の版: 新しい版だけ適用する
+assert(shouldApplyRemoteGameVersion(6, 5, playing, playing), "新しい版は適用");
+assert(!shouldApplyRemoteGameVersion(5, 5, playing, playing), "同じ版は適用しない");
+assert(!shouldApplyRemoteGameVersion(4, 5, playing, playing), "古い版は適用しない");
+// 以前の不具合: 終局（v20）の後に遅れて届いた v19 で「終局前に戻る」
+assert(!shouldApplyRemoteGameVersion(19, 20, playing, gameOver), "終局後に古い進行中の版で戻らない");
+// 再戦（migration 013 以降）は前局より大きい版で始まる
+assert(shouldApplyRemoteGameVersion(21, 20, playing, gameOver), "再戦開始（v21）は適用");
+// 移行期間の互換: 013 適用前のサーバーは再戦を v1 から始める
+assert(shouldApplyRemoteGameVersion(1, 48, playing, gameOver), "旧サーバーの再戦 v1 は適用");
+assert(!shouldApplyRemoteGameVersion(1, 10, playing, playing), "進行中に古い v1 は無視");
+assert(!shouldApplyRemoteGameVersion(1, 1, playing, gameOver), "同じ v1 は再戦扱いしない");
 
 // Realtime ブロードキャストは合図だけ（偽装された version で手元を進めない）
 assert(realtimeHintNeedsRefetch({ version: 999999 }, 5), "大きすぎる version は取り直して確かめる");

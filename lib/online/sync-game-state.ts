@@ -1,13 +1,5 @@
 import type { GameState } from "./moves";
 
-function dotsBoxesDrawnEdgeCount(state: GameState | null): number | null {
-  if (!state || !("edgeOwners" in state)) return null;
-  const edgeOwners = (state as { edgeOwners?: Record<string, unknown> })
-    .edgeOwners;
-  if (!edgeOwners) return null;
-  return Object.keys(edgeOwners).length;
-}
-
 /**
  * 同一部屋での再戦時、version が 1 に戻る更新を前ゲームの終局状態より優先して適用する。
  * 再戦後に着手済み（currentVersion > 1）のときは遅延した version 1 を無視する。
@@ -74,56 +66,23 @@ export function parseRoomStateRow(row: unknown): {
   return { state: r.state as GameState, version: r.version, currentPlayer };
 }
 
+/**
+ * リモートの状態を適用するか。
+ *
+ * version は部屋全体で単調増加（migration 013 以降は再戦でも 1 に戻らない）なので、
+ * 「今より大きい version だけ適用する」を唯一の規則にする。同じ・古い version は捨てる。
+ *
+ * 例外（移行期間の互換）: migration 013 適用前のサーバーは再戦時に version=1 から始めるため、
+ * 終局表示中に「version=1 の進行中の状態」が来たときだけ再戦開始として受け入れる。
+ */
 export function shouldApplyRemoteGameVersion(
   remoteVersion: number,
   currentVersion: number,
   remoteState: GameState,
   currentState: GameState | null
 ): boolean {
-  if (isRematchStart(remoteVersion, remoteState, currentState)) {
-    return true;
-  }
-
-  if (isGameOverState(currentState) && isActivePlayPhase(remoteState)) {
-    // 再戦 version=1 を取り逃しても、進行中の新対局（version < 前局）を取り込む
-    if (remoteVersion < currentVersion) {
-      return true;
-    }
-    return false;
-  }
-
-  const remoteEdges = dotsBoxesDrawnEdgeCount(remoteState);
-  const currentEdges = dotsBoxesDrawnEdgeCount(currentState);
-
-  if (remoteVersion >= currentVersion) {
-    if (
-      remoteEdges !== null &&
-      currentEdges !== null &&
-      remoteEdges < currentEdges
-    ) {
-      return false;
-    }
-    if (
-      remoteVersion === currentVersion &&
-      isGameOverState(currentState) &&
-      isActivePlayPhase(remoteState)
-    ) {
-      return false;
-    }
-    return true;
-  }
-
-  if (isGameOverState(remoteState) && !isGameOverState(currentState)) {
-    return true;
-  }
-
-  if (
-    remoteEdges !== null &&
-    currentEdges !== null &&
-    remoteEdges > currentEdges
-  ) {
-    return true;
-  }
-
-  return false;
+  if (remoteVersion > currentVersion) return true;
+  return (
+    currentVersion > 1 && isRematchStart(remoteVersion, remoteState, currentState)
+  );
 }
