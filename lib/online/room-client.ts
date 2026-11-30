@@ -246,18 +246,34 @@ export async function updateRoomGameOptions(
   return (body.gameOptions as Record<string, unknown> | undefined) ?? gameOptions;
 }
 
+const MOVE_TIMEOUT_MS = 15_000;
+
 export async function sendRoomMove(
   roomId: string,
   playerToken: string,
   move: MovePayload,
   expectedVersion: number
 ): Promise<RoomGameState> {
-  const res = await fetch(`/api/rooms/${roomId}/move`, {
-    ...noStore,
-    method: "POST",
-    headers: jsonHeaders(playerToken),
-    body: JSON.stringify({ move, expectedVersion }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api/rooms/${roomId}/move`, {
+      ...noStore,
+      method: "POST",
+      headers: jsonHeaders(playerToken),
+      body: JSON.stringify({ move, expectedVersion }),
+      // 応答が返らないと「送信中」のまま次の手を打てなくなるため、上限を設ける。
+      // サーバーで保存済みだった場合は、呼び出し側の取り直しで新しい版として反映される。
+      signal: AbortSignal.timeout(MOVE_TIMEOUT_MS),
+    });
+  } catch (e) {
+    const timedOut = e instanceof DOMException && e.name === "TimeoutError";
+    throw new RoomMoveError(
+      timedOut ? "通信がタイムアウトしました。盤面を取り直します。" : "通信に失敗しました。盤面を取り直します。",
+      0,
+      null,
+      null
+    );
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     const conflict = conflictGameState(err);
