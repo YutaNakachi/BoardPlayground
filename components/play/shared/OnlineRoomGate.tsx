@@ -6,6 +6,7 @@ import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConne
 import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
 import { RoomInviteLink } from "@/components/play/shared/RoomInviteLink";
 import type { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import { canWatchGame } from "@/lib/online/room-invite";
 
 type OnlineRoom = Pick<
   ReturnType<typeof useOnlineRoom>,
@@ -21,6 +22,7 @@ type OnlineRoom = Pick<
   | "error"
   | "leaving"
   | "handleLeave"
+  | "isSpectating"
 >;
 
 type Props = {
@@ -38,7 +40,7 @@ export function shouldShowOnlineRoomGate(
 
 export function OnlineRoomGate({ online, onStart, canStart = online.canStart, extra }: Props) {
   const { gameSlug } = usePlayPage();
-  if (online.completingPendingJoin) return <PendingJoinConnecting />;
+  if (online.completingPendingJoin) return <PendingJoinConnecting spectator={online.isSpectating} />;
 
   const { room } = online;
   if (!room || online.phase !== "waiting") return null;
@@ -48,12 +50,17 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
   return (
     <PlaySetupCard
       title={remaining > 0 ? "対戦相手を待っています" : "全員そろいました"}
-      description="部屋コードか招待リンクを対戦相手に送ってください"
+        description={online.isSpectating
+          ? "対局が始まると盤面が表示されます"
+          : "部屋コードか招待リンクを対戦相手に送ってください"}
     >
       <p className="font-mono text-3xl font-bold tracking-widest text-accent">
         {room.code}
       </p>
-      <RoomInviteLink gameSlug={gameSlug} code={room.code} />
+      {!online.isSpectating ? <RoomInviteLink gameSlug={gameSlug} code={room.code} /> : null}
+      {online.isHost && canWatchGame(gameSlug) ? (
+        <RoomInviteLink gameSlug={gameSlug} code={room.code} spectator />
+      ) : null}
       {extra}
       <ul className="space-y-2 text-sm text-slate-300">
         {online.players.map((p) => (
