@@ -95,8 +95,8 @@ export function ChronoSplitGame() {
             <ul className="space-y-2 text-left text-sm text-slate-400">
               {breakdown.map((b, i) => (
                 <li key={i}>
-                  プレイヤー {i + 1}: {b.total} 点（本体 {b.base} / 共鳴 {b.adjacent} /
-                  時代 {b.eraBonus} / 増加 {b.increaseBonus}）
+                  プレイヤー{i + 1}：{b.total}点（本体{b.base}・共鳴{b.adjacent}・時代
+                  {b.eraBonus}・増加{b.increaseBonus}）
                 </li>
               ))}
             </ul>
@@ -108,7 +108,7 @@ export function ChronoSplitGame() {
       <TurnBanner
         playerIndex={game.currentPlayer}
         playerLabel={`プレイヤー${game.currentPlayer + 1}`}
-        stats={`山札 ${game.deck.length} 枚`}
+        stats={`山札${game.deck.length}枚`}
         action={selectedId ? "空枠を選ぶ" : "場のカードを選ぶ"}
       />
       )}
@@ -146,10 +146,10 @@ export function ChronoSplitGame() {
         >
           <div className="mb-3 flex items-center justify-between">
             <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
-              プレイヤー {playerIndex + 1}
+              プレイヤー{playerIndex + 1}
             </h3>
             <span className="text-sm text-slate-500">
-              見込み {scoreChronoTimeline(line).total} 点
+              見込み{scoreChronoTimeline(line).total}点
             </span>
           </div>
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2">

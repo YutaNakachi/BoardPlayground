@@ -741,7 +741,7 @@ export function LudoGame() {
                     className={`inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white/40 ${myWaitStyle.piece}`}
                     aria-hidden
                   />
-                  あなた: 席 {myWaitSeat + 1}（
+                  あなた：席{myWaitSeat + 1}（
                   {formatSeatLabel(online.players, myWaitSeat)}）
                 </p>
               ) : null}
@@ -872,7 +872,7 @@ export function LudoGame() {
             className={`inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-white/30 ${ludoStyle(state.activePlayers[online.mySeat]).piece}`}
             aria-hidden
           />
-          あなた: 席 {online.mySeat + 1}（
+          あなた：席{online.mySeat + 1}（
           {formatSeatLabel(online.players, online.mySeat)}）
         </p>
       ) : null}

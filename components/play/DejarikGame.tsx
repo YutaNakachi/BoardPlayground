@@ -619,7 +619,7 @@ export function DejarikGame() {
       {!gameOver && placement && canInteract && (
         <div className="flex flex-wrap justify-center gap-2">
           <p className="w-full text-center text-xs text-slate-400">
-            残り {activeState.unplaced[turnPlayer].length} 体。置く型を選んでください。
+            残り{activeState.unplaced[turnPlayer].length}体。置く型を選んでください。
           </p>
           {activeState.unplaced[turnPlayer].map((type) => (
             <button

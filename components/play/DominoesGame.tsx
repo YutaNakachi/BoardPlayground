@@ -198,7 +198,7 @@ export function DominoesGame() {
       <div className="rounded-xl border border-surface-border bg-surface-raised p-4">
         <p className="mb-2 text-center text-xs text-slate-500">
           {state.ends
-            ? `端: ${state.ends.left} — ${state.ends.right}`
+            ? `端：${state.ends.left} — ${state.ends.right}`
             : "最初の牌を出してください"}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1">
@@ -244,7 +244,7 @@ export function DominoesGame() {
       ) : null}
 
       <p className="text-center text-xs text-slate-500">
-        相手の手札: {state.hands[state.current === 0 ? 1 : 0].length} 枚（伏せ）
+        相手の手札：{state.hands[state.current === 0 ? 1 : 0].length}枚（伏せ）
       </p>
 
     </div>

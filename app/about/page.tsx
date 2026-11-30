@@ -48,9 +48,9 @@ export default function AboutPage() {
       <section className="mt-10 space-y-3">
         <h2 className="text-xl font-semibold">料金の目安</h2>
         <ul className="list-disc space-y-2 pl-5 text-slate-300">
-          <li>ライト: 短いカード／配置ゲーム（目安 15分・ルール要素が少ない）</li>
-          <li>スタンダード: ラウンド進行や手札秘匿がある中規模</li>
-          <li>フル: 複数フェイズや独自ボードが必要な複雑ルール</li>
+          <li>ライト：短いカード・配置ゲーム（目安15分・ルール要素が少ない）</li>
+          <li>スタンダード：ラウンド進行や手札秘匿がある中規模</li>
+          <li>フル：複数フェイズや独自ボードが必要な複雑ルール</li>
         </ul>
         <p className="text-sm text-slate-500">
           正式な金額はココナラの出品ページで提示します。工数はヒアリング後に確定します。

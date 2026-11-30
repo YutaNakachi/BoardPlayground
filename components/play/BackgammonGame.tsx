@@ -223,7 +223,7 @@ export function BackgammonGame() {
           cpuThinking
             ? "CPUの手番…"
             : state.dice
-              ? `残りダイス: ${state.movesLeft.join(", ")}`
+              ? `残りダイス：${state.movesLeft.join(", ")}`
               : "サイコロを振る"
         }
       />
