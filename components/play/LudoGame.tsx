@@ -326,14 +326,15 @@ export function LudoGame() {
   const noMovesAfterRoll =
     state.lastRoll != null && moves.length === 0 && phase === "playing";
 
+  const { tokens, current: currentPlayer, lastRoll } = state;
   const syncLudoSnapshot = useCallback(() => {
     ludoSnapshotRef.current = {
-      tokens: state.tokens,
-      current: state.current,
-      lastRoll: state.lastRoll,
+      tokens,
+      current: currentPlayer,
+      lastRoll,
       turnDice: syncedTurnDice,
     };
-  }, [state.tokens, state.current, state.lastRoll, syncedTurnDice]);
+  }, [tokens, currentPlayer, lastRoll, syncedTurnDice]);
 
   const animateTokenMove = useCallback(
     (
@@ -397,24 +398,17 @@ export function LudoGame() {
     prevOnlineVersionRef.current = next;
     const rematchReset = next === 1 && prev > 1;
     const tokenCountChanged =
-      ludoSnapshotRef.current.tokens.length !== state.tokens.length;
+      ludoSnapshotRef.current.tokens.length !== tokens.length;
     if (rematchReset || tokenCountChanged) {
       resetLudoVisualState();
       ludoAnimVersionRef.current = next;
-      ludoSnapshotRef.current = {
-        tokens: state.tokens,
-        current: state.current,
-        lastRoll: state.lastRoll,
-        turnDice: syncedTurnDice,
-      };
+      syncLudoSnapshot();
     }
   }, [
     isOnline,
     online.version,
-    state.tokens,
-    state.current,
-    state.lastRoll,
-    syncedTurnDice,
+    tokens.length,
+    syncLudoSnapshot,
     resetLudoVisualState,
   ]);
 
@@ -590,7 +584,7 @@ export function LudoGame() {
     if (!isOnline || phase !== "playing") return;
     ludoAnimVersionRef.current = online.version;
     syncLudoSnapshot();
-  }, [isOnline, phase, online.room?.id, syncLudoSnapshot]);
+  }, [isOnline, phase, online.room?.id, online.version, syncLudoSnapshot]);
 
   const onToken = useCallback(
     (tokenIndex: number) => {

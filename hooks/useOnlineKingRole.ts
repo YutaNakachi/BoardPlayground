@@ -14,6 +14,7 @@ type OnlineRoomSlice = {
 };
 
 export function useOnlineKingRole(online: OnlineRoomSlice) {
+  const { handleUpdateGameOptions } = online;
   const stored = parseHostStartsAsKing(online.room?.gameOptions);
   const roomId = online.room?.id ?? "";
   const [selectionByRoom, setSelectionByRoom] = useState<
@@ -39,7 +40,7 @@ export function useOnlineKingRole(online: OnlineRoomSlice) {
           online.room?.status === "waiting" ||
           online.room?.status === "finished")
       ) {
-        void online.handleUpdateGameOptions({ hostStartsAsKing: value });
+        void handleUpdateGameOptions({ hostStartsAsKing: value });
       }
     },
     [
@@ -47,7 +48,7 @@ export function useOnlineKingRole(online: OnlineRoomSlice) {
       online.isHost,
       online.phase,
       online.room?.status,
-      online.handleUpdateGameOptions,
+      handleUpdateGameOptions,
     ]
   );
 

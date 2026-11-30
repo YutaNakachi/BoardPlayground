@@ -364,8 +364,9 @@ export function DejarikGame() {
     [onCell, canInteract]
   );
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setState(null);
     setPieceSelection(null);
@@ -374,7 +375,7 @@ export function DejarikGame() {
     setMode("local");
     setMatchKind("pvp");
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";

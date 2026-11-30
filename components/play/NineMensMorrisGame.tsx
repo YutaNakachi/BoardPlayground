@@ -67,7 +67,7 @@ export function NineMensMorrisGame() {
       setState(initialMorrisState());
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
+    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuMorris = useCallback(

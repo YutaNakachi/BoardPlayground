@@ -344,12 +344,13 @@ export function HexGame() {
     [isOnline, online, activePhase, handleLocalPlace]
   );
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";

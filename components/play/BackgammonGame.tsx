@@ -75,7 +75,7 @@ export function BackgammonGame() {
       setSelected(null);
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
+    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuBackgammon = useCallback(

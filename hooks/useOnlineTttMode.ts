@@ -15,6 +15,7 @@ type OnlineRoomSlice = {
 };
 
 export function useOnlineTttMode(online: OnlineRoomSlice) {
+  const { handleUpdateGameOptions } = online;
   const stored = parseTicTacToeGameOptions(online.room?.gameOptions);
   const roomId = online.room?.id ?? "";
   const [selectionByRoom, setSelectionByRoom] = useState<Record<string, TttMode>>({});
@@ -34,10 +35,10 @@ export function useOnlineTttMode(online: OnlineRoomSlice) {
       if (!roomId) return;
       setSelectionByRoom((prev) => ({ ...prev, [roomId]: next }));
       if (canPersist) {
-        void online.handleUpdateGameOptions({ mode: next });
+        void handleUpdateGameOptions({ mode: next });
       }
     },
-    [roomId, canPersist, online.handleUpdateGameOptions]
+    [roomId, canPersist, handleUpdateGameOptions]
   );
 
   return { mode, onModeChange };

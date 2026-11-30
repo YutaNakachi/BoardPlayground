@@ -283,15 +283,16 @@ export function FoxHoundsGame() {
   const hareFrom = activeBoard.indexOf(1);
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setSelected(null);
     setLocalWinner(null);
     setLocalWinReason(null);
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") ||
