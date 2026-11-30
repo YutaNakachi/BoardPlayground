@@ -93,7 +93,7 @@ export function ChineseCheckersGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={state.current}
-        playerLabel={`プレイヤー ${state.current + 1}`}
+        playerLabel={`プレイヤー${state.current + 1}`}
       />
       )}
 
@@ -117,7 +117,7 @@ export function ChineseCheckersGame() {
                 } ${isSel ? "ring-2 ring-accent" : ""} ${
                   piece ? "" : "bg-white/5"
                 }`}
-                aria-label={piece ? `プレイヤー ${piece.player + 1}` : "空き"}
+                aria-label={piece ? `プレイヤー${piece.player + 1}` : "空き"}
               >
                 {piece ? (
                   <span

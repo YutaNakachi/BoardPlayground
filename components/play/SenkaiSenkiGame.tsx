@@ -490,7 +490,7 @@ export function SenkaiSenkiGame() {
               ? "CPU"
               : matchKind === "cpu" && state.current === humanSeat
                 ? "あなた"
-                : `プレイヤー ${state.current + 1}`
+                : `プレイヤー${state.current + 1}`
           }
           action={
             cpuThinking
@@ -574,7 +574,7 @@ export function SenkaiSenkiGame() {
       </div>
 
       <p className="text-center text-xs text-slate-500">
-        緑＝移動／体当たり · 橙＝射撃 · 縁の矢印＝旋回 · 色付き↻＝旋回権
+        緑＝移動・体当たり · 橙＝射撃 · 縁の矢印＝旋回 · 色付き↻＝旋回権
       </p>
     </div>
   );

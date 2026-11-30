@@ -741,7 +741,7 @@ export function LudoGame() {
                     className={`inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white/40 ${myWaitStyle.piece}`}
                     aria-hidden
                   />
-                  あなた: 席 {myWaitSeat + 1}（
+                  あなた：席{myWaitSeat + 1}（
                   {formatSeatLabel(online.players, myWaitSeat)}）
                 </p>
               ) : null}
@@ -767,7 +767,7 @@ export function LudoGame() {
     const seat = state.activePlayers.indexOf(player);
     const name = isOnline
       ? getSeatDisplayName(online.players, seat)
-      : `プレイヤー ${seat + 1}`;
+      : `プレイヤー${seat + 1}`;
     return count > 1 ? `${name}のコマ ${count}個` : `${name}のコマ`;
   };
 
@@ -844,7 +844,7 @@ export function LudoGame() {
                     online.players,
                     state.activePlayers.indexOf(state.current)
                   )
-                : `プレイヤー ${state.activePlayers.indexOf(state.current) + 1}`
+                : `プレイヤー${state.activePlayers.indexOf(state.current) + 1}`
           }
           action={
             isOnline && !online.roomSyncReady
@@ -872,7 +872,7 @@ export function LudoGame() {
             className={`inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-white/30 ${ludoStyle(state.activePlayers[online.mySeat]).piece}`}
             aria-hidden
           />
-          あなた: 席 {online.mySeat + 1}（
+          あなた：席{online.mySeat + 1}（
           {formatSeatLabel(online.players, online.mySeat)}）
         </p>
       ) : null}

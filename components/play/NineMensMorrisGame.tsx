@@ -160,7 +160,7 @@ export function NineMensMorrisGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー ${state.current + 1}`
+          `プレイヤー${state.current + 1}`
         )}
         action={cpuThinking ? "CPUの手番…" : right}
         notice={state.notice ?? undefined}
