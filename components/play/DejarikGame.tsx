@@ -563,15 +563,15 @@ export function DejarikGame() {
           }
           stats={
             placement
-              ? `配置 ${activeState.placementStep + 1}/8 · 先攻は${
+              ? `配置 ${activeState.placementStep + 1}/8 · 先手は${
                   isOnline
                     ? formatSeatLabel(roomPlayers, activeState.firstPlayer)
                     : `プレイヤー${activeState.firstPlayer + 1}`
                 }`
               : [
                   isOnline
-                    ? `先攻: ${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
-                    : `先攻: プレイヤー${activeState.firstPlayer + 1}`,
+                    ? `先手：${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
+                    : `先手：プレイヤー${activeState.firstPlayer + 1}`,
                   stallLabelForPlayer(activeState, turnPlayer),
                 ]
                   .filter(Boolean)
@@ -588,8 +588,8 @@ export function DejarikGame() {
               ? placementHint ??
                 (activeState.placementStep === 0
                   ? isOnline
-                    ? `配置は後攻の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
-                    : `配置は後攻のプレイヤー${placementSecond + 1}からです。`
+                    ? `配置は後手の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
+                    : `配置は後手のプレイヤー${placementSecond + 1}からです。`
                   : undefined)
               : scoutEndVisible
                 ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"
