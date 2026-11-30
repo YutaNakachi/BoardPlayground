@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { mergeGameOptions } from "@/lib/online/game-options";
 import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
 import { isOnlineGame } from "@/lib/online/types";
+import {
+  authenticateRoomMember,
+  isRoomExpired,
+  roomExpiredResponse,
+} from "@/lib/online/room-member";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -11,23 +17,26 @@ export async function PATCH(request: Request, { params }: Params) {
   if (backend instanceof Response) return backend;
   const { db } = backend;
 
+  const limited = await enforceRoomRateLimit(db, request, "options");
+  if (limited) return limited;
+
   const { id } = await params;
 
-  let body: { playerId?: string; gameOptions?: Record<string, unknown> };
+  let body: { gameOptions?: Record<string, unknown> };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { playerId, gameOptions } = body;
-  if (!playerId || !gameOptions) {
+  const { gameOptions } = body;
+  if (!gameOptions) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options")
+    .select("id, game_slug, status, host_player_id, game_options, expires_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -47,7 +56,14 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
   }
 
-  if (room.host_player_id !== playerId) {
+  if (isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
+  }
+
+  const member = await authenticateRoomMember(db, id, request);
+  if (member instanceof Response) return member;
+
+  if (room.host_player_id !== member.playerId) {
     return NextResponse.json({ error: "ホストのみ変更できます" }, { status: 403 });
   }
 
