@@ -9,11 +9,15 @@ import { ChronoSplitGame } from "@/components/play/ChronoSplitGame";
 import { DejarikGame } from "@/components/play/DejarikGame";
 import { DominoesGame } from "@/components/play/DominoesGame";
 import { DotsAndBoxesGame } from "@/components/play/DotsAndBoxesGame";
+import { FiveFormsGame } from "@/components/play/FiveFormsGame";
 import { FoxHoundsGame } from "@/components/play/FoxHoundsGame";
 import { GomokuGame } from "@/components/play/GomokuGame";
+import { GivenFourGame } from "@/components/play/GivenFourGame";
 import { GravityFourGame } from "@/components/play/GravityFourGame";
 import { HexGame } from "@/components/play/HexGame";
+import { JiraiGlicoGame } from "@/components/play/JiraiGlicoGame";
 import { KingAndSpyGame } from "@/components/play/KingAndSpyGame";
+import { LimitedElementGame } from "@/components/play/LimitedElementGame";
 import { KlondikeGame } from "@/components/play/KlondikeGame";
 import { LudoGame } from "@/components/play/LudoGame";
 import { MahjongSolitaireGame } from "@/components/play/MahjongSolitaireGame";
@@ -45,13 +49,17 @@ export const playComponents: Record<string, ComponentType> = {
   "nine-mens-morris": NineMensMorrisGame,
   "tic-tac-toe": TicTacToeGame,
   "gravity-four": GravityFourGame,
+  "given-four": GivenFourGame,
   "dots-and-boxes": DotsAndBoxesGame,
   nim: NimGame,
   hex: HexGame,
   "fox-hounds": FoxHoundsGame,
+  "five-forms": FiveFormsGame,
   dejarik: DejarikGame,
   "king-and-spy": KingAndSpyGame,
+  "limited-element": LimitedElementGame,
   "overheat-chicken": OverheatChickenGame,
+  "jirai-glico": JiraiGlicoGame,
   dominoes: DominoesGame,
   "chinese-checkers": ChineseCheckersGame,
   ludo: LudoGame,

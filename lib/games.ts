@@ -341,6 +341,30 @@ const games: GameMeta[] = [
     listedAt: "2024-11-21",
   },
   {
+    slug: "given-four",
+    title: "渡す四目",
+    description:
+      "市販のボードゲームを参考にした非公式プレイ版。相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ち。",
+    origin: "tribute",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 10,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["ボード", "そろえる", "心理戦"],
+    rulesSummary: [
+      "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。",
+      "4×4の盤と、色・高さ・形・上面の組み合わせがすべて異なる16個の駒を使う。",
+      "相手から渡された駒を空きマスに置き、残りの駒から1つ選んで相手に渡す。先手の最初は渡すだけ。",
+      "縦・横・斜めのいずれかに4つ並び、少なくとも1つの性質を共有していれば、その4つ目を置いたプレイヤーの勝ち。全マス埋まって成立しなければ引き分け。",
+      "上級ルール（任意）では、隣り合う2×2の正方形も勝ち判定に含める。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "dots-and-boxes",
     title: "ドット・アンド・ボックス",
     description:
@@ -481,6 +505,28 @@ const games: GameMeta[] = [
     listedAt: "2026-10-21",
   },
   {
+    slug: "limited-element",
+    title: "リミテッド・エレメント",
+    description:
+      "漫画『賭博黙示録カイジ』の限定ジャンケンをモチーフにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。",
+    origin: "fiction",
+    players: "2・4",
+    playersMin: 2,
+    playersMax: 4,
+    durationMinutes: 10,
+    complexity: "normal",
+    cpu: true,
+    team: false,
+    tags: ["カード", "心理戦"],
+    rulesSummary: [
+      "『賭博黙示録カイジ』の限定ジャンケンをモチーフ。各プレイヤーはグー・チョキ・パーを4枚ずつ（計12枚）と星3つを持つ。",
+      "双方がカードを1枚伏せて同時に出し、勝った側が星1つを取る。あいこは移動なし。使ったカードは消える。全員の残り枚数（種類別）は常に公開。",
+      "2人対戦は12回勝負で星が多い方の勝ち（同数は引き分け）。途中で星0なら即負け。テーブルはあなた＋CPU3人で、生存者を組んで勝負し、星3つ以上が生き残り。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "overheat-chicken",
     title: "オーバーヒート・チキンレース",
     description:
@@ -502,6 +548,28 @@ const games: GameMeta[] = [
     status: "playable",
     listed: true,
     listedAt: "2026-10-22",
+  },
+  {
+    slug: "jirai-glico",
+    title: "地雷グリコ",
+    description:
+      "青崎有吾の小説『地雷グリコ』に登場する階段のじゃんけん勝負。先に地雷を伏せて置き、勝った手が進む。相手の地雷に止まると下がる。",
+    origin: "fiction",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 8,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["すごろく", "心理戦", "運要素"],
+    rulesSummary: [
+      "全46段。両者同時にじゃんけんし、勝った側が進む（グー＝3段、チョキ＝6段、パー＝6段）。先に上り切った側の勝ち。",
+      "開始前に各自が相手に見えないよう地雷を3か所置く。相手の地雷の段で止まると10段下がる（0段未満にはならない）。",
+      "あいこはやり直し。200回の勝負で決着しなければ、段の高い方の勝ち（同じなら引き分け）。",
+    ],
+    status: "playable",
+    listed: false,
   },
   {
     slug: "dominoes",
@@ -785,6 +853,29 @@ const games: GameMeta[] = [
     status: "playable",
     listed: true,
     listedAt: "2025-03-13",
+  },
+  {
+    slug: "five-forms",
+    title: "五路の型札",
+    description:
+      "5×5の盤で師範と弟子を動かし、型札の通りに駒を進めて相手の師範を取るか門へ入れる2人用の非公式プレイ版。",
+    origin: "tribute",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 10,
+    complexity: "normal",
+    cpu: true,
+    team: false,
+    tags: ["ボード", "コマ取り", "カード"],
+    rulesSummary: [
+      "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。",
+      "毎局、16種の型札から5枚を配り、各自2枚・場に1枚。手番では自分の札1枚の型どおりに駒を1つ動かす。",
+      "使った札は場の札と交換する。どちらでも動けないときは札の交換だけ行う。",
+      "相手の師範を取るか、自分の師範を相手陣の門へ入れたら勝ち。200手で引き分け。",
+    ],
+    status: "playable",
+    listed: false,
   },
 ];
 
