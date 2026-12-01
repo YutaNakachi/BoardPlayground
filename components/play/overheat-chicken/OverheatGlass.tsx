@@ -82,18 +82,6 @@ function wallX(y: number, side: -1 | 1): number {
   return x;
 }
 
-/** 足の外側、左。ガラスの輪郭のすぐ外。右は中心で折り返す。 */
-/** 足の外縁のすぐ外側。下端は底のカーブに沿って内側へ寄る。穴には入れない。 */
-const FOOT_LEFT: readonly (readonly [number, number])[] = [
-  [900, 214],
-  [928, 216],
-  [948, 222],
-  [960, 232],
-  [968, 250],
-  [974, 272],
-  [980, 300],
-];
-
 function sideX(x: number, side: -1 | 1): number {
   return side < 0 ? x : 864 - x;
 }
@@ -157,44 +145,101 @@ function liquidRibbon(
   return { body: band(bodyA, bodyB), glint: band(glintA, glintB) };
 }
 
-/** 表面張力から縁を巻いて下り、水たまりの上で広がって溶ける。座標は左溢れで書き、反対側は折り返す。 */
-function dripLiquid(side: -1 | 1): LiquidRibbon {
-  const left: (readonly [number, number, number, number])[] = [];
-  const add = (x: number, y: number, w: number, g: number) => left.push([x, y, w, g]);
-  // 平らな唇には置かない。角の線上で髪の毛ほどから始まり、丸みに沿って太る。
-  const lip: readonly (readonly [number, number, number, number])[] = [
-    [172.5, 346.0, 0.35, 0.04],
-    [169.2, 347.4, 0.9, 0.14],
-    [167.2, 349.2, 1.8, 0.28],
-    [166.2, 351.4, 3.2, 0.7],
-    [167.6, 354.4, 4.6, 1.05],
-    [168.8, 357.8, 5.6, 1.25],
-    [171.2, 362.2, 7.4, 1.45],
-    [173, 368, 8.4, 1.5],
-    [174.6, 376, 9, 1.5],
-    [176.2, 386, 9, 1.45],
-    [177.8, 400, 9, 1.4],
-    [179.2, 416, 9, 1.35],
-  ];
-  for (const point of lip) add(...point);
-  for (const y of [440, 520, 610, 710, 810, 880]) {
-    add(wallX(y, -1) + 8.2, y, 9.2, 1.4);
+/** 溢れた筋。縁の角から曲面を伝い、途中で滴になって止まるか、足もとの水たまりへ入る。 */
+type Rivulet = {
+  /** 外縁から内側への寄り。ガラスの手前の面を伝う。 */
+  inset: number;
+  /** 半分の太さ。 */
+  width: number;
+  /** 止まる高さ。 */
+  end: number;
+  /** 足もとの水たまりまで届く。 */
+  merge?: boolean;
+  phase: number;
+  /** 伝い落ち始めるまでの秒。 */
+  delay: number;
+};
+
+const RIVULETS: readonly Rivulet[] = [
+  { inset: 3, width: 3.6, end: 940, merge: true, phase: 0.3, delay: 0.15 },
+  { inset: 16, width: 2.7, end: 720, phase: 1.7, delay: 0.45 },
+  { inset: 30, width: 2.1, end: 560, phase: 2.9, delay: 0.75 },
+];
+
+/** 座標は左に溢れたときで書き、反対側は折り返す。 */
+function rivulet(r: Rivulet, side: -1 | 1): LiquidRibbon {
+  const pts: [number, number, number, number][] = [];
+  const add = (x: number, y: number, w: number) =>
+    pts.push([x, y, w, Math.max(0.05, w * 0.3)]);
+  const x0 = wallX(RIM_Y, -1) + r.inset;
+  // 縁の上で髪の毛ほどから始まり、角を巻いて太る。
+  add(x0 + 8, 345.5, r.width * 0.12);
+  add(x0 + 3.5, 347.6, r.width * 0.42);
+  add(x0 + 1.2, 351.2, r.width * 0.72);
+  add(x0 + 1.4, 356.4, r.width * 0.9);
+  add(x0 + 3, 363, r.width);
+  const span = Math.max(1, r.end - 380);
+  let lastX = x0;
+  for (let y = 380; y <= r.end; y += 28) {
+    const t = (y - 380) / span;
+    lastX = wallX(y, -1) + r.inset + Math.sin(y / 46 + r.phase) * 1.8 * (0.4 + t);
+    add(lastX, y, r.width * (1 - 0.18 * t));
   }
-  add(wallX(910, -1) + 6.4, 910, 9.6, 0.45);
-  add(200, 948, 10, 0.08);
-  add(182, 976, 15, 0.06);
-  add(160, 994, 18, 0.04);
+  if (r.merge) {
+    // 足の外側の丸みに沿って水たまりへ。
+    add(wallX(940, -1) + r.inset + 1, 952, r.width * 1.05);
+    add(232 + r.inset * 0.3, 966, r.width * 1.3);
+    add(246 + r.inset * 0.3, 976, r.width * 1.1);
+    add(256 + r.inset * 0.3, 982, 0.3);
+  } else {
+    // 表面張力で先が丸い滴になる。
+    add(lastX, r.end + 6, r.width * 1.4);
+    add(lastX, r.end + 11, r.width * 1.3);
+    add(lastX, r.end + 15, r.width * 0.6);
+    add(lastX, r.end + 17, 0.15);
+  }
   return liquidRibbon(
-    left.map(([x, y, w, g]) => [sideX(x, side), y, w, g]),
+    pts.map(([x, y, w, g]) => [sideX(x, side), y, w, g]),
     side,
   );
 }
 
-/** こぼれた側の足もとに沿い、底の裏には入らない。 */
-function spillPool(side: -1 | 1): string {
-  const hug = FOOT_LEFT.map(([y, x]) => `${sideX(x, side)} ${y}`).join(" L ");
-  const p = (x: number, y: number) => `${sideX(x, side)} ${y}`;
-  return `M ${hug} C ${p(250, 1006)} ${p(150, 1024)} ${p(78, 992)} C ${p(68, 968)} ${p(140, 940)} ${p(214, 900)} Z`;
+/** 閉じたなめらかな輪郭。 */
+function closedSmooth(points: readonly (readonly [number, number])[]): string {
+  const n = (v: number) => v.toFixed(1);
+  const mid = (a: readonly [number, number], b: readonly [number, number]) =>
+    [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+  const start = mid(points[points.length - 1], points[0]);
+  let d = `M ${n(start[0])} ${n(start[1])}`;
+  for (let i = 0; i < points.length; i += 1) {
+    const m = mid(points[i], points[(i + 1) % points.length]);
+    d += ` Q ${n(points[i][0])} ${n(points[i][1])} ${n(m[0])} ${n(m[1])}`;
+  }
+  return `${d} Z`;
+}
+
+/** 足もとに薄く広がる水たまり。輪郭は対局の seed で不規則に揺らす。 */
+function spillPuddle(side: -1 | 1, seed: number): string {
+  const cx = 236;
+  const cy = 996;
+  const rx = 160;
+  const ry = 20;
+  const a1 = scatterUnit(seed, 71) * 6.28;
+  const a2 = scatterUnit(seed, 72) * 6.28;
+  const a3 = scatterUnit(seed, 73) * 6.28;
+  const pts: [number, number][] = [];
+  const count = 22;
+  for (let i = 0; i < count; i += 1) {
+    const a = (i / count) * Math.PI * 2;
+    const wobble =
+      1 + 0.14 * Math.sin(3 * a + a1) + 0.09 * Math.sin(5 * a + a2) + 0.05 * Math.sin(8 * a + a3);
+    // 外側（杯から遠い側）へ長く伸びる。
+    const stretch = Math.cos(a) < 0 ? 1.12 : 0.86;
+    const x = cx + Math.cos(a) * rx * stretch * wobble;
+    const y = cy + Math.sin(a) * ry * wobble;
+    pts.push([sideX(x, side), y]);
+  }
+  return closedSmooth(pts);
 }
 
 type Props = {
@@ -587,6 +632,9 @@ export function OverheatGlass({ state, label }: Props) {
               <clipPath id={id("meniscus")} clipPathUnits="userSpaceOnUse">
                 <rect x="150" y="300" width="564" height="42" />
               </clipPath>
+              <clipPath id={id("above-rim")} clipPathUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="864" height={RIM_Y + 1.5} />
+              </clipPath>
               <clipPath id={id("bowl")} clipPathUnits="userSpaceOnUse">
                 <path d={BOWL} />
               </clipPath>
@@ -662,7 +710,190 @@ export function OverheatGlass({ state, label }: Props) {
               </g>
             </g>
 
-            {/* 水面。チップが落ちるたびに揺れる。 */}
+            {/* チップ。液越しにわずかに広がって見える。 */}
+            <g
+              transform={`translate(${DOME_CX} 0) scale(${MAGNIFY_X} 1) translate(${-DOME_CX} 0)`}
+            >
+              {chips.map((chip) => (
+                <g
+                  key={`in-${chip.key}`}
+                  className={motion && chip.fresh ? "oh-fall" : undefined}
+                  style={
+                    motion && chip.fresh
+                      ? vars({
+                          "--oh-air": `${chip.air.toFixed(1)}px`,
+                          "--oh-hit": `${chip.hit.toFixed(1)}px`,
+                        })
+                      : undefined
+                  }
+                >
+                  <image
+                    href={`/games/overheat-chicken/chip-${chip.player}.png`}
+                    x={chip.cx - chip.radius}
+                    y={chip.cy - chip.radius}
+                    width={chip.radius * 2}
+                    height={chip.radius * 2}
+                    transform={`rotate(${chip.spin} ${chip.cx} ${chip.cy})`}
+                  />
+                </g>
+              ))}
+            </g>
+
+            {/* 液の色をチップの上から重ね、沈んで見せる */}
+            <path d={BOWL} fill={url("tint")} mask={url("mask")} />
+
+            {motion ? (
+              <g clipPath={url("bowl")}>
+                {BUBBLES.map(([x, y, r, sec, delay], index) => (
+                  <circle
+                    key={`bubble-${index}`}
+                    className="oh-bubble"
+                    cx={x}
+                    cy={y}
+                    r={r}
+                    fill="#fff6e0"
+                    fillOpacity="0.28"
+                    stroke="#fffaf0"
+                    strokeOpacity="0.8"
+                    strokeWidth="1"
+                    style={vars({
+                      "--oh-dur": `${sec}s`,
+                      "--oh-delay": `${delay}s`,
+                      "--oh-rise": `${(RIM_Y + 14 - y).toFixed(0)}px`,
+                    })}
+                  />
+                ))}
+              </g>
+            ) : null}
+
+            </svg>
+          {over ? (
+            <svg
+              viewBox="0 0 864 1152"
+              className="oh-spill pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden
+            >
+              <defs>
+                <linearGradient
+                  id={id("pool")}
+                  x1="0"
+                  y1="972"
+                  x2="0"
+                  y2="1020"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#7a3e12" stopOpacity="0.72" />
+                  <stop offset="55%" stopColor="#b8691f" stopOpacity="0.55" />
+                  <stop offset="100%" stopColor="#d9963f" stopOpacity="0.45" />
+                </linearGradient>
+                <radialGradient
+                  id={id("poolglint")}
+                  cx={sideX(178, spillSide)}
+                  cy="1000"
+                  r="1"
+                  gradientTransform={`translate(${sideX(178, spillSide)} 1000) scale(70 9) translate(${-sideX(178, spillSide)} -1000)`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#fff8e8" stopOpacity="0.85" />
+                  <stop offset="40%" stopColor="#f6d9a6" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#fff1d0" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <g
+                className="oh-puddle"
+                style={{ transformOrigin: spillSide < 0 ? "62% 20%" : "38% 20%" }}
+              >
+                <path d={spillPuddle(spillSide, state.visual.seed)} fill={url("pool")} />
+                <path d={spillPuddle(spillSide, state.visual.seed)} fill={url("poolglint")} />
+                <path
+                  d={spillPuddle(spillSide, state.visual.seed)}
+                  fill="none"
+                  stroke="#ffe2b0"
+                  strokeOpacity="0.4"
+                  strokeWidth="1.4"
+                />
+              </g>
+            </svg>
+          ) : null}
+          <Image
+            src="/games/overheat-chicken/glass.png"
+            alt=""
+            fill
+            sizes="(max-width: 640px) 340px, 400px"
+            loading="eager"
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full select-none"
+          />
+          {/* ガラスの縁と厚みの光 */}
+          <svg
+            viewBox="0 0 864 1152"
+            className={`pointer-events-none absolute inset-0 h-full w-full${over ? " oh-spill" : ""}`}
+            aria-hidden
+          >
+            <defs>
+              <linearGradient
+                id={id("edge")}
+                x1="0"
+                y1="370"
+                x2="0"
+                y2="860"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#fff" stopOpacity="0" />
+                <stop offset="20%" stopColor="#fff" stopOpacity="0.55" />
+                <stop offset="70%" stopColor="#fff" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+              <radialGradient id={id("rim-glint")} cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stopColor="#fff" stopOpacity="0.95" />
+                <stop offset="30%" stopColor="#fff4dc" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#fff4dc" stopOpacity="0" />
+              </radialGradient>
+              {over ? (
+                <>
+                  <linearGradient
+                    id={id("drip")}
+                    x1="0"
+                    y1="340"
+                    x2="0"
+                    y2="980"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stopColor="#f6d39a" />
+                    <stop offset="3%" stopColor="#e3a04a" />
+                    <stop offset="14%" stopColor="#d4842c" />
+                    <stop offset="100%" stopColor="#c77624" />
+                  </linearGradient>
+                  <linearGradient
+                    id={id("drip-glint")}
+                    x1="0"
+                    y1="346"
+                    x2="0"
+                    y2="980"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stopColor="#fff6e0" stopOpacity="0" />
+                    <stop offset="6%" stopColor="#fff3d4" stopOpacity="0.75" />
+                    <stop offset="24%" stopColor="#f6d7a4" stopOpacity="0.5" />
+                    <stop offset="55%" stopColor="#e8c48a" stopOpacity="0.26" />
+                    <stop offset="100%" stopColor="#fff1d0" stopOpacity="0" />
+                  </linearGradient>
+                  <filter
+                    id={id("glintblur")}
+                    x="-50%"
+                    y="-20%"
+                    width="200%"
+                    height="140%"
+                    colorInterpolationFilters="sRGB"
+                  >
+                    <feGaussianBlur stdDeviation="0.7" />
+                  </filter>
+                </>
+              ) : null}
+            </defs>
+            {/* 水面は写真の縁より手前。奥の縁の暗い筋を隠し、手前の縁の光だけ重ねる。 */}
+            <g clipPath={over ? undefined : url("above-rim")}>
+              {/* 水面。チップが落ちるたびに揺れる。 */}
             <g key={`surface-${state.chips.length}`} className={motion && state.placed > 0 ? "oh-jolt" : undefined}>
               {ry < 8 && !over ? (
                 <g>
@@ -731,63 +962,19 @@ export function OverheatGlass({ state, label }: Props) {
                 </g>
               ) : null}
             </g>
-
-            {/* チップ。液越しにわずかに広がって見える。 */}
-            <g
-              transform={`translate(${DOME_CX} 0) scale(${MAGNIFY_X} 1) translate(${-DOME_CX} 0)`}
-            >
-              {chips.map((chip) => (
-                <g
-                  key={`in-${chip.key}`}
-                  className={motion && chip.fresh ? "oh-fall" : undefined}
-                  style={
-                    motion && chip.fresh
-                      ? vars({
-                          "--oh-air": `${chip.air.toFixed(1)}px`,
-                          "--oh-hit": `${chip.hit.toFixed(1)}px`,
-                        })
-                      : undefined
-                  }
-                >
-                  <image
-                    href={`/games/overheat-chicken/chip-${chip.player}.png`}
-                    x={chip.cx - chip.radius}
-                    y={chip.cy - chip.radius}
-                    width={chip.radius * 2}
-                    height={chip.radius * 2}
-                    transform={`rotate(${chip.spin} ${chip.cx} ${chip.cy})`}
-                  />
-                </g>
-              ))}
             </g>
-
-            {/* 液の色をチップの上から重ね、沈んで見せる */}
-            <path d={BOWL} fill={url("tint")} mask={url("mask")} />
-
-            {motion ? (
-              <g clipPath={url("bowl")}>
-                {BUBBLES.map(([x, y, r, sec, delay], index) => (
-                  <circle
-                    key={`bubble-${index}`}
-                    className="oh-bubble"
-                    cx={x}
-                    cy={y}
-                    r={r}
-                    fill="#fff6e0"
-                    fillOpacity="0.28"
-                    stroke="#fffaf0"
-                    strokeOpacity="0.8"
-                    strokeWidth="1"
-                    style={vars({
-                      "--oh-dur": `${sec}s`,
-                      "--oh-delay": `${delay}s`,
-                      "--oh-rise": `${(RIM_Y + 14 - y).toFixed(0)}px`,
-                    })}
-                  />
-                ))}
-              </g>
+            {ry >= 8 && !over ? (
+              <line
+                x1={rimLeft - 8}
+                y1={RIM_Y - 0.5}
+                x2={rimRight + 8}
+                y2={RIM_Y - 0.5}
+                stroke="#fffaf0"
+                strokeOpacity="0.5"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
             ) : null}
-
             {/* 水面に落ちたしぶきと波紋 */}
             {motion
               ? chips
@@ -834,157 +1021,6 @@ export function OverheatGlass({ state, label }: Props) {
                     </g>
                   ))
               : null}
-          </svg>
-          {over ? (
-            <svg
-              viewBox="0 0 864 1152"
-              className="oh-spill pointer-events-none absolute inset-0 h-full w-full"
-              aria-hidden
-            >
-              <defs>
-                <linearGradient
-                  id={id("pool")}
-                  x1="0"
-                  y1="880"
-                  x2="0"
-                  y2="1020"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#8a4a16" />
-                  <stop offset="40%" stopColor="#b8691f" />
-                  <stop offset="100%" stopColor="#d38c36" />
-                </linearGradient>
-                <radialGradient
-                  id={id("poolglint")}
-                  cx={sideX(124, spillSide)}
-                  cy="972"
-                  r="78"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#fff6e4" stopOpacity="0.7" />
-                  <stop offset="32%" stopColor="#f3d7a6" stopOpacity="0.3" />
-                  <stop offset="100%" stopColor="#fff1d0" stopOpacity="0" />
-                </radialGradient>
-                <clipPath id={id("poolclip")}>
-                  <path d={spillPool(spillSide)} />
-                </clipPath>
-              </defs>
-              <g
-                className="oh-puddle"
-                clipPath={url("poolclip")}
-                opacity="0.94"
-                style={{ transformOrigin: spillSide < 0 ? "100% 10%" : "0% 10%" }}
-              >
-                <path d={spillPool(spillSide)} fill={url("pool")} />
-                <path d={spillPool(spillSide)} fill={url("poolglint")} />
-                <path
-                  d={spillPool(spillSide)}
-                  fill="none"
-                  stroke="#ffe2b0"
-                  strokeOpacity="0.45"
-                  strokeWidth="2"
-                />
-              </g>
-            </svg>
-          ) : null}
-          <Image
-            src="/games/overheat-chicken/glass.png"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 340px, 400px"
-            loading="eager"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full select-none"
-          />
-          {/* ガラスの縁と厚みの光 */}
-          <svg
-            viewBox="0 0 864 1152"
-            className={`pointer-events-none absolute inset-0 h-full w-full${over ? " oh-spill" : ""}`}
-            aria-hidden
-          >
-            <defs>
-              <linearGradient
-                id={id("edge")}
-                x1="0"
-                y1="370"
-                x2="0"
-                y2="860"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-                <stop offset="20%" stopColor="#fff" stopOpacity="0.55" />
-                <stop offset="70%" stopColor="#fff" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-              </linearGradient>
-              <radialGradient id={id("rim-glint")} cx="0.5" cy="0.5" r="0.5">
-                <stop offset="0%" stopColor="#fff" stopOpacity="0.95" />
-                <stop offset="30%" stopColor="#fff4dc" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#fff4dc" stopOpacity="0" />
-              </radialGradient>
-              {over ? (
-                <>
-                  <linearGradient
-                    id={id("drip")}
-                    x1="0"
-                    y1="336"
-                    x2="0"
-                    y2="760"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#f6d39a" />
-                    <stop offset="10%" stopColor="#e3a04a" />
-                    <stop offset="24%" stopColor="#c27422" />
-                    <stop offset="100%" stopColor="#b3661c" />
-                  </linearGradient>
-                  <linearGradient
-                    id={id("drip-glint")}
-                    x1="0"
-                    y1="346"
-                    x2="0"
-                    y2="920"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#fff6e0" stopOpacity="0" />
-                    <stop offset="6%" stopColor="#fff3d4" stopOpacity="0.75" />
-                    <stop offset="24%" stopColor="#f6d7a4" stopOpacity="0.5" />
-                    <stop offset="55%" stopColor="#e8c48a" stopOpacity="0.26" />
-                    <stop offset="100%" stopColor="#fff1d0" stopOpacity="0" />
-                  </linearGradient>
-                  <linearGradient
-                    id={id("melt")}
-                    x1={sideX(214, spillSide)}
-                    y1="940"
-                    x2={sideX(155, spillSide)}
-                    y2="1002"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#fff" />
-                    <stop offset="35%" stopColor="#fff" />
-                    <stop offset="100%" stopColor="#000" />
-                  </linearGradient>
-                  <mask
-                    id={id("meltmask")}
-                    maskUnits="userSpaceOnUse"
-                    x="0"
-                    y="0"
-                    width="864"
-                    height="1152"
-                  >
-                    <rect x="0" y="0" width="864" height="1152" fill={url("melt")} />
-                  </mask>
-                  <filter
-                    id={id("glintblur")}
-                    x="-50%"
-                    y="-20%"
-                    width="200%"
-                    height="140%"
-                    colorInterpolationFilters="sRGB"
-                  >
-                    <feGaussianBlur stdDeviation="1.25" />
-                  </filter>
-                </>
-              ) : null}
-            </defs>
             <path
               d={`M ${wallX(380, -1) + 16} 380 L ${wallX(850, -1) + 14} 850`}
               stroke={url("edge")}
@@ -1002,21 +1038,22 @@ export function OverheatGlass({ state, label }: Props) {
             <ellipse cx="626" cy="349" rx="12" ry="4" fill={url("rim-glint")} opacity="0.75" />
             <ellipse cx="300" cy="958" rx="26" ry="5" fill={url("rim-glint")} opacity="0.5" />
             {over
-              ? (() => {
-                  const drip = dripLiquid(spillSide);
+              ? RIVULETS.map((r, index) => {
+                  const drip = rivulet(r, spillSide);
                   return (
-                    <g className="oh-run">
-                      <g mask={url("meltmask")}>
-                        <path d={drip.body} fill={url("drip")} opacity="0.96" />
-                        <path
-                          d={drip.glint}
-                          fill={url("drip-glint")}
-                          filter={url("glintblur")}
-                        />
-                      </g>
+                    <g
+                      key={`rivulet-${index}`}
+                      className="oh-run"
+                      style={{
+                        animationDelay: `${r.delay}s`,
+                        animationDuration: `${(0.5 + (r.end - 345) / 650).toFixed(2)}s`,
+                      }}
+                    >
+                      <path d={drip.body} fill={url("drip")} opacity="0.9" />
+                      <path d={drip.glint} fill={url("drip-glint")} filter={url("glintblur")} />
                     </g>
                   );
-                })()
+                })
               : null}
           </svg>
         </div>
