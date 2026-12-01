@@ -9,9 +9,9 @@ type Props = {
 };
 
 const LINK_CLASS =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm text-slate-200 transition hover:border-accent/50 hover:bg-accent/10 hover:text-white";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-surface-border bg-surface-overlay px-3.5 text-sm text-fg transition hover:border-accent/50 hover:bg-accent/10 hover:text-white";
 const CURRENT_CLASS =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3.5 text-sm font-medium text-white";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/15 px-3.5 text-sm font-medium text-white";
 
 export function CategoryLinks({ categories, currentKey, counts }: Props) {
   return (
@@ -22,7 +22,7 @@ export function CategoryLinks({ categories, currentKey, counts }: Props) {
           <>
             {category.label}
             {count != null ? (
-              <span className="text-xs tabular-nums text-slate-400">{count}</span>
+              <span className="text-xs tabular-nums text-fg-muted">{count}</span>
             ) : null}
           </>
         );

@@ -82,7 +82,7 @@ export function TurnBanner({
           >
             <span className={style.label}>{playerLabel}</span>
             {showTurnPhrase ? (
-              <span className="text-slate-200">の手番</span>
+              <span className="text-fg">の手番</span>
             ) : null}
           </p>
           <p
@@ -95,13 +95,13 @@ export function TurnBanner({
           >
             {stats ? <span className="text-fg-muted">{stats}</span> : null}
             {stats && (action || notice) ? (
-              <span className="text-slate-500"> · </span>
+              <span className="text-fg-subtle"> · </span>
             ) : null}
             {action ? (
               <span className={`font-medium ${style.label}`}>{action}</span>
             ) : null}
             {(stats || action) && notice ? (
-              <span className="text-slate-500"> · </span>
+              <span className="text-fg-subtle"> · </span>
             ) : null}
             {notice ? <span className="text-amber-200">{notice}</span> : null}
             {!hasSubtitle ? " " : null}

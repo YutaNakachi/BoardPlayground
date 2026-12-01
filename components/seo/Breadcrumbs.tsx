@@ -13,13 +13,13 @@ export function Breadcrumbs({ items, className = "mb-6" }: Props) {
   return (
     <>
       <nav aria-label="パンくずリスト" className={className}>
-        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-slate-400">
+        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-fg-muted">
           {items.map((item, index) => {
             const last = index === items.length - 1;
             return (
               <li key={item.path} className="inline-flex items-center gap-1.5">
                 {last ? (
-                  <span aria-current="page" className="text-slate-300">
+                  <span aria-current="page" className="text-fg">
                     {item.name}
                   </span>
                 ) : (
@@ -27,7 +27,7 @@ export function Breadcrumbs({ items, className = "mb-6" }: Props) {
                     <Link href={item.path} className="transition hover:text-white">
                       {item.name}
                     </Link>
-                    <span aria-hidden className="text-slate-600">
+                    <span aria-hidden className="text-fg-subtle">
                       ›
                     </span>
                   </>

@@ -120,9 +120,9 @@ export default async function GameDetailPage({ params }: Props) {
           <GameMetaIndicators game={game} />
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-3xl font-bold sm:text-4xl">
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">
             {game.title}
-            <span className="ml-1 text-base font-medium text-slate-400 sm:text-lg">
+            <span className="ml-1 text-base font-medium text-fg-muted sm:text-lg">
               のルールと遊び方
             </span>
           </h1>
@@ -136,14 +136,14 @@ export default async function GameDetailPage({ params }: Props) {
           ) : null}
         </div>
         {aliases.length > 0 ? (
-          <p className="mt-3 text-sm text-slate-400">別名: {aliases.join("、")}</p>
+          <p className="mt-3 text-sm text-fg-muted">別名: {aliases.join("、")}</p>
         ) : null}
-        <p className="mt-4 text-lg leading-relaxed text-slate-300">
+        <p className="mt-4 text-lg leading-relaxed text-fg">
           {game.description}
         </p>
       </header>
 
-      <section className="mb-10 rounded-2xl border border-white/10 bg-surface-raised p-6 sm:p-8">
+      <section className="mb-10 rounded-2xl border border-surface-border bg-surface-raised p-6 sm:p-8">
         <GameRulesView rules={rules} variant="page" />
       </section>
 
@@ -155,7 +155,7 @@ export default async function GameDetailPage({ params }: Props) {
           遊ぶ！
         </Link>
       ) : (
-        <p className="text-slate-400">プレイ実装は準備中です。</p>
+        <p className="text-fg-muted">プレイ実装は準備中です。</p>
       )}
 
       {related.length > 0 ? (
