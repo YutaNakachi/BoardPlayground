@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { DEJARIK_CELL_COUNT, DEJARIK_NODE_POS } from "@/lib/play/dejarik/board";
 import {
   BOARD_CX,
@@ -22,6 +24,11 @@ import {
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import type { DejarikState } from "@/lib/play/dejarik/state";
 import { DejarikCreatureToken } from "@/components/play/dejarik/DejarikCreatureToken";
+import {
+  DEJARIK_FX_CSS,
+  DejarikFxOverlay,
+  useDejarikFx,
+} from "@/components/play/dejarik/DejarikFx";
 
 const VIEW_SIZE = 200;
 const TOKEN_SIZE_PCT = (40 / VIEW_SIZE) * 100;
@@ -40,6 +47,8 @@ type Props = {
   highlightPlayer: number;
   selectedPieceId: number | null;
   onPointerDown: (event: React.PointerEvent<SVGSVGElement>) => void;
+  /** プレイ中の演出（ホロのちらつき・移動・攻撃）。カード用プレビューでは付けない */
+  fx?: boolean;
 };
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -56,7 +65,10 @@ export function DejarikBoard({
   highlightPlayer,
   selectedPieceId,
   onPointerDown,
+  fx = false,
 }: Props) {
+  const tokenEls = useRef(new Map<number, HTMLDivElement>());
+  const fxEvent = useDejarikFx(state, fx, tokenEls);
   const turnStyle = getPlayerTurnStyle(highlightPlayer);
   const hlFill = hexToRgba(turnStyle.fill, 0.42);
   const hlStroke = hexToRgba(turnStyle.fill, 0.88);
@@ -71,6 +83,7 @@ export function DejarikBoard({
 
   return (
     <div className="relative w-full touch-none select-none drop-shadow-lg">
+      {fx ? <style>{DEJARIK_FX_CSS}</style> : null}
       <svg
         viewBox={DEJARIK_VIEW_BOX}
         className="block h-auto w-full"
@@ -219,6 +232,10 @@ export function DejarikBoard({
           return (
             <div
               key={`tok-${pieceId}`}
+              ref={(el) => {
+                if (el) tokenEls.current.set(pieceId, el);
+                else tokenEls.current.delete(pieceId);
+              }}
               className="absolute aspect-square -translate-x-1/2 -translate-y-1/2"
               style={{
                 left: `${(cx / VIEW_SIZE) * 100}%`,
@@ -230,11 +247,16 @@ export function DejarikBoard({
                 type={piece.type}
                 faceDeg={face}
                 baseColor={ownerStyle.fill}
+                holo={fx}
+                holoPhase={(pieceId * 1.7) % 6.5}
               />
             </div>
           );
         })}
       </div>
+      {fxEvent ? (
+        <DejarikFxOverlay key={fxEvent.id} fx={fxEvent} tokenPct={TOKEN_SIZE_PCT} />
+      ) : null}
     </div>
   );
 }
