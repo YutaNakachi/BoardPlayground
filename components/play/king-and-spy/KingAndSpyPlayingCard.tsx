@@ -88,8 +88,10 @@ export function KingAndSpyPlayingCard({
         type="button"
         onClick={onClick}
         aria-label={ariaLabel ?? `${kindLabel}のカード`}
-        className={`rounded-xl transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover ${
-          selected ? "ring-2 ring-indigo-400 ring-offset-2 ring-offset-slate-950" : ""
+        className={`rounded-xl transition-[transform,box-shadow] duration-200 ease-out hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover motion-reduce:transition-none ${
+          selected
+            ? "-translate-y-3 ring-2 ring-indigo-400 ring-offset-2 ring-offset-slate-950 shadow-[0_14px_28px_-8px_rgba(129,140,248,0.75)]"
+            : ""
         }`}
       >
         {inner}

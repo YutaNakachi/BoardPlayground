@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { KingAndSpyDuelField } from "@/components/play/king-and-spy/KingAndSpyDuelField";
 import { KingAndSpyMatchPanel } from "@/components/play/king-and-spy/KingAndSpyMatchPanel";
 import { KingAndSpyPlayingCard } from "@/components/play/king-and-spy/KingAndSpyPlayingCard";
+import { KING_AND_SPY_FX_CSS } from "@/components/play/king-and-spy/kingAndSpyFx";
 import { useKingAndSpyDuelField } from "@/components/play/king-and-spy/useKingAndSpyDuelField";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -673,12 +674,14 @@ export function KingAndSpyGame() {
       />
 
       <div data-board>
+        <style>{KING_AND_SPY_FX_CSS}</style>
         <KingAndSpyDuelField
           field={field}
           labels={seatLabels}
           mySeat={mySeat}
           lastReveal={activeView.lastReveal}
           roundHistory={toPublicState(activeView).roundHistory}
+          revealing={isFieldAnimating}
         />
       </div>
 

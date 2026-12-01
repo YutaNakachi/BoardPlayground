@@ -14,10 +14,10 @@ export type DuelSlot = {
 
 export type DuelFieldState = [DuelSlot, DuelSlot];
 
-/** 公開が決まったあと、裏のまま一瞬見せてからめくる */
-const FACE_DOWN_MS = 350;
-/** オープンして結果を見せてから場を空にするまで */
-const OPEN_HOLD_MS = 2400;
+/** 公開が決まったあと、裏のまま溜めを見せてからめくる */
+const FACE_DOWN_MS = 600;
+/** オープンして結果（勝敗の光）を見せてから場を空にするまで */
+const OPEN_HOLD_MS = 2600;
 
 const emptySlot = (): DuelSlot => ({
   card: null,
