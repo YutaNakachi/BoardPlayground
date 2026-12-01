@@ -514,7 +514,7 @@ export function JiraiGlicoGame() {
         : event.revealedOwnMine && positions[event.winner] === event.finalStep
           ? "自分の地雷を公開"
           : `${label(event.winner)}の勝ち`
-    : notice;
+    : undefined;
   return (
     <div className="mx-auto max-w-[35rem] space-y-2">
       {phase === "game-over" && state.result ? (
@@ -542,8 +542,8 @@ export function JiraiGlicoGame() {
           playerLabel={label(bannerSeat)}
           showTurnPhrase={phase !== "reveal"}
           stats={phase === "mine-place" ? undefined : `${Math.min(positions[0], GOAL_STEP)}段 vs ${Math.min(positions[1], GOAL_STEP)}段`}
-          action={phase === "reveal" && faceUp ? undefined : action}
-          notice={roundNotice}
+          action={phase === "reveal" && faceUp ? roundNotice : action}
+          notice={phase === "duel-pick" ? notice : undefined}
         />
       )}
 
