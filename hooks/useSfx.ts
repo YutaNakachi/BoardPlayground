@@ -112,4 +112,58 @@ export function useCellsSfx<T>(
   }, [cells]);
 }
 
+export type PieceMoveSfxOptions = {
+  /** 駒を置いた・着地した音 */
+  place: SfxId;
+  /** 駒を取った音 */
+  capture?: SfxId;
+  /** 動かすとき（置くだけでないとき）に最初に鳴らす音 */
+  slide?: SfxId | null;
+  /** 滑り終わるまでの時間（演出に合わせる。省略時は 0） */
+  landDelayMs?: number;
+  /** 複数取ったときの間隔 */
+  captureStepMs?: number;
+};
+
+/**
+ * 駒の移動・配置・取りを盤面差分から判定して鳴らす（盤面公開ゲーム向け）。
+ * cells は駒をプリミティブに変換した配列（空マスは null）を渡す。
+ * - 空マスが 1 つ埋まり、他が空かない → 配置
+ * - どこかが空き、どこかが埋まる／中身が変わる → 移動（変わったマス・余分に空いたマスは取り）
+ * - 空くだけ → 取り（除去）
+ */
+export function usePieceMoveSfx(
+  cells: readonly (string | number | null)[] | null | undefined,
+  options: PieceMoveSfxOptions
+): void {
+  const optRef = useRef(options);
+  useEffect(() => {
+    optRef.current = options;
+  });
+  useCellsSfx(cells, isNullCell, ({ placed, emptied, changed }) => {
+    const o = optRef.current;
+    const capture = o.capture ?? "capture";
+    const step = o.captureStepMs ?? 110;
+    const moved = emptied.length > 0 && placed.length + changed.length > 0;
+    if (!moved) {
+      if (placed.length > 0) playSfx(o.place);
+      if (emptied.length > 0) playSfx(capture);
+      else if (changed.length > 0) playSfx(o.place);
+      return;
+    }
+    const land = o.landDelayMs ?? 0;
+    if (o.slide) playSfx(o.slide, { volume: 0.7 });
+    playSfx(o.place, { delayMs: land });
+    // 移動元 1 マス以外に空いたマス + 移動先で相手駒と入れ替わったマス = 取った数
+    const captures = emptied.length - 1 + (placed.length === 0 ? changed.length : 0);
+    for (let i = 0; i < Math.min(4, captures); i++) {
+      playSfx(capture, { delayMs: land + 40 + i * step });
+    }
+  });
+}
+
+function isNullCell(cell: string | number | null): boolean {
+  return cell === null;
+}
+
 export { playSfx };
