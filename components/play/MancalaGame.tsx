@@ -56,6 +56,7 @@ import {
   sowMancala,
   type Player,
 } from "@/lib/play/mancala";
+import { playSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -111,9 +112,11 @@ async function animateSowFrames(
   const last = frames[frames.length - 1];
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     onFrame(last, null);
+    playSfx("seed-drop");
     return true;
   }
   onFrame(frames[0], null);
+  playSfx("card-pick", { volume: 0.7 });
   let from = source;
   for (let i = 1; i < frames.length; i++) {
     const to = findIncreasedPit(frames[i - 1], frames[i]);
@@ -121,6 +124,8 @@ async function animateSowFrames(
     await sleep(SOW_STEP_MS);
     if (signal.aborted) return false;
     onFrame(frames[i], to);
+    // 1粒ずつ落ちる音（アニメーションと同じ呼び出しなので CPU・オンライン相手の手でも鳴る）
+    playSfx("seed-drop");
     from = to;
   }
   if (captured) {
@@ -131,12 +136,16 @@ async function animateSowFrames(
     capturedFrame[from] = 0;
     capturedFrame[opposite] = 0;
     onFrame(capturedFrame, null);
+    playSfx("capture");
     fly(sources, store, 420);
     await sleep(420);
     if (signal.aborted) return false;
     const landed = capturedFrame.slice();
     landed[store] += last[from] + last[opposite];
     onFrame(landed, store);
+    playSfx("seed-drop");
+    playSfx("seed-drop", { delayMs: 60, volume: 0.8 });
+    playSfx("seed-drop", { delayMs: 120, volume: 0.6 });
     await sleep(150);
     return !signal.aborted;
   } else {
@@ -639,6 +648,7 @@ export function MancalaGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
@@ -676,6 +686,7 @@ export function MancalaGame() {
 
       {showTurnBanner && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn && !onlineSowVisual : undefined}
           playerIndex={bannerCurrent}
           playerLabel={localCpuTurnLabel(matchKind, bannerCurrent, humanSeat,
             formatSeatLabel(roomPlayers, bannerCurrent)

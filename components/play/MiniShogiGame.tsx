@@ -64,6 +64,7 @@ import {
   type MiniShogiState,
   type MiniShogiStatus,
 } from "@/lib/play/mini-shogi";
+import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -409,6 +410,18 @@ export function MiniShogiGame() {
     boardState.board,
     activePhase === "game-over" ? activeWinner as 0 | 1 | null : null
   );
+  // 駒を指す「パチッ」・取る音。成ったらきらめき
+  const sfxCells = useMemo(
+    () =>
+      boardState.board.map((p) =>
+        p ? `${p.player}${p.type}${p.promoted ? "+" : ""}` : null
+      ),
+    [boardState.board]
+  );
+  usePieceMoveSfx(sfxCells, { place: "wood-place", landDelayMs: fx?.kind === "move" ? 260 : 0 });
+  useSfxOnChange(fx?.id ?? null, () => {
+    if (fx && fx.after.promoted && !fx.before.promoted) playSfx("sparkle", { delayMs: 320 });
+  });
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -494,6 +507,7 @@ export function MiniShogiGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           winnersLabel={
@@ -517,6 +531,7 @@ export function MiniShogiGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={current}
           playerLabel={
             isOnline

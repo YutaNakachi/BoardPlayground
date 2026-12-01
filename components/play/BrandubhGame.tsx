@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { PlayModeLocalMatchTabs, type LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -26,6 +26,7 @@ import {
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { chooseMove } from "@/lib/play/brandubh/ai";
 import { LIMIT, SIZE, THRONE, applyBrandubhMove, brandubhMoves, initialBrandubh, isEscape, type Move } from "@/lib/play/brandubh";
+import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 const LABELS = ["攻め側", "守り側"];
 const REASONS = {
@@ -84,6 +85,20 @@ export function BrandubhGame() {
   }
 
   const { fx, finale } = useBrandubhFx(state);
+  // 駒を滑らせて置く音・挟み取り。王が脱出したらきらめき
+  const sfxCells = useMemo(
+    () => state.board.map((p) => (p ? `${p.player}${p.king ? "k" : ""}` : null)),
+    [state.board]
+  );
+  usePieceMoveSfx(sfxCells, {
+    place: "wood-place",
+    slide: "slide",
+    landDelayMs: fx?.slideMs ?? 0,
+    captureStepMs: 120,
+  });
+  useSfxOnChange(state.result?.reason ?? null, (reason) => {
+    if (reason === "escape") playSfx("sparkle", { delayMs: fx?.slideMs ?? 0 });
+  });
 
   const targets = new Set(
     selected === null ? [] : brandubhMoves(state, selected).map(({ to }) => to)

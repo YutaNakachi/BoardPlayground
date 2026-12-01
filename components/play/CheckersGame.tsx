@@ -59,6 +59,7 @@ import {
   type CheckersMove,
   type Player,
 } from "@/lib/play/checkers";
+import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -298,6 +299,16 @@ export function CheckersGame() {
     activeBoard,
     activePhase === "game-over" ? activeWinner : null
   );
+  // 駒を置く・跳び越えて取る音。成ってキングになったらきらめき
+  const sfxCells = useMemo(
+    () => activeBoard.map((p) => (p ? `${p.player}${p.king ? "k" : ""}` : null)),
+    [activeBoard]
+  );
+  const sfxLandMs = fx?.slide ? (fx.slide.jump ? 380 : 240) : 0;
+  usePieceMoveSfx(sfxCells, { place: "wood-place", landDelayMs: sfxLandMs });
+  useSfxOnChange(fx?.id ?? null, () => {
+    if (fx?.crown != null) playSfx("sparkle", { delayMs: sfxLandMs + 120 });
+  });
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -374,6 +385,7 @@ export function CheckersGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           winnersLabel={
@@ -401,6 +413,7 @@ export function CheckersGame() {
 
       {!isGameOver && (
       <TurnBanner
+        myTurn={isOnline ? online.isMyTurn : undefined}
         playerIndex={activeCurrent}
         playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
           formatSeatLabel(roomPlayers, activeCurrent)

@@ -66,6 +66,7 @@ import {
   type TttHistories,
   type TttMode,
 } from "@/lib/play/tic-tac-toe";
+import { playSfx, useCellsSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -288,6 +289,11 @@ export function TicTacToeGame() {
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
   const vanish = useTttVanish(activeBoard);
+  // 書く音（○×）と、消えるルールで古い印が消える音
+  useCellsSfx(activeBoard, isEmptyCell, ({ placed, emptied }) => {
+    if (placed.length > 0) playSfx("line-draw");
+    if (emptied.length > 0) playSfx("crumble", { volume: 0.6 });
+  });
   const gridRef = useRef<HTMLDivElement>(null);
   const winLine = useMemo(
     () =>
@@ -401,6 +407,7 @@ export function TicTacToeGame() {
       <style>{TTT_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           draw={activeWinner === "draw"}
@@ -421,6 +428,7 @@ export function TicTacToeGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
             formatSeatLabel(roomPlayers, activeCurrent)

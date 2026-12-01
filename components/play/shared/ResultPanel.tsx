@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { formatResultWinnersLabel } from "@/lib/play/result-winners";
+import { playSfx, resolveOutcomeSfx } from "@/lib/sfx";
 
 type Props = {
   winners: number[];
@@ -26,6 +27,13 @@ type Props = {
   draw?: boolean;
   /** 盤面の上に結果を表示するコンパクト版 */
   variant?: "default" | "inline";
+  /**
+   * 終局の効果音の視点となる席（オンラインの自分の席など）。
+   * 省略時は CPU 対戦なら人間の席、それ以外は中立の終了音。
+   */
+  sfxSeat?: number;
+  /** false: 終局の効果音を鳴らさない（ゲーム側で鳴らす場合） */
+  sfx?: boolean;
 };
 
 export function ResultPanel({
@@ -43,8 +51,18 @@ export function ResultPanel({
   solo = false,
   draw = false,
   variant = "default",
+  sfxSeat,
+  sfx = true,
 }: Props) {
   const { playMode } = usePlayPage();
+  useOutcomeSfx({
+    enabled: sfx,
+    winners,
+    draw,
+    solo,
+    perspectiveSeat:
+      sfxSeat ?? (playMode.mode === "cpu" ? playMode.humanSeat : undefined),
+  });
   const inline = variant === "inline";
   const winnerLine =
     winnersLabel ?? formatResultWinnersLabel(winners, playMode);
@@ -151,6 +169,24 @@ export function ResultPanel({
       </div>
     </div>
   );
+}
+
+/** 結果パネルが出たときに 1 回だけ勝ち・負け・引き分け・終了の音を鳴らす */
+function useOutcomeSfx(input: {
+  enabled: boolean;
+  winners: number[];
+  draw: boolean;
+  solo: boolean;
+  perspectiveSeat?: number;
+}) {
+  const playedRef = useRef(false);
+  const outcome = resolveOutcomeSfx(input);
+  const { enabled } = input;
+  useEffect(() => {
+    if (!enabled || playedRef.current) return;
+    playedRef.current = true;
+    playSfx(outcome, { delayMs: 120 });
+  }, [enabled, outcome]);
 }
 
 function TrophyIcon({ className = "" }: { className?: string }) {

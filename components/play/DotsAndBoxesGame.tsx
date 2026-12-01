@@ -58,6 +58,7 @@ import {
   type DotsBoxesState,
   type Edge,
 } from "@/lib/play/dots-and-boxes";
+import { playSfx, useCellsSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -286,6 +287,13 @@ export function DotsAndBoxesGame() {
     activeState.owners,
     Object.keys(activeState.edgeOwners).length
   );
+  // 線を引く音と、箱が完成したチャイム（箱の演出のタイミングに合わせる）
+  useCellsSfx(edgeOwnerCells, isEmptyEdge, ({ placed }) => {
+    if (placed.length > 0) playSfx("line-draw");
+  });
+  useSfxOnChange(boxFx.seq, () => {
+    boxFx.boxes.forEach((delayMs) => playSfx("box-complete", { delayMs }));
+  });
 
   const roomPlayers = isOnline ? online.players : [];
 
@@ -384,6 +392,7 @@ export function DotsAndBoxesGame() {
       <style>{DB_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
@@ -424,6 +433,7 @@ export function DotsAndBoxesGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={bannerSeat}
           playerLabel={localCpuTurnLabel(matchKind, bannerSeat as 0 | 1, humanSeat,
             formatSeatLabel(roomPlayers, bannerSeat)

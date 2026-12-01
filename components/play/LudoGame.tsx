@@ -65,6 +65,7 @@ import {
   type LudoState,
   type LudoToken,
 } from "@/lib/play/ludo";
+import { playSfx, useSfxOnChange, useSfxOnRise } from "@/hooks/useSfx";
 
 const LUDO_STEP_MS = 160;
 
@@ -309,6 +310,23 @@ export function LudoGame() {
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isAnimating = animatingTokenIndex !== null;
 
+  // サイコロ：振り始め（自分の操作）と、出目が決まった瞬間（相手の分も含む）
+  useSfxOnRise(rollCycling, "dice-roll");
+  useSfxOnChange(state.lastRoll ?? null, () => playSfx("dice-land"));
+  // コマが相手に戻された・ゴールに入った（盤面の差分で判定）
+  useSfxOnChange(
+    state.tokens.map((t) => `${t.player}.${t.index}:${t.zone}`).join(","),
+    (next, prev) => {
+      const a = prev.split(",");
+      const b = next.split(",");
+      if (a.length !== b.length || b.every((t) => t.endsWith(":yard"))) return;
+      const sentBack = b.some((t, i) => t.endsWith(":yard") && a[i]!.endsWith(":track"));
+      const reachedHome = b.some((t, i) => t.endsWith(":home") && !a[i]!.endsWith(":home"));
+      if (sentBack) playSfx("capture");
+      if (reachedHome) playSfx("sparkle", { volume: 0.8 });
+    }
+  );
+
   const [hop, setHop] = useState<TokenFlight | null>(null);
   const [landings, setLandings] = useState<TokenFlight[]>([]);
   const flightId = useRef(0);
@@ -383,6 +401,7 @@ export function LudoGame() {
         const from = ludoTokenCoord(stepIndex === 0 ? fromToken : steps[stepIndex - 1]);
         const to = ludoTokenCoord(steps[stepIndex]);
         setHop({ from, to, player: fromToken.player, kind: "hop", id: ++flightId.current });
+        playSfx("stone-place", { volume: 0.55 });
         if (stepIndex < steps.length - 1) {
           animTimerRef.current = setTimeout(
             () => showStep(stepIndex + 1),
@@ -840,6 +859,7 @@ export function LudoGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline && online.mySeat >= 0 ? state.activePlayers[online.mySeat] : undefined}
           variant="inline"
           winners={winners}
           winnersLabel={winnerLabels ?? undefined}
@@ -862,6 +882,7 @@ export function LudoGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={
             isOnline && !online.roomSyncReady
               ? 0

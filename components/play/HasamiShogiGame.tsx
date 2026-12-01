@@ -26,6 +26,7 @@ import {
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { chooseMove } from "@/lib/play/hasami-shogi/ai";
 import { LIMIT, SIZE, applyHasamiShogiMove, hasamiShogiMoves, initialHasamiShogi, type Move } from "@/lib/play/hasami-shogi";
+import { usePieceMoveSfx } from "@/hooks/useSfx";
 
 const PIECE_SHAPE = "[clip-path:polygon(50%_0,84%_14%,100%_100%,0_100%,16%_14%)]";
 
@@ -85,6 +86,13 @@ export function HasamiShogiGame() {
   }
 
   const { fx, finale } = useHasamiShogiFx(state.board, state.result?.winner ?? null);
+  // 駒を滑らせて「パチッ」。挟んだ駒を取る音
+  usePieceMoveSfx(state.board, {
+    place: "wood-place",
+    slide: "slide",
+    landDelayMs: fx?.slideMs ?? 0,
+    captureStepMs: 130,
+  });
 
   const targets = new Set(
     selected === null ? [] : hasamiShogiMoves(state, selected).map(({ to }) => to)

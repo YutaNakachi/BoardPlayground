@@ -42,6 +42,7 @@ import {
   morrisRemovable,
   type MorrisState,
 } from "@/lib/play/nine-mens-morris";
+import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type Phase = "setup" | "playing";
 
@@ -78,6 +79,15 @@ export function NineMensMorrisGame() {
     state.board,
     phase === "playing" && state.over ? state.winners : null
   );
+  // 置く・動かす・取る音。ミルができたらチャイム
+  usePieceMoveSfx(state.board, {
+    place: "stone-place",
+    slide: "slide",
+    landDelayMs: fx?.kind === "move" ? 300 : 0,
+  });
+  useSfxOnChange(fx?.id ?? null, () => {
+    if (fx && fx.mills.length > 0) playSfx("reveal", { delayMs: fx.kind === "move" ? 380 : 120 });
+  });
 
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {

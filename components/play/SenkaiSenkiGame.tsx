@@ -41,6 +41,8 @@ import {
   SenkaiFxOverlay,
   actorWrapperStyle,
   buildSenkaiFx,
+  SHOT_TRAVEL_MS,
+  SLIDE_MS,
   impactDelay,
   measureBoard,
   turnStyle,
@@ -66,6 +68,7 @@ import {
   type SenkaiPiece,
   type SenkaiState,
 } from "@/lib/play/senkai-senki";
+import { playSfx } from "@/hooks/useSfx";
 
 type Phase = "setup" | "playing" | "game-over";
 type MatchKind = "pvp" | "cpu";
@@ -253,6 +256,32 @@ function PieceGlyph({
   );
 }
 
+/** 行動の効果音（演出の有無にかかわらず鳴らす。タイミングは演出に合わせる） */
+function playSenkaiSfx(
+  prev: SenkaiState,
+  next: SenkaiState,
+  action: SenkaiAction,
+  commandLost: boolean
+) {
+  const destroyed = Object.keys(prev.pieces).filter((id) => !next.pieces[Number(id)]).length;
+  if (action.kind === "rotate") {
+    playSfx("select", { volume: 0.8 });
+    return;
+  }
+  if (action.kind === "move") {
+    playSfx("slide");
+    if (destroyed > 0) {
+      const at = Math.round(SLIDE_MS * 0.85);
+      playSfx(commandLost ? "explosion" : "crumble", { delayMs: at });
+    }
+    return;
+  }
+  playSfx("cannon");
+  if (destroyed > 0) {
+    playSfx(commandLost ? "explosion" : "crumble", { delayMs: SHOT_TRAVEL_MS });
+  }
+}
+
 export function SenkaiSenkiGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("setup");
@@ -288,6 +317,7 @@ export function SenkaiSenkiGame() {
       if (commandLost) {
         setWreckCell(prev.cells.findIndex((c) => c === Number(commandLost[0])));
       }
+      playSenkaiSfx(prev, next, action, Boolean(commandLost));
       if (!reducedRef.current) {
         const geom = measureBoard(boardRef.current, cellRefs.current);
         if (geom) {
@@ -441,6 +471,7 @@ export function SenkaiSenkiGame() {
           piece.id !== state.lockedAfterRotate
         ) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
+          playSfx("error");
           return;
         }
         if (selectedId !== state.lockedAfterRotate) {
@@ -461,6 +492,7 @@ export function SenkaiSenkiGame() {
       if (actingId !== null && piece && piece.id === actingId) {
         if (state.lockedAfterRotate === actingId) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
+          playSfx("error");
           return;
         }
         setSelectedId(null);
@@ -472,6 +504,7 @@ export function SenkaiSenkiGame() {
       if (moveTargets.includes(index)) {
         if (!apply(actingId, { kind: "move", to: index })) {
           setNotice("その移動はできません。");
+          playSfx("error");
         }
         return;
       }
@@ -479,6 +512,7 @@ export function SenkaiSenkiGame() {
       if (shootIdx === index && shootIdx !== null) {
         if (!apply(actingId, { kind: "shoot" })) {
           setNotice("射撃できません。");
+          playSfx("error");
         }
         return;
       }
@@ -494,6 +528,7 @@ export function SenkaiSenkiGame() {
       }
 
       setNotice("そこには移動・射撃できません。");
+      playSfx("error");
     },
     [
       phase,
@@ -516,10 +551,12 @@ export function SenkaiSenkiGame() {
       if (selectedId === null) return;
       if (!rotateOptions.includes(facing)) {
         setNotice("その向きには旋回できません。");
+        playSfx("error");
         return;
       }
       if (!apply(selectedId, { kind: "rotate", facing })) {
         setNotice("旋回できません。");
+        playSfx("error");
       }
     },
     [selectedId, rotateOptions, apply, humanTurn]

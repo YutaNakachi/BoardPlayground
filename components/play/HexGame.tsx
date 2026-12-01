@@ -59,6 +59,7 @@ import {
   type Player,
   type Stone,
 } from "@/lib/play/hex";
+import { playSfx, useCellsSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -423,6 +424,11 @@ export function HexGame() {
   const onlineState = online.gameState as OnlineHexState | null;
 
   const activeBoard = isOnline && onlineState ? onlineState.board : game.board;
+  // 石を置く音。スワップ（石の持ち主が入れ替わる）は裏返しの音
+  useCellsSfx(activeBoard, isEmptyHexCell, ({ placed, changed, emptied }) => {
+    if (placed.length > 0) playSfx("stone-place");
+    else if (changed.length > 0 || emptied.length > 0) playSfx("flip");
+  });
   const activeCurrent = isOnline && onlineState ? onlineState.current : game.current;
   const activePhase =
     isOnline && onlineState
@@ -582,6 +588,7 @@ export function HexGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           winnersLabel={
@@ -606,6 +613,7 @@ export function HexGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={
             isOnline

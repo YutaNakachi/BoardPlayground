@@ -62,6 +62,7 @@ import {
   type Player,
 } from "@/lib/play/fox-hounds";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -302,6 +303,14 @@ export function FoxHoundsGame() {
     activeBoard,
     activePhase === "game-over" || online.phase === "finished" ? activeWinReason : null
   );
+  // 駒が滑って止まる音。ウサギが突破したらきらめき
+  usePieceMoveSfx(activeBoard, { place: "wood-place", slide: "slide", landDelayMs: 320 });
+  useSfxOnChange(
+    activePhase === "game-over" || online.phase === "finished" ? activeWinReason : null,
+    (reason) => {
+      if (reason === "hare-breakthrough") playSfx("sparkle", { delayMs: 360 });
+    }
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -389,6 +398,7 @@ export function FoxHoundsGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winnerSeats && activeWinner !== null && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winnerSeats}
           winnersLabel={
@@ -416,6 +426,7 @@ export function FoxHoundsGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={turnSeat}
           playerLabel={
             isOnline

@@ -20,6 +20,7 @@ import {
   slideMove,
   type SlideSize,
 } from "@/lib/play/slide-puzzle";
+import { playSfx } from "@/hooks/useSfx";
 
 type Phase = "idle" | "playing" | "game-over";
 
@@ -54,7 +55,11 @@ export function SlidePuzzleGame() {
     (index: number) => {
       if (phase !== "playing") return;
       const next = slideMove(board, index, size);
-      if (!next) return;
+      if (!next) {
+        playSfx("error", { volume: 0.6 });
+        return;
+      }
+      playSfx("slide", { volume: 0.8 });
       setBoard(next);
       setMoves((m) => m + 1);
       if (isSlideSolved(next, size)) setPhase("game-over");

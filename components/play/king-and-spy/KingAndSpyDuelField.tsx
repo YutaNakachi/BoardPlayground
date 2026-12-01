@@ -3,12 +3,13 @@
 import type { CSSProperties } from "react";
 import { KingAndSpyPlayingCard } from "@/components/play/king-and-spy/KingAndSpyPlayingCard";
 import type { DuelFieldState } from "@/components/play/king-and-spy/useKingAndSpyDuelField";
-import { revealOutcome } from "@/components/play/king-and-spy/kingAndSpyFx";
+import { RESULT_DELAY_MS, revealOutcome } from "@/components/play/king-and-spy/kingAndSpyFx";
 import { CARD_KIND_LABEL } from "@/lib/play/king-and-spy/labels";
 import type {
   KingAndSpyPublicState,
   KingAndSpyRoundRecord,
 } from "@/lib/play/king-and-spy/types";
+import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type Props = {
   field: DuelFieldState;
@@ -40,6 +41,18 @@ export function KingAndSpyDuelField({
     !field[1].revealed;
   // 勝敗の光は、両方が表になったあとだけ（裏向きの中身は使わない）
   const outcome = bothOpen && c0 && c1 ? revealOutcome(c0.kind, c1.kind) : null;
+
+  // 効果音も公開された情報だけで鳴らす：
+  // 裏向きで場に出た（枚数だけ）→ カードを置く音、両方めくれた → めくる音と勝敗の音
+  const faceDownCount = field.filter((s) => s.faceDownOnField && !s.revealed).length;
+  useSfxOnChange(faceDownCount, (n, prev) => {
+    if (n > prev) playSfx("card-pick");
+  });
+  useSfxOnChange(outcome && c0 && c1 ? `${c0.id}:${c1.id}` : null, () => {
+    playSfx("card-flip");
+    if (!outcome) return;
+    playSfx(outcome[0] === "tie" ? "select" : "capture", { delayMs: RESULT_DELAY_MS });
+  });
 
   let openResult: import("react").ReactNode = null;
   if (bothOpen && c0 && c1) {
