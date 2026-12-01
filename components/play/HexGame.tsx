@@ -14,10 +14,10 @@ import {
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import {
-  PIECE_IN_CLASS,
   PLAY_STACK_CLASS,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import { HEX_FX_CSS, HEX_PATH_STEP_MS } from "@/components/play/hex/hex-fx";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -94,6 +94,23 @@ function HexBoard({
 }: HexBoardProps) {
   const boardEdges = useMemo(() => hexBoardEdges(), []);
   const winPathSet = useMemo(() => new Set(winPath), [winPath]);
+  // 勝ち筋の点灯順（始点の辺 → 終点の辺）
+  const winOrder = useMemo(
+    () => new Map(winPath.map((index, i) => [index, i] as const)),
+    [winPath]
+  );
+  const winPolyline = useMemo(
+    () =>
+      winPath
+        .map((index) => {
+          const { row, col } = hexCoord(index);
+          const { x, y } = hexCenter(row, col);
+          return `${x},${y}`;
+        })
+        .join(" "),
+    [winPath]
+  );
+  const winDrawMs = Math.max(1, winPath.length) * HEX_PATH_STEP_MS;
   // オンラインでも直前の一手を出せるよう、盤の差分からも求める
   const derivedLast = useLastPlaced(board, isEmptyHexCell);
   const lastIndex = lastPlaced ?? (derivedLast.size === 1 ? [...derivedLast][0]! : null);
@@ -103,6 +120,7 @@ function HexBoard({
       data-board
       className="relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-surface-border/70"
     >
+      <style>{HEX_FX_CSS}</style>
       <svg
         viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
         className="block h-auto w-full touch-manipulation"
@@ -189,9 +207,30 @@ function HexBoard({
           const isWinCell = winPathSet.has(index);
           const isHover = hoverIndex === index && cell === null && canPlace;
           const isLast = lastIndex === index;
+          const order = winOrder.get(index);
+          const lightDelay =
+            order === undefined ? undefined : { animationDelay: `${order * HEX_PATH_STEP_MS}ms` };
+          const center = hexCenter(row, col);
 
           return (
             <g key={`piece-${index}`} className="pointer-events-none">
+              {cell !== null && isLast && (
+                // 置いたマスのタイルが石の色に光る
+                <polygon
+                  key={`flash-${index}-${cell}`}
+                  points={points}
+                  fill={HEX_STONE_COLORS[cell].stroke}
+                  className="hex-flash"
+                />
+              )}
+              {isWinCell && (
+                <polygon
+                  points={points}
+                  fill="#fde68a"
+                  className="hex-tile-flash"
+                  style={lightDelay}
+                />
+              )}
               {isHover && previewStone !== null && (
                 <polygon
                   points={points}
@@ -207,20 +246,35 @@ function HexBoard({
                   strokeWidth={0.09}
                   opacity={0.9}
                   filter="url(#hex-win-glow)"
+                  className="hex-fx-box hex-light"
+                  style={lightDelay}
                 />
               )}
               {cell !== null && (
                 <circle
-                  cx={hexCenter(row, col).x}
-                  cy={hexCenter(row, col).y}
+                  cx={center.x}
+                  cy={center.y}
                   r={isLast ? 0.44 : 0.4}
                   fill={`url(#hex-stone-${cell})`}
                   stroke={HEX_STONE_COLORS[cell].stroke}
                   strokeWidth={0.05}
                   className={`origin-center transition-all duration-200 [transform-box:fill-box] motion-reduce:transition-none ${
-                    isLast ? PIECE_IN_CLASS : ""
+                    isLast ? "hex-pop" : ""
                   }`}
                   filter={isWinCell ? "url(#hex-win-glow)" : undefined}
+                />
+              )}
+              {cell !== null && isLast && (
+                // 置いた石から広がる波紋
+                <circle
+                  key={`ripple-${index}-${cell}`}
+                  cx={center.x}
+                  cy={center.y}
+                  r={0.42}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth={0.06}
+                  className="hex-fx-box hex-ripple"
                 />
               )}
               {cell !== null && isLast && !isWinCell && (
@@ -235,6 +289,38 @@ function HexBoard({
             </g>
           );
         })}
+
+        {winPath.length > 1 && (
+          // 勝ち筋の中心を結ぶ光の線（始点の辺から伸びる）
+          <g className="pointer-events-none" key={winPolyline}>
+            <polyline
+              points={winPolyline}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth={0.34}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              className="hex-path hex-path-glow"
+              style={{
+                filter: "blur(0.12px)",
+                animationDuration: `${winDrawMs}ms, 1.6s`,
+                animationDelay: `0ms, ${winDrawMs}ms`,
+              }}
+            />
+            <polyline
+              points={winPolyline}
+              fill="none"
+              stroke="#fffbeb"
+              strokeWidth={0.1}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              className="hex-path"
+              style={{ animationDuration: `${winDrawMs}ms` }}
+            />
+          </g>
+        )}
       </svg>
     </div>
   );
