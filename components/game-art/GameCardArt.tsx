@@ -46,6 +46,25 @@ function ArtFrame({
   );
 }
 
+function BrandubhPreview() {
+  return (
+    <svg viewBox="0 0 70 70" className="h-full w-auto">
+      <rect width="70" height="70" rx="2" className="fill-surface-overlay" />
+      {Array.from({ length: 6 }, (_, index) => {
+        const line = (index + 1) * 10;
+        return (
+          <path key={line} d={`M${line} 0 v70 M0 ${line} h70`} className="stroke-fg-subtle/50" strokeWidth=".5" />
+        );
+      })}
+      <path d="M0 0 h10 v10 H0z M60 0 h10 v10 H60z M0 60 h10 v10 H0z M60 60 h10 v10 H60z M30 30 h10 v10 H30z" className="fill-fg-subtle/30" />
+      {[3, 10, 21, 22, 26, 27, 38, 45, 17, 23, 25, 31, 24].map((index, order) => (
+        <circle key={index} cx={(index % 7) * 10 + 5} cy={Math.floor(index / 7) * 10 + 5}
+          r={index === 24 ? 4 : 3} className={index === 24 ? "fill-fg" : order < 8 ? "fill-accent" : "fill-sky-400"} />
+      ))}
+    </svg>
+  );
+}
+
 function DominoPreview() {
   return (
     <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
@@ -310,6 +329,7 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   dominoes: DominoPreview,
   "chinese-checkers": ChineseCheckersPreview,
   backgammon: BackgammonPreview,
+  brandubh: BrandubhPreview,
   chess: ChessPreview,
   shogi: ShogiPreview,
   klondike: KlondikePreview,

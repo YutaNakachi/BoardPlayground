@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { BackgammonGame } from "@/components/play/BackgammonGame";
 import { CheckersGame } from "@/components/play/CheckersGame";
 import { ChessGame } from "@/components/play/ChessGame";
+import { BrandubhGame } from "@/components/play/BrandubhGame";
 import { ChineseCheckersGame } from "@/components/play/ChineseCheckersGame";
 import { ChronoSplitGame } from "@/components/play/ChronoSplitGame";
 import { DejarikGame } from "@/components/play/DejarikGame";
@@ -38,6 +39,7 @@ export const playComponents: Record<string, ComponentType> = {
   mancala: MancalaGame,
   gomoku: GomokuGame,
   checkers: CheckersGame,
+  "brandubh": BrandubhGame,
   "nine-mens-morris": NineMensMorrisGame,
   "tic-tac-toe": TicTacToeGame,
   "gravity-four": GravityFourGame,

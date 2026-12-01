@@ -51,4 +51,10 @@ export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
     href: "/play/king-and-spy",
     startsAt: "2026-10-23",
   },
+  {
+    id: "new-game-brandubh",
+    body: "【新作】『タフル』リリース！王の脱出をめぐる、役割の異なる7×7の対戦ゲーム。",
+    href: "/games/brandubh",
+    startsAt: "2026-12-01",
+  },
 ];

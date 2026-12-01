@@ -13,6 +13,7 @@ const GAME_ALIASES: Record<string, readonly string[]> = {
   "nine-mens-morris": ["モリス", "ミューレ"],
   checkers: ["ドラフツ"],
   "fox-hounds": ["キツネと猟犬"],
+  brandubh: ["ブランドゥブ"],
   "mini-shogi": ["五五将棋", "ミニ将棋"],
   "slide-puzzle": ["15パズル", "スライディングパズル"],
 };
