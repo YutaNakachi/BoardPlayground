@@ -393,13 +393,19 @@ export function LudoGame() {
   }, [clearRollInterval]);
 
   const prevOnlineVersionRef = useRef(online.version);
+  const prevWinnerRef = useRef(state.winner);
 
   useEffect(() => {
     if (!isOnline) return;
     const prev = prevOnlineVersionRef.current;
     const next = online.version;
     prevOnlineVersionRef.current = next;
-    const rematchReset = next === 1 && prev > 1;
+    const prevWinner = prevWinnerRef.current;
+    prevWinnerRef.current = state.winner;
+    // 再戦の検出: 前局に勝者がいて、新しい状態では勝者がいない。
+    // version は再戦でも増え続ける（migration 013）。旧サーバーの version=1 にも対応。
+    const rematchReset =
+      (prevWinner != null && state.winner == null) || (next === 1 && prev > 1);
     const tokenCountChanged =
       ludoSnapshotRef.current.tokens.length !== tokens.length;
     if (rematchReset || tokenCountChanged) {
@@ -410,15 +416,24 @@ export function LudoGame() {
   }, [
     isOnline,
     online.version,
+    state.winner,
     tokens.length,
     syncLudoSnapshot,
     resetLudoVisualState,
   ]);
 
+  // 対局が playing 以外（終局・待機）になったら、次の対局の最初の更新はアニメせずに同期する。
+  // version は再戦でも増え続けるため、version=1 では再戦を判定できない。
+  const ludoResyncAfterPauseRef = useRef(false);
+  useEffect(() => {
+    if (isOnline && phase !== "playing") ludoResyncAfterPauseRef.current = true;
+  }, [isOnline, phase]);
+
   useEffect(() => {
     if (!isOnline || phase !== "playing") return;
     if (online.version === ludoAnimVersionRef.current) return;
-    if (online.version === 1 && ludoAnimVersionRef.current > 1) {
+    if (ludoResyncAfterPauseRef.current) {
+      ludoResyncAfterPauseRef.current = false;
       ludoAnimVersionRef.current = online.version;
       syncLudoSnapshot();
       return;
