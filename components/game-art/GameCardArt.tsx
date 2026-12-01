@@ -18,6 +18,8 @@ import gomokuCover from "@/public/games/gomoku/catalog-cover.webp";
 import mancalaCover from "@/public/games/mancala/catalog-cover.webp";
 import reversiCover from "@/public/games/reversi/catalog-cover.webp";
 import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
+import hasamiShogiCover from "@/public/games/hasami-shogi/catalog-cover.webp";
+import brandubhCover from "@/public/games/brandubh/catalog-cover.webp";
 import type { ReactNode } from "react";
 import type { GameMeta } from "@/lib/games";
 
@@ -387,6 +389,8 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "mancala": mancalaCover,
   reversi: reversiCover,
   "slide-puzzle": slidePuzzleCover,
+  "hasami-shogi": hasamiShogiCover,
+  brandubh: brandubhCover,
 };
 
 export function GameCardArt({ game }: Props) {
