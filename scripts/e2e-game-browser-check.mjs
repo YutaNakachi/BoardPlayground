@@ -137,11 +137,11 @@ async function playNim(page, result) {
     const text = await bodyText(page);
     if (text.includes("勝者")) break;
 
-    const nums = await page.$$("div.flex.flex-wrap.justify-center.gap-2 button");
+    const nums = await page.$$("xpath/.//button[contains(., '個取る')]");
     if (nums.length) {
       await nums[nums.length - 1].click();
     } else {
-      const heaps = await page.$$("div.grid.gap-4 button:not([disabled])");
+      const heaps = await page.$$("[data-board] button:not([disabled])");
       if (!heaps.length) break;
       await heaps[heaps.length - 1].click();
     }
