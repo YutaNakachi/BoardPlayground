@@ -81,6 +81,12 @@ const config: Config = {
           "0%": { transform: "translateX(-6px)", opacity: "0.4" },
           "100%": { transform: "translateX(0)", opacity: "1" },
         },
+        /** 上から落ちる石（--drop-rows に落下段数を入れる） */
+        dropIn: {
+          "0%": { transform: "translateY(calc(var(--drop-rows, 1) * -118%))" },
+          "75%": { transform: "translateY(4%)" },
+          "100%": { transform: "translateY(0)" },
+        },
         /** 最終手マーカーの呼吸 */
         lastMove: {
           "0%, 100%": { opacity: "0.55" },
@@ -95,6 +101,7 @@ const config: Config = {
         sparkle: "sparkle 1.8s ease-in-out infinite",
         "turn-swap": "turnSwap 280ms ease-out both",
         "last-move": "lastMove 1.6s ease-in-out infinite",
+        "drop-in": "dropIn 320ms cubic-bezier(0.5, 0, 0.75, 0) both",
       },
     },
   },

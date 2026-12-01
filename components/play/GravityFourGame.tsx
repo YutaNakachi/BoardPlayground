@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -13,6 +13,13 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -37,6 +44,7 @@ import {
   emptyGravityFourBoard,
   GF_COLS,
   GF_ROWS,
+  gfDropRow,
   gfIndex,
   gfLegalColumns,
   gravityFourBoardFull,
@@ -46,6 +54,8 @@ import {
 } from "@/lib/play/gravity-four";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function GravityFourGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -189,6 +199,9 @@ export function GravityFourGame() {
     [activePhase, activeBoard]
   );
 
+  const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  const [hoverCol, setHoverCol] = useState<number | null>(null);
+  const ghostRow = hoverCol === null ? null : gfDropRow(activeBoard, hoverCol);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -258,7 +271,7 @@ export function GravityFourGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -304,43 +317,78 @@ export function GravityFourGame() {
       )}
 
       <div className="mx-auto max-w-md">
-        <div className="mb-2 grid grid-cols-7 gap-1">
-          {Array.from({ length: GF_COLS }, (_, col) => (
-            <button
-              key={col}
-              type="button"
-              disabled={!canInteract || !legal.includes(col)}
-              onClick={() => drop(col)}
-              className="min-h-9 rounded-md text-xs text-fg-subtle transition enabled:hover:bg-white/10 enabled:hover:text-white disabled:cursor-default"
-              aria-label={`${col + 1}列目に落とす`}
-            >
-              ↓
-            </button>
-          ))}
+        <div className="mb-1.5 grid grid-cols-7 gap-1 px-2 sm:px-2.5">
+          {Array.from({ length: GF_COLS }, (_, col) => {
+            const can = canInteract && legal.includes(col);
+            return (
+              <button
+                key={col}
+                type="button"
+                disabled={!can}
+                onClick={() => drop(col)}
+                onMouseEnter={() => setHoverCol(col)}
+                onMouseLeave={() => setHoverCol(null)}
+                onFocus={() => setHoverCol(col)}
+                onBlur={() => setHoverCol(null)}
+                className={`flex min-h-10 items-center justify-center rounded-lg text-fg-subtle ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} enabled:hover:bg-white/10 enabled:hover:text-white disabled:cursor-default disabled:opacity-40 ${
+                  can && hoverCol === col ? "bg-white/10 text-white" : ""
+                }`}
+                aria-label={`${col + 1}列目に落とす`}
+              >
+                {can ? (
+                  <span
+                    className={`h-5 w-5 rounded-full transition-opacity motion-reduce:transition-none ${playerPieceClasses(activeCurrent)} ${
+                      hoverCol === col ? "opacity-100" : "opacity-35"
+                    }`}
+                    aria-hidden
+                  />
+                ) : (
+                  <span aria-hidden>·</span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div
-          className="grid gap-1 rounded-xl bg-indigo-950/80 p-2"
+          data-board
+          className={boardFrameClass("night", "grid gap-1 p-2 sm:gap-1.5 sm:p-2.5")}
           style={{ gridTemplateColumns: `repeat(${GF_COLS}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: GF_ROWS }, (_, row) =>
             Array.from({ length: GF_COLS }, (_, col) => {
-              const cell = activeBoard[gfIndex(row, col)];
+              const index = gfIndex(row, col);
+              const cell = activeBoard[index];
+              const isLast = lastPlaced.has(index);
+              const showGhost =
+                cell === null && canInteract && hoverCol === col && ghostRow === row;
               return (
                 <div
                   key={`${row}-${col}`}
-                  className="flex aspect-square min-h-9 items-center justify-center rounded-full bg-indigo-900/60 sm:min-h-11"
+                  className={`relative flex aspect-square min-h-9 items-center justify-center overflow-hidden rounded-full bg-indigo-950/80 shadow-[inset_0_3px_6px_rgba(0,0,0,0.55)] sm:min-h-11 ${
+                    hoverCol === col && canInteract ? "bg-indigo-900/80" : ""
+                  }`}
                   aria-label={
                     cell === 0
-                      ? "プレイヤー1の石"
+                      ? `プレイヤー1の石${isLast ? "（直前の一手）" : ""}`
                       : cell === 1
-                        ? "プレイヤー2の石"
+                        ? `プレイヤー2の石${isLast ? "（直前の一手）" : ""}`
                         : "空き"
                   }
                 >
-                  {cell === null ? null : (
+                  {cell === null ? (
+                    showGhost ? (
+                      <span
+                        className={`h-[80%] w-[80%] rounded-full opacity-40 ${playerPieceClasses(activeCurrent)}`}
+                        aria-hidden
+                      />
+                    ) : null
+                  ) : (
                     <span
-                      className={`h-[78%] w-[78%] rounded-full ${playerPieceClasses(cell)}`}
+                      className={`relative h-[80%] w-[80%] rounded-full ${playerPieceClasses(cell)} ${
+                        isLast ? "animate-drop-in ring-2 ring-white/80 motion-reduce:animate-none" : ""
+                      }`}
+                      style={isLast ? ({ "--drop-rows": row + 1 } as CSSProperties) : undefined}
                     />
                   )}
                 </div>
