@@ -148,6 +148,7 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - 自動デプロイは **`main`（本番）と `preview/` で始まるブランチ（プレビュー）だけ**（`vercel.json` の `git.deploymentEnabled`）。無料枠のデプロイ回数上限に達したため（2026-12-01）。
 - 通常の作業ブランチはデプロイされない。コードのチェックは GitHub Actions（`.github/workflows/ci.yml`：typecheck・lint・test）で行う。
 - 画面をプレビュー URL で見せたいときだけ、`preview/xxx` ブランチを作って push する。
+- **main へのマージはまとめて行う**（main への push＝本番デプロイ1回）。PR が複数あるときは、統合用ブランチ（例: `batch/YYYYMMDD-内容`）に各 PR をマージして CI を通し、main へは統合ブランチの PR を1回だけマージする。個別 PR は統合後に「#NNN で main に統合」とコメントして閉じる。1日に main へ何度もマージしてデプロイ上限（24時間で100回）に達したため（2026-12-01）。
 
 ## Agent の分け方
 
