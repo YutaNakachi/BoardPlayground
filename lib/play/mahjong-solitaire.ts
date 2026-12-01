@@ -59,13 +59,39 @@ const TILE_TYPES = [
   "字1", "字2", "字3", "字4", "字5", "字6",
 ];
 
-export function initialMahjongSolitaire(): MahjongState {
+/**
+ * 必ず解ける配牌を作る。盤を「取り除く順」に逆からたどり、その時点で自由な位置を
+ * 2つずつ選んで同じ種類を割り当てる。割り当てた順にペアを取れば全消去できる。
+ */
+export function initialMahjongSolitaire(random: () => number = Math.random): MahjongState {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const dealt = trySolvableDeal(random);
+    if (dealt) return dealt;
+  }
+  // ここに来ることは実質ないが、念のため従来の無作為配牌を返す
   const pairs = shuffle([...TILE_TYPES, ...TILE_TYPES]);
-  const tiles: MahjongTile[] = LAYOUT.map((pos, index) => ({
-    id: `t-${index}`,
-    type: pairs[index],
-    ...pos,
-  }));
+  return {
+    tiles: LAYOUT.map((pos, index) => ({ id: `t-${index}`, type: pairs[index], ...pos })),
+    removed: [],
+  };
+}
+
+function trySolvableDeal(random: () => number): MahjongState | null {
+  const tiles: MahjongTile[] = LAYOUT.map((pos, index) => ({ id: `t-${index}`, type: "", ...pos }));
+  const types = shuffle([...TILE_TYPES]);
+  let probe: MahjongState = { tiles, removed: [] };
+  for (const type of types) {
+    const free = mahjongFreeTiles(probe);
+    if (free.length < 2) return null;
+    const i = Math.floor(random() * free.length);
+    let j = Math.floor(random() * (free.length - 1));
+    if (j >= i) j++;
+    const a = free[i];
+    const b = free[j];
+    a.type = type;
+    b.type = type;
+    probe = { tiles, removed: [...probe.removed, a.id, b.id] };
+  }
   return { tiles, removed: [] };
 }
 

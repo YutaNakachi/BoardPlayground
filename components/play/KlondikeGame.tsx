@@ -4,68 +4,126 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
+import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
 import {
-  SUIT_COLOR,
-  SUIT_SYMBOL,
-  type PlayingCard,
-  type Suit,
-} from "@/lib/play/cards";
+  BOARD_ACTIONS_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import {
+  CardBack,
+  CardFace,
+  CardSlot,
+  fanMarginTop,
+} from "@/components/play/shared/PlayingCardView";
+import { SUIT_SYMBOL, type Suit } from "@/lib/play/cards";
 import {
   applyKlondikeMove,
   autoFoundationKlondike,
   drawKlondike,
   initialKlondike,
   klondikeWon,
+  sendToFoundationKlondike,
   type KlondikeSource,
   type KlondikeState,
   type KlondikeTarget,
 } from "@/lib/play/klondike";
+import { playSfx } from "@/hooks/useSfx";
 
 type Phase = "idle" | "playing" | "game-over";
 type Selection = KlondikeSource | null;
 
 const SUITS: Suit[] = ["spade", "heart", "diamond", "club"];
 
-function CardFace({ card, small }: { card: PlayingCard; small?: boolean }) {
-  return (
-    <span className={`font-semibold ${SUIT_COLOR[card.suit]} ${small ? "text-xs" : "text-sm"}`}>
-      {card.rank}
-      {SUIT_SYMBOL[card.suit]}
-    </span>
-  );
+/** 重ねたカードの見える幅（カード幅に対する比率）。表は数字が読める幅、裏は詰める */
+const FAN_UP = 0.3;
+const FAN_DOWN = 0.12;
+
+function sameSource(a: Selection, b: KlondikeSource): boolean {
+  if (!a || a.kind !== b.kind) return false;
+  if (a.kind === "tableau" && b.kind === "tableau") return a.col === b.col && a.from === b.from;
+  return true;
+}
+
+function foundationCount(state: KlondikeState): number {
+  return SUITS.reduce((n, s) => n + state.foundations[s].length, 0);
 }
 
 export function KlondikeGame() {
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<KlondikeState>(initialKlondike);
+  const [history, setHistory] = useState<KlondikeState[]>([]);
   const [selected, setSelected] = useState<Selection>(null);
 
   const startGame = useCallback(() => {
     recordLocalPlay();
-    setState(initialKlondike());
+    setState(autoFoundationKlondike(initialKlondike()));
+    setHistory([]);
     setSelected(null);
     setPhase("playing");
   }, [recordLocalPlay]);
 
-  const tryMove = useCallback(
-    (target: KlondikeTarget) => {
-      if (!selected || phase !== "playing") return;
-      const next = applyKlondikeMove(state, selected, target);
-      if (!next) return;
+  const commit = useCallback(
+    (next: KlondikeState) => {
       const auto = autoFoundationKlondike(next);
+      const before = foundationCount(state);
+      setHistory((h) => [...h, state]);
       setState(auto);
       setSelected(null);
-      if (klondikeWon(auto)) setPhase("game-over");
+      if (klondikeWon(auto)) {
+        playSfx("sparkle");
+        setPhase("game-over");
+      } else {
+        playSfx(foundationCount(auto) > before ? "sparkle" : "card-pick", { volume: 0.8 });
+      }
     },
-    [selected, phase, state]
+    [state]
+  );
+
+  const tryMove = useCallback(
+    (target: KlondikeTarget): boolean => {
+      if (!selected || phase !== "playing") return false;
+      const next = applyKlondikeMove(state, selected, target);
+      if (!next) return false;
+      commit(next);
+      return true;
+    },
+    [selected, phase, state, commit]
+  );
+
+  /** カードをタップ：選択 → 移動先、同じカードをもう一度で組札へ */
+  const onSource = useCallback(
+    (source: KlondikeSource, asTarget?: KlondikeTarget) => {
+      if (phase !== "playing") return;
+      if (selected && sameSource(selected, source)) {
+        const sent = sendToFoundationKlondike(state, source);
+        if (sent) commit(sent);
+        else setSelected(null);
+        return;
+      }
+      if (selected && asTarget && tryMove(asTarget)) return;
+      playSfx("select", { volume: 0.6 });
+      setSelected(source);
+    },
+    [phase, selected, state, commit, tryMove]
   );
 
   const onDraw = useCallback(() => {
     if (phase !== "playing") return;
-    setState(drawKlondike(state));
+    if (!state.stock.length && !state.waste.length) return;
+    setHistory((h) => [...h, state]);
+    setState(autoFoundationKlondike(drawKlondike(state)));
     setSelected(null);
+    playSfx("flip", { volume: 0.7 });
   }, [phase, state]);
+
+  const undo = useCallback(() => {
+    if (!history.length || phase !== "playing") return;
+    setState(history[history.length - 1]);
+    setHistory((h) => h.slice(0, -1));
+    setSelected(null);
+  }, [history, phase]);
 
   const wasteTop = state.waste.length ? state.waste[state.waste.length - 1] : null;
 
@@ -73,14 +131,10 @@ export function KlondikeGame() {
     if (!selected) return new Set<string>();
     const keys = new Set<string>();
     for (const suit of SUITS) {
-      if (applyKlondikeMove(state, selected, { kind: "foundation", suit })) {
-        keys.add(`f-${suit}`);
-      }
+      if (applyKlondikeMove(state, selected, { kind: "foundation", suit })) keys.add(`f-${suit}`);
     }
     for (let col = 0; col < 7; col++) {
-      if (applyKlondikeMove(state, selected, { kind: "tableau", col })) {
-        keys.add(`t-${col}`);
-      }
+      if (applyKlondikeMove(state, selected, { kind: "tableau", col })) keys.add(`t-${col}`);
     }
     return keys;
   }, [selected, state]);
@@ -90,50 +144,73 @@ export function KlondikeGame() {
 
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
-        <h2 className="text-xl font-semibold">クロンダイク</h2>
-        <p className="mt-2 text-sm text-fg-muted">
-          7列のタブローと4つの組札。山札は1枚ずつめくります。組札をすべて完成させれば勝ち。
-        </p>
-        <button type="button" onClick={startGame} className="btn-game mt-8">
+      <PlaySetupCard
+        title="クロンダイク"
+        description="7列の場札と4つの組札で遊ぶ1人用ソリティア。山札は1枚ずつめくります。4つの組札をAからKまで揃えればクリアです。"
+      >
+        <button type="button" onClick={startGame} className="btn-game">
           ゲーム開始
         </button>
-      </div>
+      </PlaySetupCard>
     );
   }
 
   const isGameOver = phase === "game-over";
+  const stockEmpty = state.stock.length === 0;
+  const canRecycle = stockEmpty && state.waste.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && (
         <ResultPanel
           variant="inline"
           solo
           winners={[0]}
           onReplay={() => setPhase("idle")}
-          details={<p className="text-fg-muted">すべての組札を完成させました。</p>}
+          details={<p className="text-fg-muted">4つの組札をすべて完成させました。</p>}
         />
       )}
 
-      <div className="flex flex-wrap items-start justify-center gap-3">
-        <button
-          type="button"
-          onClick={onDraw}
-          className="flex h-16 w-12 items-center justify-center rounded-lg border border-surface-border bg-emerald-900/60 text-xs text-slate-300"
-        >
-          {state.stock.length || state.waste.length ? "山" : "—"}
-        </button>
-        <button
-          type="button"
-          onClick={() => wasteTop && setSelected({ kind: "waste" })}
-          className={`flex h-16 w-12 items-center justify-center rounded-lg border bg-white ${
-            selected?.kind === "waste" ? "ring-2 ring-accent" : "border-surface-border"
-          }`}
-        >
-          {wasteTop ? <CardFace card={wasteTop} /> : null}
-        </button>
-        <div className="flex gap-2">
+      <p className="text-center text-sm text-fg-muted">
+        組札 <span className="tabular-nums">{foundationCount(state)}</span>/52 · 山札{" "}
+        <span className="tabular-nums">{state.stock.length}</span>枚
+      </p>
+
+      <div data-board className={boardFrameClass("felt", "w-full max-w-2xl p-2 sm:p-4")}>
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={onDraw}
+            disabled={isGameOver || (stockEmpty && !canRecycle)}
+            aria-label={
+              stockEmpty
+                ? canRecycle
+                  ? "捨て札を山札に戻す"
+                  : "山札なし"
+                : `山札をめくる（残り${state.stock.length}枚）`
+            }
+            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+          >
+            {stockEmpty ? (
+              <CardSlot label={canRecycle ? "↻" : ""} />
+            ) : (
+              <CardBack />
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={!wasteTop || isGameOver}
+            onClick={() => onSource({ kind: "waste" })}
+            aria-label={wasteTop ? "捨て札" : "捨て札なし"}
+            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+          >
+            {wasteTop ? (
+              <CardFace card={wasteTop} selected={selected?.kind === "waste"} />
+            ) : (
+              <CardSlot />
+            )}
+          </button>
+          <div aria-hidden />
           {SUITS.map((suit) => {
             const pile = state.foundations[suit];
             const top = pile.length ? pile[pile.length - 1] : null;
@@ -141,69 +218,98 @@ export function KlondikeGame() {
               <button
                 key={suit}
                 type="button"
+                disabled={isGameOver}
                 onClick={() => tryMove({ kind: "foundation", suit })}
-                className={`flex h-16 w-12 items-center justify-center rounded-lg border bg-white/5 ${
-                  highlights.has(`f-${suit}`) ? "ring-2 ring-lime-300" : "border-surface-border"
-                }`}
+                aria-label={`組札 ${SUIT_SYMBOL[suit]}（${pile.length}枚）`}
+                className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
               >
-                {top ? <CardFace card={top} /> : <span className="text-slate-600">{SUIT_SYMBOL[suit]}</span>}
+                {top ? (
+                  <CardFace card={top} target={highlights.has(`f-${suit}`)} />
+                ) : (
+                  <CardSlot label={SUIT_SYMBOL[suit]} target={highlights.has(`f-${suit}`)} />
+                )}
               </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 grid min-h-48 grid-cols-7 gap-1 sm:mt-4 sm:gap-2">
+          {state.tableau.map((col, colIdx) => {
+            const target = highlights.has(`t-${colIdx}`);
+            if (col.length === 0) {
+              return (
+                <button
+                  key={colIdx}
+                  type="button"
+                  disabled={isGameOver}
+                  onClick={() => tryMove({ kind: "tableau", col: colIdx })}
+                  aria-label={`${colIdx + 1}列目（空き）`}
+                  className="block self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                >
+                  <CardSlot label="K" target={target} />
+                </button>
+              );
+            }
+            return (
+              <div key={colIdx} className="flex flex-col">
+                {col.map((cell, rowIdx) => {
+                  const prevUp = rowIdx > 0 && col[rowIdx - 1].faceUp;
+                  const source: KlondikeSource = { kind: "tableau", col: colIdx, from: rowIdx };
+                  const isSel =
+                    selected?.kind === "tableau" &&
+                    selected.col === colIdx &&
+                    rowIdx >= selected.from;
+                  const isLast = rowIdx === col.length - 1;
+                  return (
+                    <button
+                      key={cell.card.id}
+                      type="button"
+                      disabled={isGameOver || (!cell.faceUp && !selected)}
+                      onClick={() => {
+                        if (!cell.faceUp) {
+                          tryMove({ kind: "tableau", col: colIdx });
+                          return;
+                        }
+                        onSource(source, { kind: "tableau", col: colIdx });
+                      }}
+                      aria-label={
+                        cell.faceUp
+                          ? `${colIdx + 1}列目 ${SUIT_SYMBOL[cell.card.suit]}${cell.card.rank}`
+                          : `${colIdx + 1}列目 裏向き`
+                      }
+                      style={rowIdx > 0 ? { marginTop: fanMarginTop(prevUp ? FAN_UP : FAN_DOWN) } : undefined}
+                      className="relative block rounded-md focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                    >
+                      {cell.faceUp ? (
+                        <CardFace card={cell.card} selected={isSel} target={target && isLast} />
+                      ) : (
+                        <CardBack />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-4xl justify-center gap-1.5 overflow-x-auto pb-2">
-        {state.tableau.map((col, colIdx) => (
-          <div key={colIdx} className="relative min-h-28 w-12 shrink-0">
-            {col.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => tryMove({ kind: "tableau", col: colIdx })}
-                className={`absolute inset-x-0 top-0 h-16 rounded-lg border border-dashed border-surface-border ${
-                  highlights.has(`t-${colIdx}`) ? "ring-2 ring-lime-300" : ""
-                }`}
-              />
-            ) : (
-              col.map((cell, rowIdx) => (
-                <button
-                  key={cell.card.id}
-                  type="button"
-                  onClick={() => {
-                    if (!cell.faceUp) return;
-                    if (
-                      selected?.kind === "tableau" &&
-                      selected.col === colIdx &&
-                      selected.from === rowIdx
-                    ) {
-                      setSelected(null);
-                      return;
-                    }
-                    if (selected) tryMove({ kind: "tableau", col: colIdx });
-                    else setSelected({ kind: "tableau", col: colIdx, from: rowIdx });
-                  }}
-                  style={{ top: rowIdx * 18 }}
-                  className={`absolute inset-x-0 flex h-16 items-start justify-center rounded-lg border pt-1 ${
-                    cell.faceUp ? "bg-white" : "bg-indigo-900"
-                  } ${
-                    selected?.kind === "tableau" &&
-                    selected.col === colIdx &&
-                    selected.from === rowIdx
-                      ? "ring-2 ring-accent"
-                      : "border-surface-border"
-                  } ${highlights.has(`t-${colIdx}`) && rowIdx === col.length - 1 ? "ring-2 ring-lime-300" : ""}`}
-                >
-                  {cell.faceUp ? <CardFace card={cell.card} small /> : null}
-                </button>
-              ))
-            )}
-          </div>
-        ))}
+      <div className={BOARD_ACTIONS_CLASS}>
+        <button
+          type="button"
+          onClick={undo}
+          disabled={!history.length || isGameOver}
+          className="btn-secondary btn-md min-h-11 disabled:opacity-40"
+        >
+          1手戻す
+        </button>
+        <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
+          配り直す
+        </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        カードをタップして選択し、移動先をタップ。山札をタップで1枚めくり。
+        カードをタップして選び、置き先をタップ。選んだカードをもう一度タップすると組札へ送ります。
       </p>
-
     </div>
   );
 }

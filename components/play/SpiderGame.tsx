@@ -4,7 +4,18 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
-import { SUIT_SYMBOL } from "@/lib/play/cards";
+import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
+import {
+  BOARD_ACTIONS_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import {
+  CardBack,
+  CardFace,
+  CardSlot,
+  fanMarginTop,
+} from "@/components/play/shared/PlayingCardView";
 import {
   applySpiderMove,
   canDealSpider,
@@ -14,159 +25,230 @@ import {
   spiderWon,
   type SpiderState,
 } from "@/lib/play/spider";
+import { playSfx } from "@/hooks/useSfx";
 
 type Phase = "idle" | "playing" | "game-over";
+type Selection = { col: number; index: number } | null;
+
+/** 列が10本あって幅が狭いので、表のカードは少し多めに見せて数字を読めるようにする */
+const FAN_UP = 0.42;
+const FAN_DOWN = 0.14;
+
+function hasAnyMove(state: SpiderState): boolean {
+  if (canDealSpider(state)) return true;
+  for (let from = 0; from < 10; from++) {
+    for (const index of movableSpiderStarts(state, from)) {
+      for (let to = 0; to < 10; to++) {
+        if (applySpiderMove(state, from, index, to)) return true;
+      }
+    }
+  }
+  return false;
+}
 
 export function SpiderGame() {
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<SpiderState>(initialSpider);
-  const [fromCol, setFromCol] = useState<number | null>(null);
-  const [fromIndex, setFromIndex] = useState<number | null>(null);
+  const [history, setHistory] = useState<SpiderState[]>([]);
+  const [selected, setSelected] = useState<Selection>(null);
 
   const startGame = useCallback(() => {
     recordLocalPlay();
     setState(initialSpider());
-    setFromCol(null);
-    setFromIndex(null);
+    setHistory([]);
+    setSelected(null);
     setPhase("playing");
   }, [recordLocalPlay]);
 
+  const commit = useCallback(
+    (next: SpiderState) => {
+      setHistory((h) => [...h, state]);
+      setState(next);
+      setSelected(null);
+      if (spiderWon(next)) {
+        playSfx("sparkle");
+        setPhase("game-over");
+      } else {
+        playSfx(next.completed > state.completed ? "sparkle" : "card-pick", { volume: 0.8 });
+      }
+    },
+    [state]
+  );
+
   const validTargets = useMemo(() => {
-    if (fromCol == null || fromIndex == null) return [];
-    const targets: number[] = [];
+    if (!selected) return new Set<number>();
+    const targets = new Set<number>();
     for (let col = 0; col < 10; col++) {
-      if (applySpiderMove(state, fromCol, fromIndex, col)) targets.push(col);
+      if (applySpiderMove(state, selected.col, selected.index, col)) targets.add(col);
     }
     return targets;
-  }, [fromCol, fromIndex, state]);
+  }, [selected, state]);
 
-  const onCard = useCallback(
-    (col: number, index: number) => {
+  /** 列（カードまたは空き）をタップ：移動先ならそこへ、そうでなければ選び直す */
+  const onColumn = useCallback(
+    (col: number, index: number | null) => {
       if (phase !== "playing") return;
-      if (fromCol != null && validTargets.includes(col)) {
-        const next = applySpiderMove(state, fromCol, fromIndex!, col);
+      if (selected && validTargets.has(col)) {
+        const next = applySpiderMove(state, selected.col, selected.index, col);
         if (next) {
-          setState(next);
-          if (spiderWon(next)) setPhase("game-over");
+          commit(next);
+          return;
         }
-        setFromCol(null);
-        setFromIndex(null);
+      }
+      if (selected && selected.col === col && selected.index === index) {
+        setSelected(null);
         return;
       }
-      const starts = movableSpiderStarts(state, col);
-      if (!starts.includes(index)) {
-        setFromCol(null);
-        setFromIndex(null);
+      if (index != null && movableSpiderStarts(state, col).includes(index)) {
+        playSfx("select", { volume: 0.6 });
+        setSelected({ col, index });
         return;
       }
-      setFromCol(col);
-      setFromIndex(index);
+      if (selected) playSfx("error", { volume: 0.5 });
+      setSelected(null);
     },
-    [phase, fromCol, fromIndex, validTargets, state]
+    [phase, selected, validTargets, state, commit]
   );
 
   const onDeal = useCallback(() => {
     if (phase !== "playing") return;
     const next = dealSpider(state);
-    if (next) {
-      setState(next);
-      if (spiderWon(next)) setPhase("game-over");
-    }
-    setFromCol(null);
-    setFromIndex(null);
-  }, [phase, state]);
+    if (!next) return;
+    playSfx("flip", { volume: 0.7 });
+    commit(next);
+  }, [phase, state, commit]);
+
+  const undo = useCallback(() => {
+    if (!history.length || phase !== "playing") return;
+    setState(history[history.length - 1]);
+    setHistory((h) => h.slice(0, -1));
+    setSelected(null);
+  }, [history, phase]);
 
   const backToSetup = useCallback(() => setPhase("idle"), []);
   usePlaySetupNavigation(phase === "idle", backToSetup);
 
+  const stuck = useMemo(() => phase === "playing" && !hasAnyMove(state), [phase, state]);
+
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
-        <h2 className="text-xl font-semibold">スパイダー</h2>
-        <p className="mt-2 text-sm text-fg-muted">
-          1スート版。降順の連続列を動かし、K→Aの13枚を揃えて除去。10列すべてにカードがあるとき配布できます。
-        </p>
-        <button type="button" onClick={startGame} className="btn-game mt-8">
+      <PlaySetupCard
+        title="スパイダー"
+        description="スペード1種類で遊ぶ10列のソリティア。KからAまで降順に13枚揃えた列は自動で取り除かれます。8組すべて取り除けばクリアです。"
+      >
+        <button type="button" onClick={startGame} className="btn-game">
           ゲーム開始
         </button>
-      </div>
+      </PlaySetupCard>
     );
   }
 
   const isGameOver = phase === "game-over";
+  const dealsLeft = Math.floor(state.stock.length / 10);
+  const hasEmpty = state.columns.some((c) => c.length === 0);
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && (
         <ResultPanel
           variant="inline"
           solo
           winners={[0]}
           onReplay={() => setPhase("idle")}
-          details={<p className="text-fg-muted">8組の完成列をすべて除去しました。</p>}
+          details={<p className="text-fg-muted">8組の完成列をすべて取り除きました。</p>}
         />
       )}
 
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-fg-muted">完成：{state.completed}/8</p>
+      <p className="text-center text-sm text-fg-muted">
+        完成 <span className="tabular-nums">{state.completed}</span>/8 · 配布 残り
+        <span className="tabular-nums">{dealsLeft}</span>回
+        {stuck ? " · 動かせるカードがありません" : ""}
+      </p>
+
+      <div data-board className={boardFrameClass("felt", "w-full max-w-4xl p-1.5 sm:p-4")}>
+        <div className="grid min-h-56 grid-cols-10 gap-0.5 sm:gap-2">
+          {state.columns.map((col, colIdx) => {
+            const target = validTargets.has(colIdx);
+            if (col.length === 0) {
+              return (
+                <button
+                  key={colIdx}
+                  type="button"
+                  disabled={isGameOver}
+                  onClick={() => onColumn(colIdx, null)}
+                  aria-label={`${colIdx + 1}列目（空き）`}
+                  className="block self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                >
+                  <CardSlot target={target} />
+                </button>
+              );
+            }
+            return (
+              <div key={colIdx} className="flex flex-col">
+                {col.map((cell, rowIdx) => {
+                  const prevUp = rowIdx > 0 && col[rowIdx - 1].faceUp;
+                  const isSel = selected?.col === colIdx && rowIdx >= selected.index;
+                  const isLast = rowIdx === col.length - 1;
+                  return (
+                    <button
+                      key={cell.card.id}
+                      type="button"
+                      disabled={isGameOver}
+                      onClick={() => onColumn(colIdx, cell.faceUp ? rowIdx : null)}
+                      aria-label={
+                        cell.faceUp
+                          ? `${colIdx + 1}列目 ${cell.card.rank}`
+                          : `${colIdx + 1}列目 裏向き`
+                      }
+                      style={rowIdx > 0 ? { marginTop: fanMarginTop(prevUp ? FAN_UP : FAN_DOWN) } : undefined}
+                      className="relative block rounded-md focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                    >
+                      {cell.faceUp ? (
+                        <CardFace
+                          card={cell.card}
+                          selected={isSel}
+                          target={target && isLast}
+                          rankOnlyOnMobile
+                        />
+                      ) : (
+                        <CardBack />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={BOARD_ACTIONS_CLASS}>
         <button
           type="button"
           onClick={onDeal}
           disabled={!canDealSpider(state) || isGameOver}
-          className="rounded-lg border border-accent/50 px-3 py-1.5 text-sm text-accent disabled:opacity-40"
+          className="btn-primary btn-md min-h-11 disabled:opacity-40"
         >
-          配布 ({state.stock.length})
+          配布する（残り{dealsLeft}回）
+        </button>
+        <button
+          type="button"
+          onClick={undo}
+          disabled={!history.length || isGameOver}
+          className="btn-secondary btn-md min-h-11 disabled:opacity-40"
+        >
+          1手戻す
+        </button>
+        <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
+          配り直す
         </button>
       </div>
-
-      <div className="mx-auto flex max-w-5xl justify-center gap-1 overflow-x-auto pb-2">
-        {state.columns.map((col, colIdx) => (
-          <div key={colIdx} className="relative min-h-32 w-11 shrink-0">
-            {col.length === 0 ? (
-              <button
-                type="button"
-                className={`absolute inset-x-0 top-0 h-14 rounded-lg border border-dashed border-surface-border ${
-                  validTargets.includes(colIdx) ? "ring-2 ring-lime-300" : ""
-                }`}
-                onClick={() => {
-                  if (fromCol != null && fromIndex != null && validTargets.includes(colIdx)) {
-                    const next = applySpiderMove(state, fromCol, fromIndex, colIdx);
-                    if (next) {
-                      setState(next);
-                      if (spiderWon(next)) setPhase("game-over");
-                    }
-                    setFromCol(null);
-                    setFromIndex(null);
-                  }
-                }}
-              />
-            ) : (
-              col.map((cell, rowIdx) => (
-                <button
-                  key={cell.card.id}
-                  type="button"
-                  onClick={() => onCard(colIdx, rowIdx)}
-                  style={{ top: rowIdx * 16 }}
-                  className={`absolute inset-x-0 flex h-14 items-start justify-center rounded-lg border pt-1 text-xs ${
-                    cell.faceUp ? "bg-white text-slate-900" : "bg-indigo-900"
-                  } ${
-                    fromCol === colIdx && fromIndex === rowIdx ? "ring-2 ring-accent" : "border-surface-border"
-                  } ${validTargets.includes(colIdx) && rowIdx === col.length - 1 ? "ring-2 ring-lime-300" : ""}`}
-                >
-                  {cell.faceUp ? (
-                    <span>
-                      {cell.card.rank}
-                      {SUIT_SYMBOL.spade}
-                    </span>
-                  ) : null}
-                </button>
-              ))
-            )}
-          </div>
-        ))}
-      </div>
-
+      <p className="text-center text-xs text-fg-subtle">
+        {hasEmpty && state.stock.length
+          ? "空いている列があると配布できません。"
+          : "動かしたいカードをタップして選び、置き先の列をタップ。"}
+      </p>
     </div>
   );
 }

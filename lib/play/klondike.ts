@@ -2,6 +2,8 @@ import {
   canPlaceKlondikeFoundation,
   canPlaceKlondikeTableau,
   createDeck,
+  isBlackSuit,
+  rankValue,
   type PlayingCard,
   type Suit,
 } from "@/lib/play/cards";
@@ -148,50 +150,49 @@ export function applyKlondikeMove(
   return next;
 }
 
+/**
+ * 場で使い道がなくなったカードか。A・2 は常に安全。それ以外は、反対色の組札が
+ * 両方とも「1つ下」まで進んでいれば、そのカードに重ねるカードはもう場に出てこない。
+ */
+export function isSafeKlondikeFoundationCard(state: KlondikeState, card: PlayingCard): boolean {
+  const value = rankValue(card.rank);
+  if (value <= 2) return true;
+  const opposite = SUITS.filter((s) => isBlackSuit(s) !== isBlackSuit(card.suit));
+  return opposite.every((s) => state.foundations[s].length >= value - 1);
+}
+
+/** 置けるカードのうち「安全な」ものだけを組札へ送る（移動のたびに呼ぶ） */
 export function autoFoundationKlondike(state: KlondikeState): KlondikeState {
   let current = state;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    if (current.waste.length) {
-      const card = current.waste[current.waste.length - 1];
-      for (const suit of SUITS) {
-        const pile = current.foundations[suit];
-        const top = pile.length ? pile[pile.length - 1] : null;
-        if (canPlaceKlondikeFoundation(top, card)) {
-          const moved = applyKlondikeMove(current, { kind: "waste" }, { kind: "foundation", suit });
-          if (moved) {
-            current = moved;
-            changed = true;
-            break;
-          }
-        }
-      }
-      if (changed) continue;
-    }
+  for (;;) {
+    let moved: KlondikeState | null = null;
+    const sources: KlondikeSource[] = [{ kind: "waste" }];
     for (let col = 0; col < 7; col++) {
       const column = current.tableau[col];
-      if (!column.length) continue;
-      const topIdx = column.length - 1;
-      if (!column[topIdx].faceUp) continue;
-      for (const suit of SUITS) {
-        const pile = current.foundations[suit];
-        const top = pile.length ? pile[pile.length - 1] : null;
-        if (canPlaceKlondikeFoundation(top, column[topIdx].card)) {
-          const moved = applyKlondikeMove(
-            current,
-            { kind: "tableau", col, from: topIdx },
-            { kind: "foundation", suit }
-          );
-          if (moved) {
-            current = moved;
-            changed = true;
-            break;
-          }
-        }
-      }
-      if (changed) break;
+      if (column.length) sources.push({ kind: "tableau", col, from: column.length - 1 });
     }
+    for (const source of sources) {
+      const card =
+        source.kind === "waste"
+          ? current.waste[current.waste.length - 1]
+          : source.kind === "tableau"
+            ? current.tableau[source.col][source.from]?.card
+            : undefined;
+      if (!card || !isSafeKlondikeFoundationCard(current, card)) continue;
+      moved = applyKlondikeMove(current, source, { kind: "foundation", suit: card.suit });
+      if (moved) break;
+    }
+    if (!moved) return current;
+    current = moved;
   }
-  return current;
+}
+
+/** 選んだカード1枚を組札へ送れるならその結果（ダブルタップ用） */
+export function sendToFoundationKlondike(
+  state: KlondikeState,
+  source: KlondikeSource
+): KlondikeState | null {
+  const moving = getMovingCards(state, source);
+  if (moving.length !== 1) return null;
+  return applyKlondikeMove(state, source, { kind: "foundation", suit: moving[0].card.suit });
 }

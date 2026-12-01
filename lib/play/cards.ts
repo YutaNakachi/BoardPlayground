@@ -46,6 +46,18 @@ export const SUIT_SYMBOL: Record<Suit, string> = {
   club: "♣",
 };
 
+export function isBlackSuit(suit: Suit): boolean {
+  return suit === "spade" || suit === "club";
+}
+
+/** 白いカード面の上で読める文字色（黒スート＝濃いグレー、赤スート＝赤） */
+export const SUIT_FACE_COLOR: Record<Suit, string> = {
+  spade: "text-stone-900",
+  heart: "text-rose-600",
+  diamond: "text-rose-600",
+  club: "text-stone-900",
+};
+
 export const SUIT_COLOR: Record<Suit, string> = {
   spade: "text-slate-100",
   heart: "text-rose-400",
@@ -90,8 +102,7 @@ export function canPlaceKlondikeTableau(
   card: PlayingCard
 ): boolean {
   if (!target) return card.rank === "K";
-  const alt =
-    (target.suit === "spade" || target.suit === "club") ===
-    (card.suit === "spade" || card.suit === "club");
+  // 赤と黒が交互（同じ色どうしは重ねられない）
+  const alt = isBlackSuit(target.suit) !== isBlackSuit(card.suit);
   return alt && rankValue(target.rank) === rankValue(card.rank) + 1;
 }
