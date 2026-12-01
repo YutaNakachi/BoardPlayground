@@ -13,6 +13,14 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  PIECE_IN_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -42,6 +50,8 @@ import {
 } from "@/lib/play/gomoku";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function GomokuGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -180,6 +190,7 @@ export function GomokuGame() {
     return [activeWinner];
   }, [activePhase, activeWinner]);
 
+  const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -249,7 +260,7 @@ export function GomokuGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -294,29 +305,53 @@ export function GomokuGame() {
       />
       )}
 
-      <div className="-mx-4 overflow-x-auto px-4">
+      <div className="-mx-4 overflow-x-auto px-4 py-1">
         <div
-          className="mx-auto grid min-w-[22rem] max-w-xl gap-px rounded-lg bg-amber-950/80 p-1"
-          style={{ gridTemplateColumns: `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))` }}
+          data-board
+          className={boardFrameClass("wood", "min-w-[22rem] max-w-xl p-1.5 sm:p-2.5")}
         >
-          {activeBoard.map((cell, index) => (
-            <button
-              key={index}
-              type="button"
-              disabled={!canInteract || cell !== null}
-              onClick={() => place(index)}
-              className="flex aspect-square min-h-7 items-center justify-center bg-amber-100/10 sm:min-h-8"
-              aria-label={
-                cell === 0 ? "黒石" : cell === 1 ? "白石" : `空マス ${index + 1}`
-              }
-            >
-              {cell === null ? null : (
-                <span
-                  className={`h-[72%] w-[72%] rounded-full ${playerPieceClasses(cell)}`}
-                />
-              )}
-            </button>
-          ))}
+          <div
+            className="grid overflow-hidden rounded-md border-l border-t border-[#5a3416]/80"
+            style={{ gridTemplateColumns: `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))` }}
+          >
+            {activeBoard.map((cell, index) => {
+              const canPlace = canInteract && cell === null;
+              const isLast = lastPlaced.has(index);
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={!canPlace}
+                  onClick={() => place(index)}
+                  className={`group relative flex aspect-square min-h-7 items-center justify-center border-b border-r border-[#5a3416]/80 bg-gradient-to-br from-[#e2b878] to-[#cf9e57] sm:min-h-8 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                    canPlace ? "hover:from-[#ecc68a] hover:to-[#dcae68]" : ""
+                  }`}
+                  aria-label={
+                    cell === 0
+                      ? `黒石${isLast ? "（直前の一手）" : ""}`
+                      : cell === 1
+                        ? `白石${isLast ? "（直前の一手）" : ""}`
+                        : `空マス ${index + 1}`
+                  }
+                >
+                  {cell === null ? (
+                    canPlace ? (
+                      <span
+                        className={`pointer-events-none h-[72%] w-[72%] rounded-full opacity-0 transition-opacity group-hover:opacity-45 motion-reduce:transition-none ${playerPieceClasses(activeCurrent)}`}
+                        aria-hidden
+                      />
+                    ) : null
+                  ) : (
+                    <span
+                      className={`relative h-[78%] w-[78%] rounded-full ${PIECE_IN_CLASS} ${playerPieceClasses(cell)} ${
+                        isLast ? "ring-2 ring-amber-200 ring-offset-1 ring-offset-[#cf9e57]" : ""
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
