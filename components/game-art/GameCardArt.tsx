@@ -18,6 +18,8 @@ import gomokuCover from "@/public/games/gomoku/catalog-cover.webp";
 import mancalaCover from "@/public/games/mancala/catalog-cover.webp";
 import reversiCover from "@/public/games/reversi/catalog-cover.webp";
 import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
+import hasamiShogiCover from "@/public/games/hasami-shogi/catalog-cover.webp";
+import brandubhCover from "@/public/games/brandubh/catalog-cover.webp";
 import type { ReactNode } from "react";
 import type { GameMeta } from "@/lib/games";
 
@@ -387,11 +389,14 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "mancala": mancalaCover,
   reversi: reversiCover,
   "slide-puzzle": slidePuzzleCover,
+  "hasami-shogi": hasamiShogiCover,
+  brandubh: brandubhCover,
 };
 
 export function GameCardArt({ game }: Props) {
   const cover = CATALOG_COVERS[game.slug];
   const Preview = PREVIEWS[game.slug];
+  const showFullBoard = game.slug === "hasami-shogi" || game.slug === "brandubh";
 
   return (
     <ArtFrame gradient={bannerGradient(game)}>
@@ -401,7 +406,7 @@ export function GameCardArt({ game }: Props) {
           alt=""
           fill
           sizes="(min-width: 1920px) 16vw, (min-width: 1680px) 20vw, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover object-[center_61%]"
+          className={showFullBoard ? "bg-surface-base object-contain" : "object-cover object-[center_61%]"}
         />
       ) : Preview ? <Preview /> : null}
     </ArtFrame>
