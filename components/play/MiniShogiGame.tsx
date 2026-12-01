@@ -235,11 +235,12 @@ export function MiniShogiGame() {
     return moves.filter((m) => m.kind === "move" && m.from === selected);
   }, [moves, selected, dropPiece]);
 
+  const currentPlayer = boardState.current;
   const inCheck = useMemo(
     () =>
       activePhase === "playing" &&
-      isMiniKingInCheck(boardState.board, boardState.current),
-    [activePhase, boardState.board, boardState.current]
+      isMiniKingInCheck(boardState.board, currentPlayer),
+    [activePhase, boardState.board, currentPlayer]
   );
 
   const finishIfNeeded = useCallback((next: MiniShogiState) => {
@@ -325,7 +326,7 @@ export function MiniShogiGame() {
       }
 
       const piece = boardState.board[index];
-      if (piece && piece.player === boardState.current) {
+      if (piece && piece.player === currentPlayer) {
         if (moves.some((m) => m.kind === "move" && m.from === index)) {
           setDropPiece(null);
           setPendingPromotion(null);
@@ -349,7 +350,7 @@ export function MiniShogiGame() {
       moves,
       applyMove,
       boardState.board,
-      boardState.current,
+      currentPlayer,
       humanTurn,
       cpuThinking,
     ]
@@ -360,7 +361,7 @@ export function MiniShogiGame() {
       if (activePhase !== "playing") return;
       if (isOnline && !online.isMyTurn) return;
       if (!isOnline && (!humanTurn || cpuThinking)) return;
-      if (boardState.hands[boardState.current][piece] <= 0) return;
+      if (boardState.hands[currentPlayer][piece] <= 0) return;
       setSelected(null);
       setPendingPromotion(null);
       setDropPiece((prev) => (prev === piece ? null : piece));
@@ -370,7 +371,7 @@ export function MiniShogiGame() {
       isOnline,
       online.isMyTurn,
       boardState.hands,
-      boardState.current,
+      currentPlayer,
       humanTurn,
       cpuThinking,
     ]
@@ -378,8 +379,9 @@ export function MiniShogiGame() {
 
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const reset = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setSelected(null);
@@ -388,7 +390,7 @@ export function MiniShogiGame() {
     setEndReason("");
     setPendingPromotion(null);
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";

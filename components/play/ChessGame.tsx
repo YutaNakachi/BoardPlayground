@@ -83,9 +83,10 @@ export function ChessGame() {
     return moves.filter((m) => m.from === selected);
   }, [moves, selected]);
 
+  const currentPlayer = state.current;
   const inCheck = useMemo(
-    () => phase === "playing" && isInCheck(state.board, state.current),
-    [phase, state.board, state.current]
+    () => phase === "playing" && isInCheck(state.board, currentPlayer),
+    [phase, state.board, currentPlayer]
   );
 
   const finishIfNeeded = useCallback((next: ChessState) => {
@@ -150,14 +151,14 @@ export function ChessGame() {
         return;
       }
       const piece = state.board[index];
-      if (!piece || piece.player !== state.current) {
+      if (!piece || piece.player !== currentPlayer) {
         setSelected(null);
         return;
       }
       if (!moves.some((m) => m.from === index)) return;
       setSelected(index);
     },
-    [phase, destinations, apply, state.board, state.current, moves, humanTurn, cpuThinking]
+    [phase, humanTurn, cpuThinking, destinations, state.board, currentPlayer, moves, apply]
   );
 
   const backToSetup = useCallback(() => {

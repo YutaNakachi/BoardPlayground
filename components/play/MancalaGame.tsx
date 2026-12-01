@@ -482,12 +482,13 @@ export function MancalaGame() {
 
   const roomPlayers = isOnline ? online.players : [];
 
+  const { reset: resetOnline } = online;
   const leaveToSetup = useCallback(() => {
-    online.reset();
+    resetOnline();
     setLocalPhase("setup");
     setMode("local");
     setPlayMode({ mode: "local" });
-  }, [online.reset, setPlayMode]);
+  }, [resetOnline, setPlayMode]);
 
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") ||
@@ -519,16 +520,17 @@ export function MancalaGame() {
     !online.isMyTurn &&
     activePhase === "playing";
 
+  const { isHost, handleRematch, rematchLoading } = online;
   const replayProps = useMemo(
     () =>
       getOnlineResultReplayProps(
         isOnline,
-        online.isHost,
-        () => online.handleRematch({ firstPlayer }),
+        isHost,
+        () => handleRematch({ firstPlayer }),
         leaveToSetup,
-        online.rematchLoading
+        rematchLoading
       ),
-    [isOnline, online.isHost, online.handleRematch, firstPlayer, leaveToSetup, online.rematchLoading]
+    [isOnline, isHost, handleRematch, firstPlayer, leaveToSetup, rematchLoading]
   );
 
   if (shouldShowOnlineRoomGate(online)) {
