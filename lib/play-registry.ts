@@ -13,6 +13,7 @@ import { FoxHoundsGame } from "@/components/play/FoxHoundsGame";
 import { GomokuGame } from "@/components/play/GomokuGame";
 import { GravityFourGame } from "@/components/play/GravityFourGame";
 import { HexGame } from "@/components/play/HexGame";
+import { JiraiGlicoGame } from "@/components/play/JiraiGlicoGame";
 import { KingAndSpyGame } from "@/components/play/KingAndSpyGame";
 import { KlondikeGame } from "@/components/play/KlondikeGame";
 import { LudoGame } from "@/components/play/LudoGame";
@@ -52,6 +53,7 @@ export const playComponents: Record<string, ComponentType> = {
   dejarik: DejarikGame,
   "king-and-spy": KingAndSpyGame,
   "overheat-chicken": OverheatChickenGame,
+  "jirai-glico": JiraiGlicoGame,
   dominoes: DominoesGame,
   "chinese-checkers": ChineseCheckersGame,
   ludo: LudoGame,
