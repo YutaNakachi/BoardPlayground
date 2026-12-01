@@ -53,6 +53,7 @@ import {
   type Board,
   type Player,
 } from "@/lib/play/gomoku";
+import { playSfx, useCellsSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -196,6 +197,9 @@ export function GomokuGame() {
   }, [activePhase, activeWinner]);
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  useCellsSfx(activeBoard, isEmptyCell, ({ placed }) => {
+    if (placed.length > 0) playSfx("stone-place");
+  });
   const winLine = useMemo(
     () =>
       activeWinner === 0 || activeWinner === 1
@@ -276,6 +280,7 @@ export function GomokuGame() {
       <style>{GOMOKU_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           draw={activeWinner === "draw"}
@@ -304,6 +309,7 @@ export function GomokuGame() {
 
       {!isGameOver && (
       <TurnBanner
+        myTurn={isOnline ? online.isMyTurn : undefined}
         playerIndex={activeCurrent}
         playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
           formatSeatLabel(roomPlayers, activeCurrent)

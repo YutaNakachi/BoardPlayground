@@ -31,6 +31,7 @@ import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import { winnerIndices } from "@/lib/game-engine";
 import type { ReversiState } from "@/lib/online/moves";
@@ -215,6 +216,12 @@ export function ReversiGame() {
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
   const fx = useReversiFx(activeBoard);
+  // 置いた石の音と、裏返しの波に合わせたパタパタ音（CPU・オンライン相手の手も盤面差分で拾う）
+  useSfxOnChange(fx.seq, () => {
+    if (fx.placed === null) return;
+    playSfx("stone-place");
+    fx.flips.forEach((delayMs) => playSfx("flip", { delayMs }));
+  });
   const roomPlayers = isOnline ? online.players : [];
   const displayPassNotice = localizePlayerNotice(activePassNotice, roomPlayers);
 
@@ -292,6 +299,7 @@ export function ReversiGame() {
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
+          sfxSeat={isOnline ? online.mySeat : undefined}
           details={
             <ReversiScoreCountUp
               counts={counts}
@@ -332,6 +340,7 @@ export function ReversiGame() {
               : undefined
         }
         notice={displayPassNotice ?? undefined}
+        myTurn={isOnline ? online.isMyTurn : undefined}
       />
       {/* パスが出た手で、バナーの縁を一度だけ光らせる */}
       {displayPassNotice ? (

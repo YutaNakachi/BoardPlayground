@@ -58,4 +58,54 @@ export function useSfxOnRise(cond: boolean, id: SfxId): void {
   });
 }
 
+export type CellsDiff = {
+  /** 空 → 埋まった */
+  placed: number[];
+  /** 埋まっていた → 空 */
+  emptied: number[];
+  /** 埋まったまま中身が変わった */
+  changed: number[];
+};
+
+/**
+ * 盤面配列の前回との差分を求めて onDiff を呼ぶ（effect 内なので効果音向け）。
+ * 自分・CPU・オンライン相手の手を区別せず、盤面が変われば拾う。
+ * 盤の形が変わった・全部空になった・一度に多くのマスが空いた（リセット）ときは鳴らさない。
+ */
+export function useCellsSfx<T>(
+  cells: readonly T[] | null | undefined,
+  isEmpty: (cell: T) => boolean,
+  onDiff: (diff: CellsDiff) => void
+): void {
+  const prevRef = useRef(cells);
+  const isEmptyRef = useRef(isEmpty);
+  const onDiffRef = useRef(onDiff);
+  useEffect(() => {
+    isEmptyRef.current = isEmpty;
+    onDiffRef.current = onDiff;
+  });
+  useEffect(() => {
+    const prev = prevRef.current;
+    prevRef.current = cells;
+    if (!prev || !cells || prev === cells || prev.length !== cells.length) return;
+    const empty = isEmptyRef.current;
+    const diff: CellsDiff = { placed: [], emptied: [], changed: [] };
+    let allEmpty = true;
+    for (let i = 0; i < cells.length; i++) {
+      const a = prev[i]!;
+      const b = cells[i]!;
+      const bEmpty = empty(b);
+      if (!bEmpty) allEmpty = false;
+      if (Object.is(a, b)) continue;
+      const aEmpty = empty(a);
+      if (aEmpty && !bEmpty) diff.placed.push(i);
+      else if (!aEmpty && bEmpty) diff.emptied.push(i);
+      else if (!aEmpty && !bEmpty) diff.changed.push(i);
+    }
+    if (!diff.placed.length && !diff.emptied.length && !diff.changed.length) return;
+    if (allEmpty || diff.emptied.length > Math.max(4, cells.length / 4)) return;
+    onDiffRef.current(diff);
+  }, [cells]);
+}
+
 export { playSfx };

@@ -59,6 +59,7 @@ import {
   type Board,
   type Player,
 } from "@/lib/play/gravity-four";
+import { playSfx, useCellsSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -207,6 +208,12 @@ export function GravityFourGame() {
   );
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  // 列を落ちる音と、着地の「コトン」（落下時間に合わせる）
+  useCellsSfx(activeBoard, isEmptyCell, ({ placed }) => {
+    if (placed.length !== 1) return;
+    playSfx("slide", { volume: 0.6 });
+    playSfx("stone-place", { delayMs: gfFallMs(Math.floor(placed[0]! / GF_COLS)) });
+  });
   const landedIndex = lastPlaced.size === 1 ? [...lastPlaced][0]! : null;
   const landedFallMs =
     landedIndex === null ? 0 : gfFallMs(Math.floor(landedIndex / GF_COLS));
@@ -295,6 +302,7 @@ export function GravityFourGame() {
       <style>{GRAVITY_FOUR_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           draw={activeWinner === "draw"}
@@ -323,6 +331,7 @@ export function GravityFourGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
             formatSeatLabel(roomPlayers, activeCurrent)
