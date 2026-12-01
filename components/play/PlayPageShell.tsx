@@ -7,6 +7,7 @@ import { PlayCatalogLink } from "@/components/play/PlayCatalogLink";
 import { PlayPageProvider, usePlayPage, type PlayModeInfo } from "@/components/play/PlayPageContext";
 import { GameRulesOverlay } from "@/components/rules/GameRulesOverlay";
 import { Badge } from "@/components/ui/Badge";
+import { useSfxEnabled, useSfxUnlock } from "@/hooks/useSfx";
 import type { GameRulesDocument } from "@/lib/game-rules";
 import type { GameMeta } from "@/lib/games";
 
@@ -18,6 +19,10 @@ type Props = {
 
 const HEADER_BUTTON_CLASS =
   "btn-secondary min-h-11 min-w-11 gap-1.5 rounded-full px-3 text-xs sm:min-h-10 sm:min-w-0 sm:px-4 sm:text-sm";
+
+/** アイコンだけのヘッダーボタン（効果音 ON/OFF） */
+const HEADER_ICON_BUTTON_CLASS =
+  "btn-secondary min-h-11 min-w-11 rounded-full px-0 text-xs sm:min-h-10 sm:min-w-10 sm:text-sm";
 
 function RestartIcon() {
   return (
@@ -37,6 +42,42 @@ function BookIcon() {
   );
 }
 
+function SpeakerIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      {muted ? (
+        <>
+          <path d="m16 9 5 6" />
+          <path d="m21 9-5 6" />
+        </>
+      ) : (
+        <>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** 効果音 ON/OFF（端末に保存） */
+function SfxToggleButton() {
+  const [enabled, setEnabled] = useSfxEnabled();
+  return (
+    <button
+      type="button"
+      onClick={() => setEnabled(!enabled)}
+      className={`${HEADER_ICON_BUTTON_CLASS} ${enabled ? "" : "text-fg-subtle"}`}
+      aria-pressed={enabled}
+      title={enabled ? "効果音：オン" : "効果音：オフ"}
+    >
+      <SpeakerIcon muted={!enabled} />
+      <span className="sr-only">効果音</span>
+    </button>
+  );
+}
+
 function SpectatorModeBadge({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   return searchParams.has("watch") ? <Badge variant="online">観戦</Badge> : children;
@@ -51,6 +92,7 @@ function PlayModeBadge({ mode, roomCode }: PlayModeInfo) {
 function PlayPageShellInner({ game, rules, children }: Props) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const { playMode, setupNav } = usePlayPage();
+  useSfxUnlock();
 
   return (
     <PageContainer padding="play">
@@ -68,6 +110,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
             {game.title}
           </h1>
           <div className="flex shrink-0 items-center gap-2">
+            <SfxToggleButton />
             {setupNav.backToSetup ? (
               <button
                 type="button"

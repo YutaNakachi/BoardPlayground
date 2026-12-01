@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
+import { useSfxOnRise } from "@/hooks/useSfx";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
   getOnlineConnectionNotice,
@@ -24,6 +25,11 @@ type Props = {
   compact?: boolean;
   /** 案内が折り返しても盤がずれないよう、サブタイトルの行数を固定する */
   subtitleLines?: 1 | 2;
+  /**
+   * オンライン対戦で自分の手番か。false → true に変わったときに手番の合図音を鳴らす。
+   * ローカル・CPU 対戦では渡さない（着手音だけで十分なため）。
+   */
+  myTurn?: boolean;
 };
 
 export function TurnBanner({
@@ -35,8 +41,10 @@ export function TurnBanner({
   showTurnPhrase = true,
   compact = false,
   subtitleLines = 1,
+  myTurn,
 }: Props) {
   const isSpectating = useSearchParams()?.has("watch");
+  useSfxOnRise(Boolean(myTurn) && !isSpectating, "turn-chime");
   const { playMode } = usePlayPage();
   const action = isSpectating ? undefined : actionProp;
   // オンライン対戦の接続通知（相手の切断など）を同じ 1 行に連結する
