@@ -13,6 +13,11 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  PIECE_IN_CLASS,
+  PLAY_STACK_CLASS,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -57,6 +62,8 @@ import {
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
+const isEmptyHexCell = (cell: Board[number]) => cell === null;
+
 const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
@@ -87,9 +94,15 @@ function HexBoard({
 }: HexBoardProps) {
   const boardEdges = useMemo(() => hexBoardEdges(), []);
   const winPathSet = useMemo(() => new Set(winPath), [winPath]);
+  // オンラインでも直前の一手を出せるよう、盤の差分からも求める
+  const derivedLast = useLastPlaced(board, isEmptyHexCell);
+  const lastIndex = lastPlaced ?? (derivedLast.size === 1 ? [...derivedLast][0]! : null);
 
   return (
-    <div className="relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-4xl">
+    <div
+      data-board
+      className="relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
+    >
       <svg
         viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
         className="block h-auto w-full touch-manipulation"
@@ -100,6 +113,13 @@ function HexBoard({
           <filter id="hex-win-glow" x="-80%" y="-80%" width="260%" height="260%">
             <feDropShadow dx="0" dy="0" stdDeviation="0.1" floodColor="#fbbf24" />
           </filter>
+          {([0, 1] as const).map((stone) => (
+            <radialGradient key={stone} id={`hex-stone-${stone}`} cx="0.36" cy="0.3" r="0.75">
+              <stop offset="0%" stopColor={HEX_STONE_COLORS[stone].stroke} />
+              <stop offset="45%" stopColor={HEX_STONE_COLORS[stone].fill} />
+              <stop offset="100%" stopColor={stone === 0 ? "#991b1b" : "#1e3a8a"} />
+            </radialGradient>
+          ))}
         </defs>
 
         <rect
@@ -120,9 +140,29 @@ function HexBoard({
               key={`fill-${index}`}
               points={points}
               fill={hexCellFill(row, col, winPathSet.has(index))}
-              className={cell === null && canPlace ? "cursor-pointer" : ""}
+              className={
+                cell === null && canPlace
+                  ? "cursor-pointer outline-none focus-visible:stroke-white focus-visible:[stroke-width:0.1]"
+                  : ""
+              }
+              tabIndex={cell === null && canPlace ? 0 : undefined}
+              role={cell === null && canPlace ? "button" : undefined}
+              aria-label={
+                cell === null && canPlace
+                  ? `空きマス ${row + 1}行 ${col + 1}列`
+                  : undefined
+              }
               onMouseEnter={() => {
                 if (cell === null && canPlace) onHover(index);
+              }}
+              onFocus={() => {
+                if (cell === null && canPlace) onHover(index);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onPlace(index);
+                }
               }}
               onClick={() => onPlace(index)}
             />
@@ -148,7 +188,7 @@ function HexBoard({
           const points = hexPolygonPoints(row, col);
           const isWinCell = winPathSet.has(index);
           const isHover = hoverIndex === index && cell === null && canPlace;
-          const isLast = lastPlaced === index;
+          const isLast = lastIndex === index;
 
           return (
             <g key={`piece-${index}`} className="pointer-events-none">
@@ -174,11 +214,22 @@ function HexBoard({
                   cx={hexCenter(row, col).x}
                   cy={hexCenter(row, col).y}
                   r={isLast ? 0.44 : 0.4}
-                  fill={HEX_STONE_COLORS[cell].fill}
+                  fill={`url(#hex-stone-${cell})`}
                   stroke={HEX_STONE_COLORS[cell].stroke}
                   strokeWidth={0.05}
-                  className="transition-all duration-200"
+                  className={`origin-center transition-all duration-200 [transform-box:fill-box] motion-reduce:transition-none ${
+                    isLast ? PIECE_IN_CLASS : ""
+                  }`}
                   filter={isWinCell ? "url(#hex-win-glow)" : undefined}
+                />
+              )}
+              {cell !== null && isLast && !isWinCell && (
+                <circle
+                  cx={hexCenter(row, col).x}
+                  cy={hexCenter(row, col).y}
+                  r={0.1}
+                  fill="#ffffff"
+                  className="animate-last-move motion-reduce:animate-none"
                 />
               )}
             </g>
@@ -442,7 +493,7 @@ export function HexGame() {
       : null;
 
   return (
-    <div className="space-y-5">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -494,7 +545,7 @@ export function HexGame() {
           <button
             type="button"
             onClick={resetLocal}
-            className="rounded-full border border-surface-border px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
+            className="min-h-8 rounded-full border border-surface-border bg-surface-raised/60 px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
             リセット
           </button>
