@@ -17,6 +17,12 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  FoxHoundsFinaleLayer,
+  FoxHoundsFxLayer,
+  isFoxHoundsFxTarget,
+  useFoxHoundsFx,
+} from "@/components/play/fox-hounds/FoxHoundsFx";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineHoundsSeat } from "@/hooks/useOnlineHoundsSeat";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -292,6 +298,10 @@ export function FoxHoundsGame() {
 
   const hareFrom = activeBoard.indexOf(1);
   const lastPlaced = useLastPlaced(activeBoard, isEmptyNode);
+  const { fx, finale } = useFoxHoundsFx(
+    activeBoard,
+    activePhase === "game-over" || online.phase === "finished" ? activeWinReason : null
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -501,6 +511,7 @@ export function FoxHoundsGame() {
             const isHare = piece === 1;
             const isHound = piece === 0;
             const isLast = lastPlaced.has(index);
+            const animating = isFoxHoundsFxTarget(fx, index);
 
             return (
               <g key={index} className="pointer-events-none">
@@ -508,7 +519,7 @@ export function FoxHoundsGame() {
                   cx={pos.x}
                   cy={pos.y}
                   r={isSel ? 7.5 : 6}
-                  fill={isHare ? "url(#fh-hare)" : isHound ? "url(#fh-hound)" : "url(#fh-node)"}
+                  fill={isHare && !animating ? "url(#fh-hare)" : isHound && !animating ? "url(#fh-hound)" : "url(#fh-node)"}
                   stroke={isSel ? "#fcd34d" : isDest ? "#bef264" : "#94a3b8"}
                   strokeWidth={isSel || isDest ? 2 : 1.2}
                   className="transition-all duration-200 motion-reduce:transition-none"
@@ -527,7 +538,7 @@ export function FoxHoundsGame() {
                 {isDest && piece === null ? (
                   <circle cx={pos.x} cy={pos.y} r="2.2" fill="#bef264" />
                 ) : null}
-                {isHare ? (
+                {isHare && !animating ? (
                   <text
                     x={pos.x}
                     y={pos.y}
@@ -539,7 +550,7 @@ export function FoxHoundsGame() {
                     🐇
                   </text>
                 ) : null}
-                {isHound ? (
+                {isHound && !animating ? (
                   <g transform={`translate(${pos.x} ${pos.y})`}>
                     <text
                       x={0}
@@ -557,6 +568,8 @@ export function FoxHoundsGame() {
               </g>
             );
           })}
+          <FoxHoundsFxLayer fx={fx} />
+          <FoxHoundsFinaleLayer finale={finale} />
         </svg>
       </div>
 
