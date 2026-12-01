@@ -17,11 +17,11 @@ type Props = {
 };
 
 const HEADER_BUTTON_CLASS =
-  "btn-secondary min-h-9 gap-1.5 rounded-full px-3 text-xs sm:min-h-10 sm:px-4 sm:text-sm";
+  "btn-secondary min-h-11 min-w-11 gap-1.5 rounded-full px-3 text-xs sm:min-h-10 sm:min-w-0 sm:px-4 sm:text-sm";
 
 function RestartIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M3 12a9 9 0 1 0 3-6.7" />
       <path d="M3 4v5h5" />
     </svg>
@@ -30,7 +30,7 @@ function RestartIcon() {
 
 function BookIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
       <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
     </svg>
@@ -64,7 +64,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
           )}
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-3">
-          <h1 className="min-w-0 flex-1 font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
+          <h1 className="min-w-0 flex-1 text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
             {game.title}
           </h1>
           <div className="flex shrink-0 items-center gap-2">
@@ -75,7 +75,8 @@ function PlayPageShellInner({ game, rules, children }: Props) {
                 className={HEADER_BUTTON_CLASS}
               >
                 <RestartIcon />
-                はじめから
+                {/* 375px ではアイコンのみ（タイトルを1行に収める） */}
+                <span className="sr-only min-[420px]:not-sr-only">はじめから</span>
               </button>
             ) : null}
             <button
@@ -85,7 +86,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
               aria-haspopup="dialog"
             >
               <BookIcon />
-              ルール
+              <span className="sr-only min-[420px]:not-sr-only">ルール</span>
             </button>
           </div>
         </div>
