@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -50,6 +51,7 @@ import {
   inferMancalaSourcePit,
   initialMancala,
   isMancalaPit,
+  mancalaOpposite,
   mancalaSowFrames,
   sowMancala,
   type Player,
@@ -98,16 +100,51 @@ function onlineSowFinalPits(
 
 async function animateSowFrames(
   frames: number[][],
-  onFrame: (pits: number[], pulseIndex: number | null) => void
-): Promise<void> {
-  if (frames.length === 0) return;
-  onFrame(frames[0], null);
-  for (let i = 1; i < frames.length; i++) {
-    await sleep(SOW_STEP_MS);
-    onFrame(frames[i], findIncreasedPit(frames[i - 1], frames[i]));
+  onFrame: (pits: number[], pulseIndex: number | null) => void,
+  fly: (sources: number[], destination: number, duration: number) => void,
+  source: number,
+  player: Player,
+  captured: boolean,
+  signal: AbortSignal
+): Promise<boolean> {
+  if (frames.length === 0 || signal.aborted) return false;
+  const last = frames[frames.length - 1];
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    onFrame(last, null);
+    return true;
   }
-  await sleep(120);
-  onFrame(frames[frames.length - 1], null);
+  onFrame(frames[0], null);
+  let from = source;
+  for (let i = 1; i < frames.length; i++) {
+    const to = findIncreasedPit(frames[i - 1], frames[i]);
+    fly([from], to, SOW_STEP_MS);
+    await sleep(SOW_STEP_MS);
+    if (signal.aborted) return false;
+    onFrame(frames[i], to);
+    from = to;
+  }
+  if (captured) {
+    const opposite = mancalaOpposite(from);
+    const store = player === 0 ? 6 : 13;
+    const sources = [from, ...Array<number>(Math.min(10, last[opposite])).fill(opposite)];
+    const capturedFrame = last.slice();
+    capturedFrame[from] = 0;
+    capturedFrame[opposite] = 0;
+    onFrame(capturedFrame, null);
+    fly(sources, store, 420);
+    await sleep(420);
+    if (signal.aborted) return false;
+    const landed = capturedFrame.slice();
+    landed[store] += last[from] + last[opposite];
+    onFrame(landed, store);
+    await sleep(150);
+    return !signal.aborted;
+  } else {
+    await sleep(120);
+  }
+  if (signal.aborted) return false;
+  onFrame(last, null);
+  return true;
 }
 
 export function MancalaGame() {
@@ -135,7 +172,14 @@ export function MancalaGame() {
   const lastVersionRef = useRef<number | null>(null);
   const ownMoveAnimatingRef = useRef(false);
   const onlineStateRef = useRef<MancalaState | null>(null);
-  const opponentAnimTokenRef = useRef(0);
+  const sowController = useRef<AbortController | null>(null);
+  const beginSow = useCallback(() => {
+    sowController.current?.abort();
+    const controller = new AbortController();
+    sowController.current = controller;
+    return controller.signal;
+  }, []);
+  useEffect(() => () => sowController.current?.abort(), []);
 
   const isOnlinePlay =
     online.phase === "playing" || online.phase === "finished";
@@ -186,27 +230,61 @@ export function MancalaGame() {
     [recordLocalPlay, prepareLocalStart]
   );
 
+  const boardRef = useRef<HTMLDivElement>(null);
+  const flightId = useRef(0);
+  const [flight, setFlight] = useState<{
+    id: number; duration: number; x: number; y: number; dx: number; dy: number;
+  }[]>([]);
+  const fly = useCallback((sources: number[], destination: number, duration: number) => {
+    const board = boardRef.current;
+    if (!board || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bounds = board.getBoundingClientRect();
+    const center = (index: number) => {
+      const pit = board.querySelector(`[data-pit="${index}"]`)?.getBoundingClientRect();
+      return pit && { x: pit.left + pit.width / 2 - bounds.left, y: pit.top + pit.height / 2 - bounds.top };
+    };
+    const target = center(destination);
+    if (!target) return;
+    setFlight(sources.flatMap((index, particle) => {
+      const origin = center(index);
+      if (!origin) return [];
+      const x = origin.x + (sources.length > 1 ? (particle % 4 - 1.5) * 5 : 0);
+      const y = origin.y + (sources.length > 1 ? Math.floor(particle / 4) * 5 : 0);
+      return [{ id: ++flightId.current, duration, x, y, dx: target.x - x, dy: target.y - y }];
+    }));
+  }, []);
+
+  const animateLocal = useCallback(async (before: number[], player: Player, index: number) => {
+    const frames = mancalaSowFrames(before, player, index);
+    const result = sowMancala(before, player, index);
+    if (!frames || !result) return;
+    setIsAnimating(true);
+    setNotice(null);
+    const completed = await animateSowFrames(frames, (frame, pulse) => {
+      setAnimatedPits(frame);
+      setPulseIndex(pulse);
+    }, fly, index, player, result.captured, beginSow());
+    if (!completed) return;
+    setFlight([]);
+    setPits(result.pits);
+    setPulseIndex(null);
+    setIsAnimating(false);
+    if (result.over) {
+      setLocalPhase("game-over");
+    } else if (result.extraTurn) {
+      setNotice("最後の石が自分のゴールに入ったので、もう一度");
+    } else {
+      setNotice(result.captured ? "向かいの石を取りました" : null);
+      setCurrent(player === 0 ? 1 : 0);
+    }
+  }, [beginSow, fly]);
+
   const applyCpuMancala = useCallback(
     (snapshot: { pits: number[]; current: Player }, move: { pit: number }) => {
       if (localPhase !== "playing" || isAnimating) return;
-      const result = sowMancala(snapshot.pits, snapshot.current, move.pit);
-      if (!result) return;
-      setPits(result.pits);
-      setAnimatedPits(result.pits);
-      setPulseIndex(null);
-      if (result.over) {
-        setLocalPhase("game-over");
-        setNotice(null);
-        return;
-      }
-      if (result.extraTurn) {
-        setNotice("最後の石が自分のゴールに入ったので、もう一度");
-        return;
-      }
-      setNotice(result.captured ? "向かいの石を取りました" : null);
-      setCurrent(snapshot.current === 0 ? 1 : 0);
+      void animateLocal(snapshot.pits, snapshot.current, move.pit);
     },
-    [localPhase, isAnimating]
+    [localPhase, isAnimating, animateLocal]
   );
 
   useCpuTurnScheduler({
@@ -243,6 +321,7 @@ export function MancalaGame() {
         setOnlineBoardPits(finalPits);
         setOnlineAnimPits(null);
         setIsAnimating(false);
+        setFlight([]);
         setPulseIndex(null);
         setSowingPlayer(null);
       });
@@ -259,10 +338,11 @@ export function MancalaGame() {
       setSowingPlayer(player);
       setPulseIndex(null);
 
-      await animateSowFrames(frames, (frame, pulse) => {
+      const completed = await animateSowFrames(frames, (frame, pulse) => {
         setOnlineAnimPits(frame);
         setPulseIndex(pulse);
-      });
+      }, fly, pit, player, sowMancala(beforePits, player, pit)?.captured ?? false, beginSow());
+      if (!completed) return;
 
       const latest = onlineStateRef.current;
       const finalPits = onlineSowFinalPits(
@@ -274,7 +354,7 @@ export function MancalaGame() {
       );
       finalizeOnlineSow(finalPits);
     },
-    [finalizeOnlineSow]
+    [beginSow, finalizeOnlineSow, fly]
   );
 
   useEffect(() => {
@@ -324,10 +404,7 @@ export function MancalaGame() {
       return;
     }
 
-    const token = ++opponentAnimTokenRef.current;
-    void runOnlineSowAnimation(prevPits, player, pit).then(() => {
-      if (opponentAnimTokenRef.current !== token) return;
-    });
+    void runOnlineSowAnimation(prevPits, player, pit);
   }, [isOnline, online.version, runOnlineSowAnimation, syncOnlineBoardPits]);
 
   useEffect(() => {
@@ -407,10 +484,11 @@ export function MancalaGame() {
         setSowingPlayer(player);
         setPulseIndex(null);
 
-        await animateSowFrames(frames, (frame, pulse) => {
+        const completed = await animateSowFrames(frames, (frame, pulse) => {
           setOnlineAnimPits(frame);
           setPulseIndex(pulse);
-        });
+        }, fly, index, player, sowMancala(beforePits, player, index)?.captured ?? false, beginSow());
+        if (!completed) return;
 
         const latest = onlineStateRef.current;
         const finalPits = onlineSowFinalPits(
@@ -427,40 +505,7 @@ export function MancalaGame() {
 
       if (localPhase !== "playing" || isAnimating) return;
 
-      const frames = mancalaSowFrames(pits, current, index);
-      const result = sowMancala(pits, current, index);
-      if (!frames || !result) return;
-
-      setIsAnimating(true);
-      setNotice(null);
-      setAnimatedPits(frames[0]);
-
-      for (let i = 1; i < frames.length; i++) {
-        await sleep(SOW_STEP_MS);
-        setAnimatedPits(frames[i]);
-        setPulseIndex(findIncreasedPit(frames[i - 1], frames[i]));
-      }
-
-      await sleep(120);
-      setPulseIndex(null);
-      setPits(result.pits);
-
-      if (result.over) {
-        setLocalPhase("game-over");
-        setNotice(null);
-        setIsAnimating(false);
-        return;
-      }
-
-      if (result.extraTurn) {
-        setNotice("最後の石が自分のゴールに入ったので、もう一度");
-        setIsAnimating(false);
-        return;
-      }
-
-      setNotice(result.captured ? "向かいの石を取りました" : null);
-      setCurrent(current === 0 ? 1 : 0);
-      setIsAnimating(false);
+      await animateLocal(pits, current, index);
     },
     [
       isOnline,
@@ -472,6 +517,9 @@ export function MancalaGame() {
       isAnimating,
       onlineBoardPits,
       finalizeOnlineSow,
+      animateLocal,
+      fly,
+      beginSow,
     ]
   );
 
@@ -498,6 +546,17 @@ export function MancalaGame() {
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") ||
     online.phase === "waiting";
+  useEffect(() => {
+    if (!isSetupScreen) return;
+    sowController.current?.abort();
+    startTransition(() => {
+      setIsAnimating(false);
+      setSowingPlayer(null);
+      setOnlineAnimPits(null);
+      setPulseIndex(null);
+      setFlight([]);
+    });
+  }, [isSetupScreen]);
   usePlaySetupNavigation(isSetupScreen, leaveToSetup);
 
   const serverGameOver = activePhase === "game-over" && winners !== null;
@@ -632,7 +691,7 @@ export function MancalaGame() {
         />
       )}
 
-      <div data-board className={boardFrameClass("wood", "grid max-w-xl grid-cols-8 gap-1.5 p-2 sm:gap-2 sm:p-3")}>
+      <div ref={boardRef} data-board className={boardFrameClass("wood", "relative grid max-w-xl grid-cols-8 gap-1.5 p-2 sm:gap-2 sm:p-3")}>
         <Store
           count={displayPits[13]}
           label={
@@ -641,10 +700,12 @@ export function MancalaGame() {
           playerIndex={1}
           active={bannerCurrent === 1}
           pulsing={pulseIndex === 13}
+          bonus={bannerCurrent === 1 && activeNotice?.includes("もう一度") === true}
         />
         {P2_PITS.map((pitIndex) => (
           <PitButton
             key={pitIndex}
+            index={pitIndex}
             count={displayPits[pitIndex]}
             label="P2 穴"
             playerIndex={1}
@@ -666,10 +727,12 @@ export function MancalaGame() {
           playerIndex={0}
           active={bannerCurrent === 0}
           pulsing={pulseIndex === 6}
+          bonus={bannerCurrent === 0 && activeNotice?.includes("もう一度") === true}
         />
         {P1_PITS.map((pitIndex) => (
           <PitButton
             key={pitIndex}
+            index={pitIndex}
             count={displayPits[pitIndex]}
             label="P1 穴"
             playerIndex={0}
@@ -683,7 +746,33 @@ export function MancalaGame() {
             onClick={() => playPit(pitIndex)}
           />
         ))}
+        {flight.map(({ id, duration, x, y, dx, dy }) => (
+          <span
+            key={id}
+            aria-hidden
+            className="mancala-flight pointer-events-none absolute z-20 h-2.5 w-2.5 rounded-full bg-board-seed shadow-md motion-reduce:hidden"
+            style={{
+              left: x, top: y,
+              "--dx": `${dx}px`, "--dy": `${dy}px`, animationDuration: `${duration}ms`,
+            } as CSSProperties}
+          />
+        ))}
       </div>
+      <style jsx>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .mancala-flight { animation: mancala-flight linear both; }
+          :global([data-mancala-bonus]) { animation: mancala-bonus 650ms ease-out 2; }
+        }
+        @keyframes mancala-flight {
+          0% { transform: translate(-50%, -50%) scale(.85); }
+          50% { transform: translate(calc(var(--dx) / 2 - 50%), calc(var(--dy) / 2 - 50% - 23px)) scale(1.35); }
+          99% { opacity: 1; }
+          100% { transform: translate(calc(var(--dx) - 50%), calc(var(--dy) - 50%)) scale(.55); opacity: 0; }
+        }
+        @keyframes mancala-bonus {
+          45% { filter: brightness(1.55); transform: scale(1.04); }
+        }
+      `}</style>
     </div>
   );
 }
@@ -694,18 +783,22 @@ function Store({
   playerIndex,
   active,
   pulsing,
+  bonus,
 }: {
   count: number;
   label: string;
   playerIndex: number;
   active: boolean;
   pulsing: boolean;
+  bonus: boolean;
 }) {
   const style = getPlayerTurnStyle(playerIndex);
   return (
     <div
+      data-pit={playerIndex === 0 ? 6 : 13}
+      data-mancala-bonus={bonus || undefined}
       className={`row-span-2 flex min-h-28 flex-col items-center justify-between gap-1 rounded-full border bg-board-ink/70 px-1 py-3 text-lg font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-32 ${
-        pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
+        pulsing || bonus ? "ring-2 ring-amber-300/80 brightness-125" : ""
       } ${active ? style.sectionBorder : "border-black/30"}`}
     >
       <span className="text-center text-[10px] font-medium leading-tight text-amber-100/70">
@@ -718,6 +811,7 @@ function Store({
 }
 
 function PitButton({
+  index,
   count,
   label,
   playerIndex,
@@ -725,6 +819,7 @@ function PitButton({
   pulsing,
   onClick,
 }: {
+  index: number;
   count: number;
   label: string;
   playerIndex: number;
@@ -738,6 +833,7 @@ function PitButton({
       type="button"
       disabled={!playable}
       onClick={onClick}
+      data-pit={index}
       aria-label={`${label} ${count}個`}
       className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-full border bg-board-ink/70 text-base font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-20 ${CELL_FOCUS_CLASS} ${
         pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
