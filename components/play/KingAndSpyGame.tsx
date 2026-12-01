@@ -8,7 +8,10 @@ import { useKingAndSpyDuelField } from "@/components/play/king-and-spy/useKingAn
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
-import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
@@ -432,8 +435,45 @@ export function KingAndSpyGame() {
     (mode === "online" && online.phase === "idle");
   usePlaySetupNavigation(isSetupScreen, resetLocal);
 
-  if (online.completingPendingJoin) {
-    return <PendingJoinConnecting />;
+  if (shouldShowOnlineRoomGate(online)) {
+    return (
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ gameOptions: { hostStartsAsKing } })}
+        canStart={online.players.length >= 2}
+        extra={
+          <div className="space-y-2">
+            <p className="text-center text-xs text-fg-muted">
+              ホストの開始側
+            </p>
+            {online.isHost ? (
+              <div className="flex justify-center gap-2">
+                <button
+                  type="button"
+                  className={`px-4 py-2 ${setupPillClass(hostStartsAsKing)}`}
+                  onClick={() => onHostStartsAsKingChange(true)}
+                >
+                  キング側
+                </button>
+                <button
+                  type="button"
+                  className={`px-4 py-2 ${setupPillClass(!hostStartsAsKing)}`}
+                  onClick={() => onHostStartsAsKingChange(false)}
+                >
+                  スパイ側
+                </button>
+              </div>
+            ) : (
+              <p className="text-center text-sm text-white">
+                ホストは
+                {hostStartsAsKing ? "キング側" : "スパイ側"}
+                で開始
+              </p>
+            )}
+          </div>
+        }
+      />
+    );
   }
 
   if (mode === "online" && online.phase === "idle" && onlineEnabled) {
@@ -471,62 +511,6 @@ export function KingAndSpyGame() {
             </div>
           </div>
         )}
-      />
-    );
-  }
-
-  if (online.phase === "waiting" && online.room) {
-    return (
-      <OnlineSetupPanel
-        title="キング＆スパイ"
-        description={GAME_DESCRIPTION}
-        mode="online"
-        onModeChange={() => {}}
-        onlineSupported={onlineEnabled}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
-        onStartLocal={() => {}}
-        loading={online.loading}
-        error={online.error}
-        waiting={{
-          code: online.room.code,
-          players: online.players,
-          isHost: online.isHost,
-          onStart: () =>
-            online.handleStart({ gameOptions: { hostStartsAsKing } }),
-          canStart: online.players.length >= 2,
-          extra: (
-            <div className="space-y-2">
-              <p className="text-center text-xs text-fg-muted">
-                ホストの開始側
-              </p>
-              {online.isHost ? (
-                <div className="flex justify-center gap-2">
-                  <button
-                    type="button"
-                    className={`px-4 py-2 ${setupPillClass(hostStartsAsKing)}`}
-                    onClick={() => onHostStartsAsKingChange(true)}
-                  >
-                    キング側
-                  </button>
-                  <button
-                    type="button"
-                    className={`px-4 py-2 ${setupPillClass(!hostStartsAsKing)}`}
-                    onClick={() => onHostStartsAsKingChange(false)}
-                  >
-                    スパイ側
-                  </button>
-                </div>
-              ) : (
-                <p className="text-center text-sm text-white">
-                  ホストは
-                  {hostStartsAsKing ? "キング側" : "スパイ側"}
-                  で開始
-                </p>
-              )}
-            </div>
-          ),
-        }}
       />
     );
   }
