@@ -261,10 +261,9 @@ export function ReversiGame() {
     (isOnline ? online.isMyTurn : humanTurn) && !isGameOver && !cpuThinking;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ firstPlayer }),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   return (

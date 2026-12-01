@@ -13,9 +13,9 @@ import {
 } from "@/lib/online/room-read";
 import { loadRoomSecrets } from "@/lib/online/room-secrets";
 import {
-  isMissingGameOptionsColumn,
   isMissingHardeningMigration,
   ONLINE_HARDENING_MIGRATION_HINT,
+  REMATCH_READY_MIGRATION_HINT,
 } from "@/lib/online/room-schema";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 
@@ -63,29 +63,17 @@ export async function GET(request: Request, { params }: Params) {
     db
       .from("rooms")
       .select(
-        "id, code, game_slug, status, host_player_id, expires_at, game_options, max_players"
+        "id, code, game_slug, status, host_player_id, expires_at, game_options, max_players, round_id, rematch_ready_seats"
       )
       .eq("id", id)
       .maybeSingle()
   );
 
-  let room = roomSelectWithOptions.data;
-  if (roomSelectWithOptions.error && isMissingGameOptionsColumn(roomSelectWithOptions.error)) {
-    const roomSelectBase = await db
-      .from("rooms")
-      .select(
-        "id, code, game_slug, status, host_player_id, expires_at, max_players"
-      )
-      .eq("id", id)
-      .maybeSingle();
-    room = roomSelectBase.data
-      ? {
-          ...roomSelectBase.data,
-          game_options: {},
-          max_players: roomSelectBase.data.max_players ?? 2,
-        }
-      : null;
-  } else if (roomSelectWithOptions.error) {
+  const room = roomSelectWithOptions.data;
+  if (roomSelectWithOptions.error && isMissingHardeningMigration(roomSelectWithOptions.error)) {
+    return NextResponse.json({ error: REMATCH_READY_MIGRATION_HINT }, { status: 503 });
+  }
+  if (roomSelectWithOptions.error) {
     console.error("[rooms/get]", roomSelectWithOptions.error.message);
     const status = isTransientDbError(roomSelectWithOptions.error) ? 503 : 500;
     return NextResponse.json({ error: "部屋情報の取得に失敗しました" }, { status });

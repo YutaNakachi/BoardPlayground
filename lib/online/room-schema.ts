@@ -14,6 +14,9 @@ export function isMissingGameOptionsColumn(error: DbError): boolean {
 export const ONLINE_HARDENING_MIGRATION_HINT =
   "データベースのマイグレーション（010_online_hardening.sql）が未適用です。";
 
+export const REMATCH_READY_MIGRATION_HINT =
+  "データベースのマイグレーション（011_online_rematch_ready.sql）が未適用です。";
+
 /**
  * 010_online_hardening.sql が未適用の DB かどうか
  * （token_hash 列・room_commit_move などの関数が無い）。
