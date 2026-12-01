@@ -25,7 +25,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "利用目的",
     paragraphs: [
-      "取得した情報は、お問い合わせへの回答、内容の確認、受付の自動確認メールの送信、必要な連絡のためのみに利用します。マーケティング目的での利用や、同意のない第三者への提供は行いません。",
+      "お問い合わせフォームから取得した情報は、お問い合わせへの回答、内容の確認、受付の自動確認メールの送信、必要な連絡のためのみに利用します。マーケティング目的での利用や、同意のない第三者への提供は行いません。",
     ],
   },
   {
@@ -47,6 +47,13 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     ],
   },
   {
+    title: "アクセス解析",
+    paragraphs: [
+      "当サイトでは、利用状況の把握とサイトの改善のために Vercel Web Analytics を利用します。閲覧ページ、参照元、おおまかな地域、ブラウザーや端末の種類などの情報は Vercel に送信されます。このアクセス解析では Cookie を使用しません。",
+      "閲覧ページの URL を送信する際は、対戦・観戦用の部屋コードなどを含むクエリ文字列を除きます。",
+    ],
+  },
+  {
     title: "お問い合わせ",
     paragraphs: [
       "本ポリシーに関するご質問は、当サイトのお問い合わせフォームからご連絡ください。",
@@ -54,4 +61,4 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
 ];
 
-export const PRIVACY_LAST_UPDATED = "2026年9月26日";
+export const PRIVACY_LAST_UPDATED = "2026年12月1日";

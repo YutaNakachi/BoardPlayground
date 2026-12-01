@@ -7,6 +7,7 @@ import { CatalogUrlSync } from "@/components/CatalogUrlSync";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { PlayStatsProvider } from "@/components/PlayStatsProvider";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SiteSidebar } from "@/components/SiteSidebar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getAllGames } from "@/lib/games";
@@ -81,6 +82,7 @@ export default function RootLayout({
           </div>
           </PlayStatsProvider>
         </CatalogSidebarProvider>
+        {process.env.VERCEL_ENV === "production" && <SiteAnalytics />}
       </body>
     </html>
   );
