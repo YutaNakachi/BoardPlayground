@@ -9,6 +9,7 @@ import { ChronoSplitGame } from "@/components/play/ChronoSplitGame";
 import { DejarikGame } from "@/components/play/DejarikGame";
 import { DominoesGame } from "@/components/play/DominoesGame";
 import { DotsAndBoxesGame } from "@/components/play/DotsAndBoxesGame";
+import { FiveFormsGame } from "@/components/play/FiveFormsGame";
 import { FoxHoundsGame } from "@/components/play/FoxHoundsGame";
 import { GomokuGame } from "@/components/play/GomokuGame";
 import { GivenFourGame } from "@/components/play/GivenFourGame";
@@ -52,6 +53,7 @@ export const playComponents: Record<string, ComponentType> = {
   nim: NimGame,
   hex: HexGame,
   "fox-hounds": FoxHoundsGame,
+  "five-forms": FiveFormsGame,
   dejarik: DejarikGame,
   "king-and-spy": KingAndSpyGame,
   "overheat-chicken": OverheatChickenGame,
