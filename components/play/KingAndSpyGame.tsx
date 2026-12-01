@@ -42,7 +42,7 @@ import type {
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 
 const GAME_DESCRIPTION =
-  "漫画『賭博黙示録カイジ』のEカードをモチーフにした三すくみカード。裏向きで出し、揃ってから公開。先に3点差をつけるか、12ラウンドで得点の多い方が勝ち。";
+  "漫画『賭博黙示録カイジ』のEカードをモチーフにした三すくみのカードゲーム。裏向きで出し、そろってから公開。先に3点差をつけるか、12ラウンド終了時に得点の多い方の勝ち。";
 
 /** 場に出てから、手札の表示を減らすまで */
 const HAND_REMOVE_MS = 450;

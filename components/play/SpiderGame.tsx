@@ -109,7 +109,7 @@ export function SpiderGame() {
       )}
 
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-slate-400">完成: {state.completed} / 8</p>
+        <p className="text-sm text-slate-400">完成：{state.completed}/8</p>
         <button
           type="button"
           onClick={onDeal}

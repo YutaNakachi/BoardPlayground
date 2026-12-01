@@ -65,7 +65,7 @@ export function ComplexityMeta({
 }) {
   const label = COMPLEXITY_LABEL[complexity];
   return (
-    <MetaItem icon={<ComplexityIcon level={complexity} />} label={`難易度: ${label}`} className={className}>
+    <MetaItem icon={<ComplexityIcon level={complexity} />} label={`難易度：${label}`} className={className}>
       {label}
     </MetaItem>
   );
@@ -79,7 +79,7 @@ export function PlayersMeta({
   className?: string;
 }) {
   return (
-    <MetaItem icon={<PlayersIcon />} label={`プレイ人数: ${players}人`} className={className}>
+    <MetaItem icon={<PlayersIcon />} label={`プレイ人数：${players}人`} className={className}>
       {players}人
     </MetaItem>
   );
@@ -93,7 +93,7 @@ export function DurationMeta({
   className?: string;
 }) {
   return (
-    <MetaItem icon={<ClockIcon />} label={`プレイ時間の目安: 約${minutes}分`} className={className}>
+    <MetaItem icon={<ClockIcon />} label={`プレイ時間の目安：約${minutes}分`} className={className}>
       約{minutes}分
     </MetaItem>
   );
@@ -132,7 +132,7 @@ export function CpuBadge({ className = "" }: { className?: string }) {
     <span
       className={`inline-flex items-center rounded-full border border-sky-400/30 bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-200 backdrop-blur-sm ${className}`}
     >
-      CPU戦可
+      CPU対戦可
     </span>
   );
 }

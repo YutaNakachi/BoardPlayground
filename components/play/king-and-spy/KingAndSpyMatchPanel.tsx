@@ -24,7 +24,7 @@ export function KingAndSpyMatchPanel({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-white">
-          ラウンド {roundNumber} / {maxRounds}
+          ラウンド{roundNumber}/{maxRounds}
         </p>
         <p className="text-xs text-slate-400">
           先に3点差、または{maxRounds}ラウンドで得点多い方
