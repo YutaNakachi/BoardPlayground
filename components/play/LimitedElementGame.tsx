@@ -25,6 +25,7 @@ import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { playSfx } from "@/hooks/useSfx";
 import { cpuThinkDelayMs } from "@/lib/play/cpu/difficulty";
 import {
+  buildCpuView,
   chooseMove,
   type LimitedCpuDifficulty,
 } from "@/lib/play/limited-element/ai";
@@ -251,7 +252,9 @@ export function LimitedElementGame() {
       if (!snap || snap.phase !== "selecting" || snap.selectingSeat !== seat) {
         return;
       }
-      const move = chooseMove(snap, seat, cpuDifficulty);
+      const view = buildCpuView(snap, seat);
+      if (!view) return;
+      const move = chooseMove(view, cpuDifficulty);
       if (!move) return;
       applyCommit(seat, move);
     }, delay);
@@ -387,6 +390,13 @@ export function LimitedElementGame() {
     action = "公開中";
     bannerSeat = state.activePair?.a ?? humanSeat;
     bannerLabel = "勝負";
+    const reveal = displayState.lastReveal;
+    if (revealed && reveal) {
+      notice =
+        reveal.winner === null
+          ? "あいこ"
+          : `${seatLabel(reveal.winner)}の勝ち · 星を獲得`;
+    }
   } else if (selecting !== null) {
     stats =
       state.mode === "duel"

@@ -69,6 +69,10 @@ export type LimitedElementState = {
   /** テーブル：同ラウンドの未処理ペア */
   pendingPairs: DuelPair[];
   byeSeat: PlayerId | null;
+  /**
+   * 伏せて出した手。手札・公開枚数はまだ減らさない。
+   * 両者そろって公開するときにまとめて消費する。
+   */
   commits: Partial<Record<PlayerId, ElementKind>>;
   lastReveal: RevealRecord | null;
   /**
@@ -76,9 +80,5 @@ export type LimitedElementState = {
    * CPU・テーブルでは人間の席 or 進行中の席。
    */
   selectingSeat: PlayerId | null;
-  /**
-   * 今の勝負ペア開始時の手札（CPU の期待値計算用。確定後も参照）。
-   */
-  pairHandSnapshot: Partial<Record<PlayerId, ElementHand>>;
   result: MatchResult | null;
 };

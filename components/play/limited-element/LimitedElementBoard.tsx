@@ -250,13 +250,6 @@ export function LimitedElementBoard({
         ) : (
           <p className="mt-3 text-center text-sm text-fg-subtle">待ち…</p>
         )}
-        {revealed && state.lastReveal ? (
-          <p className="mt-3 text-center text-sm text-fg">
-            {state.lastReveal.winner === null
-              ? "あいこ"
-              : `${seatLabel(state.lastReveal.winner)}の勝ち · 星を獲得`}
-          </p>
-        ) : null}
       </div>
     </div>
   );
