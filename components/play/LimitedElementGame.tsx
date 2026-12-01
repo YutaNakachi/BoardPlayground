@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { LimitedElementBoard } from "@/components/play/limited-element/LimitedElementBoard";
 import {
   LE_FLIP_MS,
   LE_REVEAL_TOTAL_MS,
   LE_RESULT_MS,
-  LIMITED_ELEMENT_FX_CSS,
+  LE_STAR_MS,
+  LE_TURN_HALF_MS,
 } from "@/components/play/limited-element/limitedElementFx";
+import { ElementCard, ElementHandFan } from "@/components/play/limited-element/ElementCard";
+import "@/components/play/limited-element/limited-element.css";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
@@ -29,7 +32,7 @@ import {
   chooseMove,
   type LimitedCpuDifficulty,
 } from "@/lib/play/limited-element/ai";
-import { ELEMENT_LABEL, playerDisplayName } from "@/lib/play/limited-element/labels";
+import { playerDisplayName } from "@/lib/play/limited-element/labels";
 import {
   applyReveal,
   commitPlay,
@@ -68,7 +71,7 @@ export function LimitedElementGame() {
   const [picked, setPicked] = useState<ElementKind | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [starTransfer, setStarTransfer] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [handoffSeat, setHandoffSeat] = useState<PlayerId>(0);
   /** 公開演出中は解決前のスナップショットを盤に出す */
   const [showcase, setShowcase] = useState<LimitedElementState | null>(null);
@@ -101,7 +104,7 @@ export function LimitedElementGame() {
     setPicked(null);
     setRevealing(false);
     setRevealed(false);
-    setStarTransfer(false);
+    setSettled(false);
     setShowcase(null);
     setPlayMode({ mode: "local" });
   }, [setPlayMode]);
@@ -115,7 +118,7 @@ export function LimitedElementGame() {
     setPicked(null);
     setRevealing(false);
     setRevealed(false);
-    setStarTransfer(false);
+    setSettled(false);
     setShowcase(null);
     busyRef.current = false;
     revealGen.current += 1;
@@ -146,27 +149,22 @@ export function LimitedElementGame() {
       setShowcase(snapshot);
       setRevealing(true);
       setRevealed(false);
-      setStarTransfer(false);
-      playSfx("card-pick");
-
+      setSettled(false);
       const reduced = prefersReducedMotion();
       const flipWait = reduced ? 0 : LE_FLIP_MS;
-      const resultWait = reduced ? 80 : LE_RESULT_MS;
-      const totalWait = reduced ? 200 : LE_REVEAL_TOTAL_MS;
+      const resultWait = reduced ? 0 : LE_RESULT_MS;
+      const totalWait = reduced ? 850 : LE_REVEAL_TOTAL_MS;
 
       window.setTimeout(() => {
         if (revealGen.current !== gen) return;
         setRevealed(true);
         playSfx("card-flip");
-        playSfx("reveal", { delayMs: 80 });
+        playSfx("reveal", { delayMs: reduced ? 0 : 80 });
       }, flipWait);
 
       window.setTimeout(() => {
         if (revealGen.current !== gen) return;
-        setStarTransfer(
-          resolved.lastReveal?.winner != null &&
-            resolved.lastReveal.loser != null
-        );
+        setSettled(true);
         if (resolved.lastReveal?.winner != null) {
           const humanWon = resolved.lastReveal.winner === humanSeat;
           playSfx(humanWon ? "win" : "lose", { volume: 0.7 });
@@ -185,7 +183,7 @@ export function LimitedElementGame() {
         setShowcase(null);
         setRevealing(false);
         setRevealed(false);
-        setStarTransfer(false);
+        setSettled(false);
         setPicked(null);
         busyRef.current = false;
         if (resolved.phase === "game-over") {
@@ -284,6 +282,11 @@ export function LimitedElementGame() {
   if (phase === "setup") {
     return (
       <PlaySetupCard title="リミテッド・エレメント" description={GAME_DESCRIPTION}>
+        <div className="le-setup-preview" aria-hidden="true">
+          <div><ElementCard kind="rock" /></div>
+          <div><ElementCard kind="scissors" /></div>
+          <div><ElementCard kind="paper" /></div>
+        </div>
         <PlaySetupSection label="モード">
           <div className="flex flex-wrap justify-center gap-2">
             {(
@@ -391,7 +394,7 @@ export function LimitedElementGame() {
     bannerSeat = state.activePair?.a ?? humanSeat;
     bannerLabel = "勝負";
     const reveal = displayState.lastReveal;
-    if (revealed && reveal) {
+    if (settled && reveal) {
       notice =
         reveal.winner === null
           ? "あいこ"
@@ -437,9 +440,14 @@ export function LimitedElementGame() {
     ) : null;
 
   return (
-    <div className="mx-auto w-full max-w-lg space-y-2 sm:space-y-3">
-      <style>{LIMITED_ELEMENT_FX_CSS}</style>
-
+    <div
+      className="le-scene mx-auto w-full max-w-lg space-y-2 sm:space-y-3"
+      style={{
+        "--le-turn-half": `${LE_TURN_HALF_MS}ms`,
+        "--le-turn-delay": `${LE_FLIP_MS - LE_TURN_HALF_MS}ms`,
+        "--le-flight-time": `${LE_STAR_MS}ms`,
+      } as CSSProperties}
+    >
       {isGameOver && result ? (
         <ResultPanel
           variant="inline"
@@ -472,52 +480,31 @@ export function LimitedElementGame() {
           state={displayState}
           board={board}
           seatLabel={seatLabel}
-          humanSeat={humanSeat}
+          previousBoard={settled ? getPublicBoard(state) : null}
           revealing={revealing}
           revealed={revealed}
-          starTransfer={starTransfer}
+          settled={settled}
+          starTransfer={settled && !prefersReducedMotion()}
         />
       </div>
 
-      {!isGameOver && humanTurn ? (
-        <div className="space-y-2">
-          <p className="text-center text-xs text-fg-muted">あなたの手札</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(["rock", "scissors", "paper"] as const).map((kind) => {
-              const count =
-                selecting !== null
-                  ? state.players[selecting]?.hand[kind] ?? 0
-                  : 0;
-              const disabled = count <= 0 || !legal.includes(kind);
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => {
-                    setPicked(kind);
-                    playSfx("select");
-                  }}
-                  className={`min-h-11 rounded-xl border px-2 py-3 text-center transition ${
-                    picked === kind
-                      ? "border-accent bg-accent/15 text-fg"
-                      : "border-surface-border bg-surface-overlay text-fg"
-                  } ${disabled ? "cursor-not-allowed opacity-40" : "hover:border-accent/50"}`}
-                >
-                  <span className="block text-sm font-bold">
-                    {ELEMENT_LABEL[kind]}
-                  </span>
-                  <span className="block text-xs text-fg-muted">残り{count}</span>
-                </button>
-              );
-            })}
-          </div>
+      {humanTurn && selecting !== null ? (
+        <div className="space-y-1">
+          <ElementHandFan
+            hand={state.players[selecting].hand}
+            legal={legal}
+            picked={picked}
+            onPick={(kind) => {
+              setPicked(kind);
+              playSfx("card-pick");
+            }}
+          />
           <div className="flex justify-center">
             <button
               type="button"
               disabled={picked === null}
               onClick={handleConfirm}
-              className="btn-primary btn-md min-w-[8rem]"
+              className="btn-primary btn-md min-h-11 min-w-[8rem]"
             >
               確定
             </button>
