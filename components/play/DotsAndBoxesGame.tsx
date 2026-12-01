@@ -23,6 +23,11 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  DB_FX_CSS,
+  DbSparkles,
+  useDbBoxFx,
+} from "@/components/play/dots-and-boxes/dots-and-boxes-fx";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineDotsBoxesSize } from "@/hooks/useOnlineDotsBoxesSize";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -277,6 +282,10 @@ export function DotsAndBoxesGame() {
     [horizontalEdges, verticalEdges, activeState.edgeOwners]
   );
   const lastEdges = useLastPlaced(edgeOwnerCells, isEmptyEdge);
+  const boxFx = useDbBoxFx(
+    activeState.owners,
+    Object.keys(activeState.edgeOwners).length
+  );
 
   const roomPlayers = isOnline ? online.players : [];
 
@@ -372,6 +381,7 @@ export function DotsAndBoxesGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
+      <style>{DB_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -425,6 +435,7 @@ export function DotsAndBoxesGame() {
                 ? "相手の手番です"
                 : "線を1本引く"
           }
+          notice={boxFx.streak >= 2 ? `${boxFx.streak}箱連続！` : undefined}
         />
       )}
 
@@ -439,17 +450,38 @@ export function DotsAndBoxesGame() {
             if (owner === null) return null;
             const row = Math.floor(index / cols);
             const col = index % cols;
+            const delay = boxFx.boxes.get(index);
+            const fresh = delay !== undefined;
+            const rectProps = {
+              x: (col * 100) / cols,
+              y: (row * 100) / rows,
+              width: 100 / cols,
+              height: 100 / rows,
+              fill: getPlayerFill(owner),
+            };
             return (
-              <rect
-                key={`fill-${index}`}
-                x={(col * 100) / cols}
-                y={(row * 100) / rows}
-                width={100 / cols}
-                height={100 / rows}
-                fill={getPlayerFill(owner)}
-                opacity="0.18"
-                className="animate-piece-in origin-center [transform-box:fill-box] motion-reduce:animate-none"
-              />
+              <g key={`fill-${index}`}>
+                <rect
+                  key={fresh ? `fill-${boxFx.seq}` : "fill"}
+                  {...rectProps}
+                  opacity="0.18"
+                  className={
+                    fresh
+                      ? "db-fill"
+                      : "animate-piece-in origin-center [transform-box:fill-box] motion-reduce:animate-none"
+                  }
+                  style={fresh ? { animationDelay: `${delay}ms` } : undefined}
+                />
+                {fresh ? (
+                  // 完成した箱に色が広がる
+                  <rect
+                    key={`wash-${boxFx.seq}`}
+                    {...rectProps}
+                    className="db-box db-wash pointer-events-none"
+                    style={{ animationDelay: `${delay}ms` }}
+                  />
+                ) : null}
+              </g>
             );
           })}
           {Array.from({ length: rows + 1 }, (_, row) =>
@@ -471,11 +503,16 @@ export function DotsAndBoxesGame() {
             const col = index % cols;
             const x = ((col + 0.5) * 100) / cols;
             const y = ((row + 0.5) * 100) / rows;
+            const delay = boxFx.boxes.get(index);
+            const fresh = delay !== undefined;
             return (
+              <g key={`box-${index}`}>
               <text
-                key={`box-${index}`}
+                key={fresh ? `num-${boxFx.seq}` : "num"}
                 x={x}
                 y={y}
+                className={fresh ? "db-box db-num" : undefined}
+                style={fresh ? { animationDelay: `${delay + 120}ms` } : undefined}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={rows >= 5 ? "5" : "7"}
@@ -484,6 +521,17 @@ export function DotsAndBoxesGame() {
               >
                 {owner + 1}
               </text>
+              {fresh ? (
+                <DbSparkles
+                  key={`spark-${boxFx.seq}`}
+                  cx={x}
+                  cy={y}
+                  reach={Math.min(100 / cols, 100 / rows) * 0.62}
+                  color={getPlayerFill(owner)}
+                  delayMs={delay + 60}
+                />
+              ) : null}
+              </g>
             );
           })}
 
@@ -512,7 +560,10 @@ export function DotsAndBoxesGame() {
                   strokeDasharray={drawn || hoverEdge === key ? undefined : "1.5 2"}
                   strokeLinecap="round"
                   opacity={!drawn && hoverEdge === key ? 0.6 : 1}
-                  className="pointer-events-none"
+                  pathLength={drawn ? 1 : undefined}
+                  className={`pointer-events-none ${
+                    drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? "db-draw" : ""
+                  }`}
                 />
                 {drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? (
                   <line
@@ -580,7 +631,10 @@ export function DotsAndBoxesGame() {
                   strokeDasharray={drawn || hoverEdge === key ? undefined : "1.5 2"}
                   strokeLinecap="round"
                   opacity={!drawn && hoverEdge === key ? 0.6 : 1}
-                  className="pointer-events-none"
+                  pathLength={drawn ? 1 : undefined}
+                  className={`pointer-events-none ${
+                    drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? "db-draw" : ""
+                  }`}
                 />
                 {drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? (
                   <line
