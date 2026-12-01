@@ -19,13 +19,17 @@ import {
   LAST_MOVE_RING_CLASS,
   LEGAL_CELL_RING_CLASS,
   LEGAL_DOT_CLASS,
-  PIECE_IN_CLASS,
   PIECE_TRANSITION_CLASS,
   PLAY_STACK_CLASS,
   SELECTED_RING_CLASS,
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  CheckersFxLayer,
+  isCheckersSlideTarget,
+  useCheckersFx,
+} from "@/components/play/checkers/CheckersFx";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -290,6 +294,10 @@ export function CheckersGame() {
     [activeBoard]
   );
   const lastPlaced = useLastPlaced(ownerCells, isEmptyCell);
+  const { fx, finale } = useCheckersFx(
+    activeBoard,
+    activePhase === "game-over" ? activeWinner : null
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -413,12 +421,14 @@ export function CheckersGame() {
       )}
 
       <div data-board className={boardFrameClass("wood", "max-w-md p-1.5 sm:p-2.5")}>
+      <div className="relative">
       <div className="grid grid-cols-8 overflow-hidden rounded-md ring-1 ring-black/40">
         {activeBoard.map((piece, index) => {
           const dark = isDarkSquare(index);
           const isDest = destinations.some((m) => m.to === index);
           const isFrom = jumpFrom === index;
           const isLast = lastPlaced.has(index);
+          const sliding = isCheckersSlideTarget(fx, index);
           return (
             <button
               key={index}
@@ -443,7 +453,7 @@ export function CheckersGame() {
             >
               {piece ? (
                 <span
-                  className={`flex h-[74%] w-[74%] items-center justify-center rounded-full ${PIECE_TRANSITION_CLASS} ${isLast ? PIECE_IN_CLASS : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""} ${playerPieceClasses(piece.player)}`}
+                  className={`flex h-[74%] w-[74%] items-center justify-center rounded-full ${PIECE_TRANSITION_CLASS} ${sliding ? "opacity-0" : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""} ${playerPieceClasses(piece.player)}`}
                 >
                   {piece.king ? (
                     <span className="flex size-full items-center justify-center" aria-hidden>
@@ -461,6 +471,8 @@ export function CheckersGame() {
             </button>
           );
         })}
+      </div>
+      <CheckersFxLayer fx={fx} finale={finale} />
       </div>
       </div>
 
