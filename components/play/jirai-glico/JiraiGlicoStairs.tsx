@@ -1,170 +1,132 @@
-"use client";
-
-import { getPlayerTurnStyle } from "@/lib/player-colors";
-import {
-  GOAL_STEP,
-  type PlayerId,
-  type RevealedMine,
-} from "@/lib/play/jirai-glico";
+import { GOAL_STEP, type RevealedMine } from "@/lib/play/jirai-glico";
+import styles from "./jirai.module.css";
 
 type Props = {
-  positions: [number, number];
-  /** 視点プレイヤーの未公開地雷（自分だけ） */
-  ownMines: number[];
-  revealed: RevealedMine[];
-  viewer: PlayerId | null;
-  highlightStep?: number | null;
+  positions: readonly [number, number];
+  ownMines: readonly number[];
+  revealed: readonly RevealedMine[];
   explodeStep?: number | null;
-  /** さらに詰めた表示（地雷配置フェーズなど） */
-  compact?: boolean;
+  goal?: boolean;
+  jumping?: number | null;
+  falling?: boolean;
 };
 
-/** 表示専用。4列に折りたたみ、上ほど高い段。 */
-const COLS = 4;
-const STEPS = GOAL_STEP + 1; // 0..46
+const steps = Array.from({ length: GOAL_STEP + 1 }, (_, index) => GOAL_STEP - index);
+// 準備画面と対局画面は排他的なので、SVG の参照 ID を共通にできる。
+const SVG_ID = "jirai-glico-";
 
-function displayStep(step: number): number {
-  return Math.min(Math.max(0, step), GOAL_STEP);
+function point(step: number) {
+  const progress = Math.min(step, GOAL_STEP) / GOAL_STEP;
+  return { x: 102 + 342 * progress, y: 324 - 233 * progress, w: 74 - 43 * progress };
 }
 
-/** 列ごと・高い段が上。列0が低段側。 */
-function columnSteps(col: number): number[] {
-  const perCol = Math.ceil(STEPS / COLS);
-  const start = col * perCol;
-  const end = Math.min(STEPS - 1, start + perCol - 1);
-  const steps: number[] = [];
-  for (let s = end; s >= start; s -= 1) steps.push(s);
-  return steps;
-}
-
-export function JiraiGlicoStairs({
-  positions,
-  ownMines,
-  revealed,
-  viewer,
-  highlightStep = null,
-  explodeStep = null,
-  compact = false,
-}: Props) {
-  const shown: [number, number] = [
-    displayStep(positions[0]),
-    displayStep(positions[1]),
-  ];
-  const hi =
-    highlightStep === null || highlightStep === undefined
-      ? null
-      : displayStep(highlightStep);
-  const boom =
-    explodeStep === null || explodeStep === undefined
-      ? null
-      : displayStep(explodeStep);
-
+export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, goal, jumping, falling }: Props) {
+  const id = SVG_ID;
+  const blast = explodeStep == null ? null : point(explodeStep);
   return (
-    <div
-      data-board
-      className={`rounded-2xl border border-surface-border bg-surface-raised ${
-        compact ? "p-1.5" : "p-2 sm:p-2.5"
-      }`}
-      role="group"
-      aria-label="階段（0〜46段）"
-    >
-      <div
-        className={`grid grid-cols-4 ${compact ? "gap-0.5" : "gap-1"}`}
-      >
-        {Array.from({ length: COLS }, (_, col) => (
-          <div
-            key={col}
-            className={`flex flex-col ${compact ? "gap-px" : "gap-0.5"}`}
-          >
-            {columnSteps(col).map((step) => {
-              const ownMark = ownMines.includes(step);
-              const revealedHere = revealed.filter((m) => m.step === step);
-              const tokens = ([0, 1] as PlayerId[]).filter(
-                (p) => shown[p] === step
-              );
-              const isGoal = step === GOAL_STEP;
-              const exploding = boom === step;
-              const highlighted = hi === step;
-
-              return (
-                <div
-                  key={step}
-                  aria-label={`${step}段目`}
-                  className={`relative flex items-center justify-between rounded-sm border ${
-                    compact
-                      ? "min-h-[14px] px-0.5 py-px"
-                      : "min-h-[18px] px-1 py-0.5 sm:min-h-[20px]"
-                  } ${
-                    isGoal
-                      ? "border-accent/50 bg-accent/10"
-                      : "border-surface-border/80 bg-surface-overlay/50"
-                  } ${highlighted ? "ring-1 ring-accent" : ""}`}
-                >
-                  <span
-                    className={`tabular-nums leading-none ${
-                      compact ? "text-[8px]" : "text-[9px] sm:text-[10px]"
-                    } ${isGoal ? "font-bold text-accent" : "text-fg-subtle"}`}
-                  >
-                    {step}
-                  </span>
-                  <span className="flex items-center gap-px">
-                    {ownMark && (
-                      <span
-                        aria-label="自分の地雷"
-                        className={`inline-block rounded-[1px] bg-accent-warm ${
-                          compact ? "size-1" : "size-1.5"
-                        }`}
-                      />
-                    )}
-                    {revealedHere.map((m) => (
-                      <span
-                        key={`${m.owner}-${m.step}-${m.disabled}`}
-                        aria-label={
-                          m.disabled
-                            ? `公開・無効の地雷（プレイヤー${m.owner + 1}）`
-                            : `公開中の地雷（プレイヤー${m.owner + 1}）`
-                        }
-                        className={`inline-block rounded-[1px] ${
-                          compact ? "size-1" : "size-1.5"
-                        } ${
-                          m.disabled ? "bg-fg-subtle/50" : "bg-accent-strong"
-                        }`}
-                      />
-                    ))}
-                    {tokens.map((p) => {
-                      const style = getPlayerTurnStyle(p);
-                      return (
-                        <span
-                          key={p}
-                          aria-label={`プレイヤー${p + 1}のコマ`}
-                          className={`inline-block rounded-full ${style.piece} ${
-                            compact ? "size-1.5" : "size-2 sm:size-2.5"
-                          }`}
-                        />
-                      );
-                    })}
-                  </span>
-                  {exploding && (
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 animate-ping rounded-sm bg-accent-strong/40 motion-reduce:animate-none"
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <p
-        className={`text-center text-fg-subtle ${
-          compact ? "mt-1 text-[9px]" : "mt-1.5 text-[10px] sm:text-xs"
-        }`}
-      >
-        46段以上はゴール位置に表示
-        {viewer !== null ? " · 暖色＝自分の地雷" : ""}
-        {" · "}濃いピンク＝公開地雷
-      </p>
-    </div>
+    <svg viewBox="0 0 560 352" className="block w-full rounded-2xl border border-surface-border"
+      role="img" aria-label={`神社の石段。先手${Math.min(positions[0], GOAL_STEP)}段、後手${Math.min(positions[1], GOAL_STEP)}段`}>
+      <defs>
+        <linearGradient id={id + "sky"} x2="0%" y2="100%">
+          <stop stopColor="hsl(240 26% 17%)" />
+          <stop offset=".46" stopColor="hsl(340 28% 43%)" />
+          <stop offset="1" stopColor="hsl(25 72% 71%)" />
+        </linearGradient>
+        <linearGradient id={id + "stone"}>
+          <stop stopColor="hsl(27 21% 53%)" />
+          <stop offset=".65" stopColor="hsl(26 22% 68%)" />
+          <stop offset="1" stopColor="hsl(35 10% 49%)" />
+        </linearGradient>
+        <radialGradient id={id + "glow"}>
+          <stop stopColor="hsl(47 100% 93%)" />
+          <stop offset=".32" stopColor="hsl(34 100% 72%)" stopOpacity=".85" />
+          <stop offset="1" stopColor="hsl(29 100% 65%)" stopOpacity="0" />
+        </radialGradient>
+        <path id={id + "tree"} d="M-4 0 -3-71 -21-45 -14-72 -27-67 -12-91 -18-88 0-122 17-87 11-90 29-67 14-72 22-43 4-63 5 0Z" />
+        <g id={id + "lantern"}>
+          <path d="M-17 0v-5h11v-30h-8v-18h-6l20-13 20 13h-6v18H6v30h11v5Z" fill="hsl(228 13% 17%)" />
+          <path d="M-8-51h16v12H-8Z" fill="hsl(35 95% 75%)" />
+          <path d="M0-51v12" stroke="hsl(14 20% 34%)" strokeWidth="2" />
+        </g>
+      </defs>
+      <rect width="560" height="352" fill={`url(#${id}sky)`} />
+      <circle cx="346" cy="101" r="56" fill={`url(#${id}glow)`} opacity=".6" />
+      <circle cx="346" cy="101" r="24" fill="hsl(28 91% 83%)" />
+      <path d="M0 175 67 127 103 139 178 105 218 136 280 121 337 164 422 117 477 131 560 98V352H0Z" fill="hsl(319 12% 29%)" />
+      <path d="M0 234 43 201 110 193 183 155 222 173 301 160 361 179 424 132 473 112 560 137V352H0Z" fill="hsl(253 10% 24%)" />
+      {Array.from({ length: 17 }, (_, index) => (
+        <use key={index} href={`#${id}tree`} fill="hsl(248 12% 20%)"
+          transform={`translate(${index * 35} ${244 - index * 6 + (index % 3) * 8}) scale(${.48 + (index % 4) * .16})`} />
+      ))}
+      <path d="M0 272 82 246 158 253 220 211 282 195 347 157 420 112 480 98 560 124V352H0Z" fill="hsl(218 14% 17%)" />
+      {Array.from({ length: 10 }, (_, index) => (
+        <use key={index} href={`#${id}tree`} fill={index % 2 ? "hsl(218 15% 15%)" : "hsl(218 19% 13%)"}
+          transform={`translate(${244 + index * 35} ${351 - index * 16}) scale(${1.12 - index * .06})`} />
+      ))}
+      <g className={blast ? styles.shake : undefined}>
+        {steps.map((step) => {
+          const { x, y, w } = point(step);
+          return (
+            <g key={step}>
+              <path d={`M${x - w} ${y}h${2 * w}l7 4H${x - w + 7}Z`} fill={`url(#${id}stone)`} />
+              <path d={`M${x - w + 7} ${y + 4}h${2 * w}v3h${-2 * w}Z`} fill="hsl(270 4% 31%)" />
+              {step % 3 === 0 && <path d={`M${x - w + 10} ${y + 2}h${w * .32}`} stroke="hsl(87 19% 38%)" />}
+            </g>
+          );
+        })}
+        <g transform="translate(444 91)">
+          {goal && <circle cy="-24" r="68" fill={`url(#${id}glow)`} className={styles.goal} />}
+          <path d="M-21 0l3-52h6l-1 52m34 0-3-52h-6l1 52M-29-38h58v5h-58Z" fill="hsl(9 47% 45%)" />
+          <path d="M-33-61Q0-51 33-61l-4 8Q0-45-29-53Z" fill="hsl(250 17% 17%)" />
+          <path d="M-27-50h54v5h-54Z" fill="hsl(14 53% 59%)" />
+        </g>
+        {[0, 12, 26, 38].map((step, index) => {
+          const { x, y, w } = point(step);
+          return <use key={step} href={`#${id}lantern`} transform={`translate(${index % 2 ? x + w + 16 : x - w - 13} ${y + 4}) scale(${.77 - index * .13})`} />;
+        })}
+        {steps.filter((step) => step === GOAL_STEP || step % 10 === 0).map((step) => {
+          const { x, y, w } = point(step);
+          return <text key={step} x={x + w + 15} y={y + 12} fill="hsl(25 63% 91%)" fontSize="18" fontWeight="700">{step}</text>;
+        })}
+        {ownMines.map((step) => {
+          const { x, y } = point(step);
+          return <path key={step} d={`M${x} ${y - 4}l6 5-6 5-6-5Z`} fill="hsl(38 94% 74%)" stroke="hsl(20 32% 25%)" />;
+        })}
+        {revealed.map((mine) => {
+          const { x, y } = point(mine.step);
+          const cx = x + (mine.owner === 0 ? -10 : 10);
+          return <ellipse key={`${mine.owner}-${mine.step}`} cx={cx} cy={y + 2}
+            rx={mine.disabled ? 9 : 5} ry="3.5" fill={mine.disabled ? "hsl(270 9% 15%)" : "hsl(38 90% 76%)"} />;
+        })}
+        {positions.map((step, player) => {
+          const { x, y } = point(step);
+          return (
+            <g key={player} transform={`translate(${x + (player === 0 ? -17 : 17)} ${y + 4})`}>
+              <ellipse rx="9" ry="2.7" fill="hsl(250 14% 16%)" opacity=".6" />
+              <g key={step} className={jumping === player ? (falling ? styles.tumble : styles.hop) : undefined}>
+                <g fill="currentColor" className={player === 0 ? "text-rose-300" : "text-sky-300"} stroke="hsl(245 14% 17%)" strokeWidth="1.4">
+                  <circle cy="-27" r="5" />
+                  <path d="M-5-21q5-3 10 0l5 9-4 2-3-5v6l4 8-5 1-3-7-3 7-5-1 4-8v-6l-3 5-4-2Z" />
+                </g>
+              </g>
+            </g>
+          );
+        })}
+      </g>
+      {blast && (
+        <g transform={`translate(${blast.x} ${blast.y})`}>
+          <circle r="43" fill={`url(#${id}glow)`} className={styles.flash} />
+          <path d="M-21-5a12 12 0 0 1 9-16 15 15 0 0 1 29 4 13 13 0 1 1-2 25h-25a12 12 0 0 1-11-13Z"
+            fill="hsl(300 8% 36%)" className={styles.smoke} />
+        </g>
+      )}
+      {goal && Array.from({ length: 28 }, (_, index) => (
+        <g key={index} transform={`translate(${341 + (index * 37) % 202} ${18 + (index * 23) % 104})`}>
+          <rect width="5" height="9" rx="1" fill="currentColor"
+            className={`${styles.confetti} ${["text-amber-200", "text-rose-300", "text-sky-200"][index % 3]}`}
+            style={{ animationDelay: `${index * 22}ms` }} />
+        </g>
+      ))}
+    </svg>
   );
 }

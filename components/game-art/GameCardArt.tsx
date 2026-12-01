@@ -23,6 +23,11 @@ import brandubhCover from "@/public/games/brandubh/catalog-cover.webp";
 import klondikeCover from "@/public/games/klondike/catalog-cover.webp";
 import spiderCover from "@/public/games/spider/catalog-cover.webp";
 import mahjongSolitaireCover from "@/public/games/mahjong-solitaire/catalog-cover.webp";
+import fiveFormsCover from "@/public/games/five-forms/catalog-cover.webp";
+import givenFourCover from "@/public/games/given-four/catalog-cover.webp";
+import limitedElementCover from "@/public/games/limited-element/catalog-cover.webp";
+import jiraiGlicoCover from "@/public/games/jirai-glico/catalog-cover.webp";
+import { showFullCatalogCover } from "@/lib/catalog-cover";
 import type { ReactNode } from "react";
 import type { GameMeta } from "@/lib/games";
 
@@ -318,6 +323,10 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "slide-puzzle": slidePuzzleCover,
   "hasami-shogi": hasamiShogiCover,
   brandubh: brandubhCover,
+  "five-forms": fiveFormsCover,
+  "given-four": givenFourCover,
+  "limited-element": limitedElementCover,
+  "jirai-glico": jiraiGlicoCover,
   klondike: klondikeCover,
   spider: spiderCover,
   "mahjong-solitaire": mahjongSolitaireCover,
@@ -326,7 +335,7 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
 export function GameCardArt({ game }: Props) {
   const cover = CATALOG_COVERS[game.slug];
   const Preview = PREVIEWS[game.slug];
-  const showFullBoard = game.slug === "hasami-shogi" || game.slug === "brandubh";
+  const showFullBoard = showFullCatalogCover(game.slug);
 
   return (
     <ArtFrame gradient={bannerGradient(game)}>

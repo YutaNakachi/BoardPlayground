@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { FormCardView } from "@/components/play/five-forms/FormCardView";
+import { FiveFormsPiece } from "@/components/play/five-forms/FiveFormsPiece";
 import {
+  FiveFormsCardSwapLayer,
   FiveFormsFxLayer,
+  TempleMark,
   isFiveFormsFxTarget,
   useFiveFormsFx,
 } from "@/components/play/five-forms/FiveFormsFx";
@@ -19,14 +22,13 @@ import {
   CELL_FOCUS_CLASS,
   CELL_HOVER_CLASS,
   LAST_MOVE_RING_CLASS,
-  LEGAL_CELL_RING_CLASS,
-  LEGAL_DOT_CLASS,
   PIECE_IN_CLASS,
   SELECTED_RING_CLASS,
 } from "@/components/play/shared/board-ui";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
+import { resolveOutcomeSfx } from "@/lib/sfx";
 import { chooseMove } from "@/lib/play/five-forms/ai";
 import {
   GOTE_TEMPLE,
@@ -57,26 +59,6 @@ const REASONS = {
 
 type LastPlay = { from: number; to: number } | null;
 
-function PieceGlyph({ player, kind }: { player: Player; kind: "master" | "student" }) {
-  const master = kind === "master";
-  return (
-    <span
-      aria-hidden
-      className={[
-        "pointer-events-none relative grid h-[78%] w-[78%] place-items-center rounded-full shadow-sm",
-        player === 0
-          ? "bg-gradient-to-br from-sky-200 to-sky-500 text-board-ink"
-          : "bg-gradient-to-br from-rose-200 to-rose-500 text-board-ink",
-        master ? "ring-2 ring-amber-200/90" : "ring-1 ring-black/20",
-      ].join(" ")}
-    >
-      <span className={`font-serif font-bold leading-none ${master ? "text-base sm:text-lg" : "text-sm sm:text-base"}`}>
-        {master ? "師" : "弟"}
-      </span>
-    </span>
-  );
-}
-
 export function FiveFormsGame() {
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
   const [dealPreview, setDealPreview] = useState<DealResult>(() => dealFiveForms());
@@ -89,6 +71,9 @@ export function FiveFormsGame() {
   const [selectedPiece, setSelectedPiece] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
+
+  const handSlotRefs = useRef<Partial<Record<string, HTMLElement | null>>>({});
+  const sharedSlotRef = useRef<HTMLElement | null>(null);
 
   const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, setHumanSeat, humanTurn, isCpuMatch, prepareLocalStart } =
     useLocalCpuMatch({
@@ -145,21 +130,45 @@ export function FiveFormsGame() {
     setDealPreview(dealFiveForms());
   }
 
-  const { fx, finale } = useFiveFormsFx(state.board, state.result?.winner ?? null);
+  const slotApi = useMemo(
+    () => ({
+      hand: (player: Player, index: 0 | 1) => handSlotRefs.current[`${player}-${index}`] ?? null,
+      shared: () => sharedSlotRef.current,
+    }),
+    []
+  );
+
+  const { fx, finale, cardSwap } = useFiveFormsFx(
+    state.board,
+    state.hands,
+    state.shared,
+    state.result,
+    slotApi
+  );
+
   const sfxCells = useMemo(
     () => state.board.map((cell) => (cell ? `${cell.player}-${cell.kind}` : null)),
     [state.board]
   );
   usePieceMoveSfx(sfxCells, {
     place: "wood-place",
+    capture: "capture",
     slide: "slide",
     landDelayMs: fx?.slideMs ?? 0,
     captureStepMs: 120,
   });
   useSfxOnChange(state.result?.reason ?? null, (reason) => {
-    if (reason === "capture" || reason === "temple") {
-      playSfx("sparkle", { delayMs: fx?.slideMs ?? 0 });
+    if (reason === "limit") {
+      playSfx("finish");
+      return;
     }
+    if (reason !== "capture" && reason !== "temple") return;
+    const outcome = resolveOutcomeSfx({
+      winners: state.result?.winner == null ? [] : [state.result.winner],
+      draw: state.result?.winner == null,
+      perspectiveSeat: isCpuMatch ? humanSeat : null,
+    });
+    playSfx(outcome, { delayMs: (fx?.slideMs ?? 0) + 80 });
   });
 
   const canPlay = hasAnyPlayMove(state);
@@ -178,7 +187,11 @@ export function FiveFormsGame() {
       applyMove(state, { type: "pass", cardIndex: index });
       return;
     }
-    setSelectedCard((prev) => (prev === index ? null : index));
+    setSelectedCard((prev) => {
+      const next = prev === index ? null : index;
+      if (next !== null) playSfx("card-pick", { volume: 0.85 });
+      return next;
+    });
     setSelectedPiece(null);
     setNotice(null);
   }
@@ -256,9 +269,46 @@ export function FiveFormsGame() {
   const topPlayer: Player = 1;
   const bottomPlayer: Player = 0;
   const handInteractive = (player: Player) => humanTurn && player === current && !result;
+  const swappingHandKey =
+    cardSwap != null ? `${cardSwap.player}-${cardSwap.cardIndex}` : null;
+
+  function renderHand(player: Player, side: "top" | "bottom") {
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+        <span className="w-full text-center text-[10px] text-fg-muted sm:w-auto sm:text-xs">
+          {playerLabel(player)}の手札
+        </span>
+        {state.hands[player].map((cardId, index) => {
+          const slotKey = `${player}-${index}`;
+          const ghost = swappingHandKey === slotKey;
+          return (
+            <div
+              key={`${side}-${slotKey}`}
+              ref={(el) => {
+                handSlotRefs.current[slotKey] = el;
+              }}
+              className="inline-flex"
+            >
+              <FormCardView
+                cardId={cardId}
+                viewer={player}
+                flipped={side === "top"}
+                selected={handInteractive(player) && selectedCard === index}
+                disabled={!handInteractive(player)}
+                dimmed={!handInteractive(player)}
+                ghost={ghost}
+                onClick={handInteractive(player) ? () => selectCard(index as 0 | 1) : undefined}
+              />
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-3">
+    <div className="mx-auto w-full max-w-xl space-y-1.5 sm:space-y-3">
+      <FiveFormsCardSwapLayer swap={cardSwap} />
       {result ? (
         <ResultPanel
           variant="inline"
@@ -279,25 +329,12 @@ export function FiveFormsGame() {
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <span className="text-xs text-fg-muted">{playerLabel(topPlayer)}の手札</span>
-        {state.hands[topPlayer].map((cardId, index) => (
-          <FormCardView
-            key={`top-${cardId}-${index}`}
-            cardId={cardId}
-            viewer={topPlayer}
-            selected={handInteractive(topPlayer) && selectedCard === index}
-            disabled={!handInteractive(topPlayer)}
-            dimmed={!handInteractive(topPlayer)}
-            onClick={handInteractive(topPlayer) ? () => selectCard(index as 0 | 1) : undefined}
-          />
-        ))}
-      </div>
+      {renderHand(topPlayer, "top")}
 
-      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-        <div data-board className={boardFrameClass("wood", "w-full min-w-0 flex-1 p-1.5 sm:p-2.5")}>
-          <div className="p-1" role="group" aria-label="盤面">
-            <div className="relative mx-auto grid max-w-[min(100%,22rem)] grid-cols-5 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
+      <div className="flex flex-row items-center gap-1.5 sm:gap-3">
+        <div data-board className={boardFrameClass("wood", "min-w-0 flex-1 p-1 sm:p-2.5")}>
+          <div className="p-0.5 sm:p-1" role="group" aria-label="盤面">
+            <div className="relative mx-auto grid max-w-[min(100%,17.5rem)] grid-cols-5 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70 sm:max-w-[min(100%,22rem)]">
               {state.board.map((piece, index) => {
                 const target = pieceTargets.has(index);
                 const canSelectPiece = movable.has(index);
@@ -308,15 +345,18 @@ export function FiveFormsGame() {
                 const animating = isFiveFormsFxTarget(fx, index);
                 const isLast = justMoved || lastPlay?.from === index;
                 const isTemple = index === SENTE_TEMPLE || index === GOTE_TEMPLE;
+                const captureTarget = target && piece != null && piece.player !== current;
                 const highlight = isSelected
                   ? SELECTED_RING_CLASS
-                  : target
-                    ? LEGAL_CELL_RING_CLASS
-                    : canSelectPiece
-                      ? "ring-2 ring-inset ring-sky-300/70"
-                      : isLast
-                        ? LAST_MOVE_RING_CLASS
-                        : "";
+                  : captureTarget
+                    ? "ring-2 ring-inset ring-rose-400 shadow-[0_0_12px_rgba(251,113,133,0.55)]"
+                    : target
+                      ? "ring-2 ring-inset ring-accent/70"
+                      : canSelectPiece
+                        ? "ring-2 ring-inset ring-sky-300/60"
+                        : isLast
+                          ? LAST_MOVE_RING_CLASS
+                          : "";
                 const label = piece
                   ? `${LABELS[piece.player]}の${piece.kind === "master" ? "師範" : "弟子"}`
                   : isTemple
@@ -328,21 +368,34 @@ export function FiveFormsGame() {
                     type="button"
                     disabled={result !== null || !humanTurn}
                     aria-pressed={isSelected}
-                    aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}${canSelectPiece ? "、動かせる駒" : ""}${isLast ? "、直前の一手" : ""}`}
+                    aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}${canSelectPiece ? "、動かせる駒" : ""}${captureTarget ? "、取れる" : ""}${isLast ? "、直前の一手" : ""}`}
                     onClick={() => selectCell(index)}
                     className={`relative grid aspect-square min-h-11 min-w-0 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br ${
-                      isTemple ? "from-board-wood-light to-board-wood" : "from-board-kaya to-board-kaya-dark"
+                      isTemple ? "from-[#f0d5c0] to-board-wood" : "from-board-kaya to-board-kaya-dark"
                     } ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight}`}
                   >
-                    {isTemple && !piece ? (
-                      <span aria-hidden className="absolute inset-1 rounded-sm border border-dashed border-board-ink/35" />
-                    ) : null}
+                    {isTemple ? <TempleMark /> : null}
                     {piece ? (
-                      <span className={`flex h-full w-full items-center justify-center ${justMoved && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""}`}>
-                        <PieceGlyph player={piece.player} kind={piece.kind} />
+                      <span
+                        className={`flex h-full w-full items-center justify-center ${justMoved && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""}`}
+                      >
+                        <FiveFormsPiece
+                          player={piece.player}
+                          kind={piece.kind}
+                          glow={canSelectPiece && !isSelected}
+                        />
                       </span>
                     ) : target ? (
-                      <span aria-hidden className={`${LEGAL_DOT_CLASS} size-[22%]`} />
+                      <span
+                        aria-hidden
+                        className="pointer-events-none block size-[26%] rounded-full bg-accent shadow-[0_0_0_2px_rgba(0,0,0,0.35),0_0_8px_rgba(255,92,138,0.55)]"
+                      />
+                    ) : null}
+                    {captureTarget ? (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-[14%] rounded-full border-2 border-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.65)]"
+                      />
                     ) : null}
                   </button>
                 );
@@ -352,30 +405,29 @@ export function FiveFormsGame() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-1 sm:w-[6.5rem]">
-          <span className="text-xs text-fg-muted">場の札</span>
-          <FormCardView cardId={state.shared} viewer={current} label={`場の型札`} />
+        <div className="flex w-[4.5rem] shrink-0 flex-col items-center gap-0.5 sm:w-[6.75rem] sm:gap-1">
+          <span className="text-[10px] text-fg-muted sm:text-xs">場の札</span>
+          <div
+            ref={(el) => {
+              sharedSlotRef.current = el;
+            }}
+            className="inline-flex"
+          >
+            <FormCardView
+              cardId={state.shared}
+              viewer={current}
+              ghost={cardSwap != null}
+              label="場の型札"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <span className="text-xs text-fg-muted">{playerLabel(bottomPlayer)}の手札</span>
-        {state.hands[bottomPlayer].map((cardId, index) => (
-          <FormCardView
-            key={`bottom-${cardId}-${index}`}
-            cardId={cardId}
-            viewer={bottomPlayer}
-            selected={handInteractive(bottomPlayer) && selectedCard === index}
-            disabled={!handInteractive(bottomPlayer)}
-            dimmed={!handInteractive(bottomPlayer)}
-            onClick={handInteractive(bottomPlayer) ? () => selectCard(index as 0 | 1) : undefined}
-          />
-        ))}
-      </div>
+      {renderHand(bottomPlayer, "bottom")}
 
       <div className={BOARD_ACTIONS_CLASS}>
-        <p className="text-center text-xs text-fg-muted">
-          先手：青（下）・後手：赤（上）・師＝師範・弟＝弟子・破線マス＝門
+        <p className="text-center text-[10px] text-fg-muted sm:text-xs">
+          先手：青縁（下）・後手：赤縁（上）・師＝師範・弟＝弟子・鳥居＝門
         </p>
       </div>
     </div>

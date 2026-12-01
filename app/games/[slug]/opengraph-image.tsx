@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
+import { showFullCatalogCover, UNLISTED_CATALOG_COVERS } from "@/lib/catalog-cover";
 import { getAllRegisteredGames, getRegisteredGameBySlug, ORIGIN_LABEL, type GameMeta } from "@/lib/games";
 import { SITE_NAME, SITE_NAME_EN } from "@/lib/site";
 
@@ -29,10 +30,10 @@ const CHIP_STYLE = {
 } as const;
 
 async function loadCover(game: GameMeta): Promise<string | null> {
-  if (game.listed === false) return null;
+  if (game.listed === false && !UNLISTED_CATALOG_COVERS.has(game.slug)) return null;
   try {
     const image = await readFile(join(process.cwd(), "public", "games", game.slug, "catalog-cover.webp"));
-    const showFullBoard = game.slug === "hasami-shogi" || game.slug === "brandubh";
+    const showFullBoard = showFullCatalogCover(game.slug);
     // OGP のレンダラーに渡す画像だけ WebP から JPEG に変換する。
     const jpeg = await sharp(image)
       .resize({
