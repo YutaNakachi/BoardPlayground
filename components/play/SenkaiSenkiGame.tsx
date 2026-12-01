@@ -512,6 +512,7 @@ export function SenkaiSenkiGame() {
                 })
           }
           notice={humanTurn ? (notice ?? undefined) : undefined}
+          subtitleLines={2}
         />
       )}
 
