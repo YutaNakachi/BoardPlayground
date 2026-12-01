@@ -143,6 +143,12 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - 余白はヘッダー・フッター・本文とも `lib/site-layout.ts` の `SITE_GUTTER_CLASS` / `SITE_CONTAINER_CLASS`
 - モバイル（375px）でもプレイ可能なレイアウト
 
+## デプロイ（Vercel）
+
+- 自動デプロイは **`main`（本番）と `preview/` で始まるブランチ（プレビュー）だけ**（`vercel.json` の `git.deploymentEnabled`）。無料枠のデプロイ回数上限に達したため（2026-12-01）。
+- 通常の作業ブランチはデプロイされない。コードのチェックは GitHub Actions（`.github/workflows/ci.yml`：typecheck・lint・test）で行う。
+- 画面をプレビュー URL で見せたいときだけ、`preview/xxx` ブランチを作って push する。
+
 ## Agent の分け方
 
 初回プロンプトのコピペ用: `docs/agent-prompts.md`

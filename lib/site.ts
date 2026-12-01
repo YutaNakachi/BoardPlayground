@@ -8,11 +8,13 @@ export const SITE_CONTACT_PATH = "/contact";
 export const SITE_PRIVACY_PATH = "/privacy";
 export const SITE_TERMS_PATH = "/terms";
 export const SITE_RANKING_PATH = "/ranking";
+export const SITE_NEWS_PATH = "/news";
 
 export const FOOTER_NAV_LINKS = [
   { href: "/", label: "トップ" },
   { href: "/category", label: "カテゴリから探す" },
   { href: SITE_RANKING_PATH, label: "ランキング" },
+  { href: SITE_NEWS_PATH, label: "お知らせ" },
   { href: SITE_GUIDE_PATH, label: "このサイトについて" },
   { href: SITE_HELP_PATH, label: "ヘルプ" },
   { href: SITE_TERMS_PATH, label: "利用規約" },
