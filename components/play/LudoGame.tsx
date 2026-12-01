@@ -2,7 +2,7 @@
 
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DiceFace } from "@/components/play/shared/DiceFace";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
@@ -66,7 +66,13 @@ import {
   type LudoToken,
 } from "@/lib/play/ludo";
 
-const LUDO_STEP_MS = 130;
+const LUDO_STEP_MS = 160;
+
+type TokenFlight = { from: Coord; to: Coord; player: number; kind: "hop" | "return" | "goal"; id: number };
+
+function motionReduced() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 type Phase = "setup" | "playing" | "game-over";
 
@@ -300,24 +306,40 @@ export function LudoGame() {
     turnDice: null as number | null,
   });
   const [animatingTokenIndex, setAnimatingTokenIndex] = useState<number | null>(null);
-  const [animatingToken, setAnimatingToken] = useState<LudoToken | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isAnimating = animatingTokenIndex !== null;
 
-  const displayTokens = useMemo(() => {
-    if (animatingTokenIndex === null || animatingToken === null) {
-      return state.tokens;
-    }
-    if (
-      animatingTokenIndex < 0 ||
-      animatingTokenIndex >= state.tokens.length
-    ) {
-      return state.tokens;
-    }
-    return state.tokens.map((t, i) =>
-      i === animatingTokenIndex ? animatingToken : t
-    );
-  }, [state.tokens, animatingTokenIndex, animatingToken]);
+  const [hop, setHop] = useState<TokenFlight | null>(null);
+  const [landings, setLandings] = useState<TokenFlight[]>([]);
+  const flightId = useRef(0);
+  const previousTokens = useRef<LudoToken[] | null>(null);
+
+  useLayoutEffect(() => {
+    if (isAnimating) return;
+    const before = previousTokens.current;
+    previousTokens.current = phase === "setup" ? null : state.tokens;
+    if (!before || before === state.tokens || phase === "setup" || motionReduced()) return;
+
+    const flights: TokenFlight[] = [];
+    state.tokens.forEach((token, index) => {
+      const previous = before[index];
+      if (!previous || previous.player !== token.player) return;
+      const from = tryLudoTokenCoord(previous);
+      const to = tryLudoTokenCoord(token);
+      if (!from || !to) return;
+      if (previous.zone !== "yard" && token.zone === "yard") {
+        flights.push({ from, to, player: token.player, kind: "return", id: ++flightId.current });
+      } else if (isLudoTokenFinished(state.tokens, index) && !isLudoTokenFinished(before, index)) {
+        flights.push({ from: to, to, player: token.player, kind: "goal", id: ++flightId.current });
+      }
+    });
+    setLandings(flights);
+  }, [state.tokens, phase, isAnimating]);
+
+  const displayTokens = useMemo(
+    () => state.tokens.filter((_, index) => index !== animatingTokenIndex),
+    [state.tokens, animatingTokenIndex]
+  );
 
   useEffect(() => {
     return () => {
@@ -352,13 +374,15 @@ export function LudoGame() {
       onDone: () => void
     ) => {
       const steps = ludoMoveAnimationSteps(fromToken, roll);
-      if (steps.length === 0) {
+      if (steps.length === 0 || motionReduced()) {
         onDone();
         return;
       }
       setAnimatingTokenIndex(tokenIndex);
       const showStep = (stepIndex: number) => {
-        setAnimatingToken(steps[stepIndex]);
+        const from = ludoTokenCoord(stepIndex === 0 ? fromToken : steps[stepIndex - 1]);
+        const to = ludoTokenCoord(steps[stepIndex]);
+        setHop({ from, to, player: fromToken.player, kind: "hop", id: ++flightId.current });
         if (stepIndex < steps.length - 1) {
           animTimerRef.current = setTimeout(
             () => showStep(stepIndex + 1),
@@ -367,7 +391,7 @@ export function LudoGame() {
         } else {
           animTimerRef.current = setTimeout(() => {
             setAnimatingTokenIndex(null);
-            setAnimatingToken(null);
+            setHop(null);
             onDone();
           }, LUDO_STEP_MS);
         }
@@ -391,7 +415,8 @@ export function LudoGame() {
       animTimerRef.current = null;
     }
     setAnimatingTokenIndex(null);
-    setAnimatingToken(null);
+    setHop(null);
+    setLandings([]);
     setRollCycling(false);
     setRollResultPending(false);
     localMoveAnimRef.current = false;
@@ -431,11 +456,11 @@ export function LudoGame() {
   // version は再戦でも増え続けるため、version=1 では再戦を判定できない。
   const ludoResyncAfterPauseRef = useRef(false);
   useEffect(() => {
-    if (isOnline && phase !== "playing") ludoResyncAfterPauseRef.current = true;
+    if (isOnline && phase === "setup") ludoResyncAfterPauseRef.current = true;
   }, [isOnline, phase]);
 
   useEffect(() => {
-    if (!isOnline || phase !== "playing") return;
+    if (!isOnline || phase === "setup") return;
     if (online.version === ludoAnimVersionRef.current) return;
     if (ludoResyncAfterPauseRef.current) {
       ludoResyncAfterPauseRef.current = false;
@@ -550,6 +575,14 @@ export function LudoGame() {
       state.lastRoll != null ||
       state.winner != null
     ) {
+      return;
+    }
+    if (motionReduced()) {
+      if (isOnline) {
+        if (online.isMyTurn && !online.movePending) void online.handleMove({ type: "ludo-roll" });
+      } else {
+        setLocalState(rollLudo);
+      }
       return;
     }
     if (isOnline) {
@@ -675,6 +708,9 @@ export function LudoGame() {
   const isSetupScreen =
     (localPhase === "setup" && online.phase === "idle") ||
     online.phase === "waiting";
+  useEffect(() => {
+    if (isSetupScreen) startTransition(resetLudoVisualState);
+  }, [isSetupScreen, resetLudoVisualState]);
   usePlaySetupNavigation(isSetupScreen, reset);
 
   if (shouldShowOnlineRoomGate(online)) {
@@ -874,7 +910,7 @@ export function LudoGame() {
 
       <div data-board className={boardFrameClass("wood", "w-full max-w-[min(100%,22rem)] p-1.5 sm:max-w-[min(100%,26rem)] sm:p-2")}>
         <div
-          className="grid gap-0 overflow-hidden rounded-xl bg-surface-base/40 p-1 shadow-inner"
+          className="relative grid gap-0 overflow-hidden rounded-xl bg-surface-base/40 p-1 shadow-inner"
           style={{
             gridTemplateColumns: `repeat(${LUDO_DISPLAY_GRID}, minmax(0, 1fr))`,
           }}
@@ -983,24 +1019,27 @@ export function LudoGame() {
                   const tokenIndex =
                     indices.find((i) => movableTokenIds.has(i)) ?? indices[0];
                   const canMove = !isAnimating && movableTokenIds.has(tokenIndex);
-                  const isMoving = tokenIndex === animatingTokenIndex;
+                  const returning = active[0].zone === "yard" && landings.some(
+                    (flight) => flight.kind === "return" && flight.player === player &&
+                      flight.to.r === r && flight.to.c === c
+                  );
 
                   pieces.push(
                     <button
                       key={`${player}-active-${active.map((t) => t.index).join("-")}`}
                       type="button"
+                      data-token-index={tokenIndex}
                       onClick={() => onToken(tokenIndex)}
                       disabled={!canMove}
                       className={`absolute inset-[14%] z-10 rounded-full transition-transform duration-75 motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${tokenStyle.piece} ${tokenStyle.pieceGradient} shadow-[inset_0_-2px_3px_rgba(0,0,0,0.35)] ${
-                        isMoving
-                          ? "z-20 scale-110 ring-2 ring-white ring-offset-1 ring-offset-slate-950"
-                          : canMove
+                        canMove
                             ? "z-20 -translate-y-px scale-105 animate-pulse ring-2 ring-lime-300 ring-offset-1 ring-offset-slate-950 hover:scale-125 hover:animate-none motion-reduce:animate-none"
                             : onColoredCell
                               ? "ring-2 ring-white ring-offset-1 ring-offset-slate-950 shadow-[0_1px_4px_rgba(0,0,0,0.6)]"
                               : tokenStyle.dotShadow
                       }`}
                       aria-label={tokenAriaLabel(player, active.length)}
+                      data-returning={returning || undefined}
                     >
                       {active.length >= 2 ? (
                         <span
@@ -1018,21 +1057,43 @@ export function LudoGame() {
               </div>
             );
           })}
+          <div aria-hidden className="pointer-events-none absolute inset-1 z-30">
+            {[...landings, ...(hop ? [hop] : [])].map(({ from, to, kind, player, id }) => {
+              const unit = 100 / LUDO_DISPLAY_GRID;
+              const style = ludoStyle(player);
+              return (
+                <span
+                  key={id}
+                  className={`ludo-flight ludo-${kind} absolute rounded-full motion-reduce:hidden ${
+                    kind === "goal" ? "border-2 border-accent" : `${style.piece} ${style.pieceGradient} ${style.dotShadow}`
+                  }`}
+                  style={{
+                    left: (from.c - LUDO_DISPLAY_MARGIN + 0.14) * unit + "%",
+                    top: (from.r - LUDO_DISPLAY_MARGIN + 0.14) * unit + "%",
+                    width: unit * 0.72 + "%",
+                    height: unit * 0.72 + "%",
+                    "--dx": (to.c - from.c) * 100 / 0.72 + "%",
+                    "--dy": (to.r - from.r) * 100 / 0.72 + "%",
+                    animationDuration: kind === "hop" ? LUDO_STEP_MS + "ms" : undefined,
+                  } as CSSProperties}
+                  onAnimationEnd={() => {
+                    if (kind !== "hop") setLandings((flights) => flights.filter((flight) => flight.id !== id));
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {!isGameOver ? (
         <div className="flex flex-col items-center gap-3">
           {showDiceArea ? (
-            <div className="flex flex-col items-center gap-2">
-              <DiceFace
-                value={displayDiceFace}
-                size="lg"
-                rolling={selfRolling}
-              />
-              {selfRolling ? (
-                <p className="text-sm text-fg-muted">振っています…</p>
-              ) : null}
+            <div
+              key={diceAnimating ? "rolling" : confirmedRoll}
+              className={diceAnimating ? "ludo-die-roll" : isOnline && !online.isMyTurn ? "ludo-die-remote" : "ludo-die-land"}
+            >
+              <DiceFace value={displayDiceFace} size="lg" />
             </div>
           ) : null}
 
@@ -1068,6 +1129,40 @@ export function LudoGame() {
         </div>
       ) : null}
 
+      <style jsx>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .ludo-flight { animation-fill-mode: both; }
+          [data-returning] { visibility: hidden; }
+          .ludo-hop { animation-name: ludo-arc; animation-timing-function: linear; }
+          .ludo-return { animation-name: ludo-arc; animation-duration: 460ms; }
+          .ludo-goal { animation-name: ludo-goal; animation-duration: 660ms; }
+          .ludo-die-roll { animation: ludo-tumble 700ms linear infinite; }
+          .ludo-die-land { animation: ludo-settle 330ms ease-out both; }
+          .ludo-die-remote { animation: ludo-tumble 420ms linear, ludo-settle 330ms 420ms ease-out; }
+        }
+        @keyframes ludo-arc {
+          0% { transform: translate(0, 0) scale(.94); }
+          50% {
+            transform: translate(calc(var(--dx) / 2), calc(var(--dy) / 2 - 45%)) scale(1.18);
+            filter: brightness(1.3);
+          }
+          100% { transform: translate(var(--dx), var(--dy)) scale(1); }
+        }
+        @keyframes ludo-goal {
+          0% { transform: scale(.65); box-shadow: 0 0 12px var(--focus-ring); }
+          100% { transform: scale(2.4); opacity: 0; }
+        }
+        @keyframes ludo-tumble {
+          0%, 100% { transform: perspective(260px) rotateX(0deg) rotateY(0deg); }
+          27% { transform: perspective(260px) translateY(-16px) rotateX(110deg) rotateY(90deg); }
+          53% { transform: perspective(260px) translateY(2px) rotateX(205deg) rotateY(185deg); }
+          77% { transform: perspective(260px) translateY(-8px) rotateX(290deg) rotateY(265deg); }
+        }
+        @keyframes ludo-settle {
+          20% { transform: translateY(3px) scale(1.12, .89); filter: brightness(1.35); }
+          53% { transform: translateY(-5px) scale(.98, 1.04); }
+        }
+      `}</style>
     </div>
   );
 }
