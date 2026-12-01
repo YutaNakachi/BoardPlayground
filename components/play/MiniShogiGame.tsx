@@ -14,6 +14,17 @@ import {
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { ShogiPieceTile } from "@/components/play/shared/ShogiPieceTile";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LEGAL_DOT_CLASS,
+  PIECE_IN_CLASS,
+  PIECE_TRANSITION_CLASS,
+  PLAY_STACK_CLASS,
+  SELECTED_RING_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -49,6 +60,8 @@ import {
 } from "@/lib/play/mini-shogi";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: number | null) => cell === null;
 
 const SETUP_DESCRIPTION =
   "5×5の将棋です。敵陣の最奥段に入る・出るとき成れます。玉を詰めるか取れば勝ち。同一局面4回で後手勝ち。";
@@ -95,10 +108,10 @@ function HandPanel({
 
   return (
     <section
-      className={`rounded-xl border p-3 ${
+      className={`mx-auto max-w-sm rounded-xl border px-3 py-2 transition-colors motion-reduce:transition-none ${
         isCurrent
           ? `${style.sectionBorder} ${style.sectionBg}`
-          : "border-surface-border bg-surface-raised opacity-80"
+          : "border-surface-border bg-surface-raised/80 opacity-80"
       }`}
     >
       <h3 className="mb-2 text-sm font-medium text-fg-muted">
@@ -116,7 +129,7 @@ function HandPanel({
                 type="button"
                 disabled={!isCurrent}
                 onClick={() => onHandPiece(piece)}
-                className={`flex items-center gap-1 rounded-lg border px-2 py-1 ${
+                className={`flex items-center gap-1 rounded-lg border px-2 py-1 transition motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${isCurrent && !active ? "hover:border-white/30 hover:bg-surface-overlay" : ""} ${
                   active
                     ? `ring-1 ${style.sectionRing} ${style.sectionBorder}`
                     : "border-surface-border bg-surface"
@@ -377,6 +390,11 @@ export function MiniShogiGame() {
     ]
   );
 
+  const ownerCells = useMemo(
+    () => boardState.board.map((piece) => (piece ? piece.player : null)),
+    [boardState.board]
+  );
+  const lastPlaced = useLastPlaced(ownerCells, isEmptyCell);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -459,7 +477,7 @@ export function MiniShogiGame() {
       : endReason;
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -518,32 +536,49 @@ export function MiniShogiGame() {
         onHandPiece={onHandPiece}
       />
 
-      <div className="mx-auto grid max-w-xs grid-cols-5 gap-0.5 rounded-xl border border-surface-border bg-amber-900/30 p-1.5 sm:max-w-sm">
+      <div data-board className={boardFrameClass("wood", "max-w-xs p-1.5 sm:max-w-sm sm:p-2")}>
+      <div className="grid grid-cols-5 overflow-hidden rounded-md border-l border-t border-board-line/70">
         {boardState.board.map((piece, index) => {
           const isDest = destinations.some((m) => m.to === index);
           const isFrom = selected === index;
+          const isLast = lastPlaced.has(index);
           return (
             <button
               key={index}
               type="button"
               onClick={() => onSquare(index)}
-              className={`relative flex aspect-square min-h-[3.25rem] items-center justify-center rounded-sm bg-amber-100/90 sm:min-h-16 ${
-                isFrom ? "ring-2 ring-inset ring-accent" : ""
-              } ${isDest ? "ring-2 ring-inset ring-lime-400" : ""}`}
-              aria-label={piece ? miniShogiPieceLabel(piece) : isDest ? "移動先" : "空マス"}
+              className={`relative flex aspect-square min-h-[3.25rem] items-center justify-center border-b border-r border-board-line/70 sm:min-h-16 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                isLast && !isFrom && !isDest
+                  ? "bg-amber-200"
+                  : "bg-gradient-to-br from-board-kaya to-board-kaya-dark"
+              } ${isFrom ? SELECTED_RING_CLASS : ""} ${
+                isDest ? "ring-2 ring-inset ring-lime-500 hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""
+              }`}
+              aria-label={
+                piece
+                  ? `${miniShogiPieceLabel(piece)}${isLast ? "（直前の一手）" : ""}`
+                  : isDest
+                    ? "移動先"
+                    : "空マス"
+              }
             >
               {piece ? (
-                <ShogiPieceTile
-                  label={miniShogiPieceLabel(piece)}
-                  player={piece.player}
-                  promoted={piece.promoted && piece.type !== "K" && piece.type !== "G"}
-                />
+                <span
+                  className={`inline-flex ${PIECE_TRANSITION_CLASS} ${isLast ? PIECE_IN_CLASS : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""}`}
+                >
+                  <ShogiPieceTile
+                    label={miniShogiPieceLabel(piece)}
+                    player={piece.player}
+                    promoted={piece.promoted && piece.type !== "K" && piece.type !== "G"}
+                  />
+                </span>
               ) : isDest ? (
-                <span className="h-2 w-2 rounded-full bg-lime-500/80" />
+                <span className={`${LEGAL_DOT_CLASS} h-[18%] w-[18%] bg-lime-600/90`} />
               ) : null}
             </button>
           );
         })}
+      </div>
       </div>
 
       <HandPanel

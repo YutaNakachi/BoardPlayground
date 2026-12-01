@@ -18,6 +18,11 @@ import {
 } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineDotsBoxesSize } from "@/hooks/useOnlineDotsBoxesSize";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -50,6 +55,8 @@ import {
 } from "@/lib/play/dots-and-boxes";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyEdge = (owner: number | null) => owner === null;
 
 function edgeMidpoint(
   edge: Edge,
@@ -255,6 +262,22 @@ export function DotsAndBoxesGame() {
     return edges;
   }, [rows, cols]);
 
+  // 表示専用：直前に引かれた線・ホバー中の線
+  const [hoverEdge, setHoverEdge] = useState<string | null>(null);
+  const edgeIndex = useMemo(() => {
+    const map = new Map<string, number>();
+    [...horizontalEdges, ...verticalEdges].forEach((edge, i) => map.set(edgeKey(edge), i));
+    return map;
+  }, [horizontalEdges, verticalEdges]);
+  const edgeOwnerCells = useMemo(
+    () =>
+      [...horizontalEdges, ...verticalEdges].map(
+        (edge) => activeState.edgeOwners[edgeKey(edge)] ?? null
+      ),
+    [horizontalEdges, verticalEdges, activeState.edgeOwners]
+  );
+  const lastEdges = useLastPlaced(edgeOwnerCells, isEmptyEdge);
+
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -348,7 +371,7 @@ export function DotsAndBoxesGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -409,16 +432,35 @@ export function DotsAndBoxesGame() {
         {rows}×{cols}（{totalBoxes}箱）
       </p>
 
-      <div className="relative mx-auto aspect-square w-full max-w-md">
-        <svg viewBox="0 0 100 100" className="h-full w-full">
+      <div data-board className={boardFrameClass("slate", "w-full max-w-md p-4 sm:p-5")}>
+      <div className="relative aspect-square w-full">
+        <svg viewBox="-3 -3 106 106" className="h-full w-full overflow-visible" onMouseLeave={() => setHoverEdge(null)}>
+          {activeState.owners.map((owner, index) => {
+            if (owner === null) return null;
+            const row = Math.floor(index / cols);
+            const col = index % cols;
+            return (
+              <rect
+                key={`fill-${index}`}
+                x={(col * 100) / cols}
+                y={(row * 100) / rows}
+                width={100 / cols}
+                height={100 / rows}
+                fill={getPlayerFill(owner)}
+                opacity="0.18"
+                className="animate-piece-in origin-center [transform-box:fill-box] motion-reduce:animate-none"
+              />
+            );
+          })}
           {Array.from({ length: rows + 1 }, (_, row) =>
             Array.from({ length: cols + 1 }, (_, col) => (
               <circle
                 key={`dot-${row}-${col}`}
                 cx={(col * 100) / cols}
                 cy={(row * 100) / rows}
-                r="1.8"
-                fill="#94a3b8"
+                r="1.9"
+                fill="#e2e8f0"
+                className="pointer-events-none"
               />
             ))
           )}
@@ -457,10 +499,33 @@ export function DotsAndBoxesGame() {
                   y1={(edge.row * 100) / rows}
                   x2={((edge.col + 1) * 100) / cols}
                   y2={(edge.row * 100) / rows}
-                  stroke={drawn ? getPlayerFill(owner) : "transparent"}
-                  strokeWidth="2.5"
+                  stroke={
+                    drawn
+                      ? getPlayerFill(owner)
+                      : hoverEdge === key && canInteract
+                        ? getPlayerFill(bannerSeat)
+                        : canInteract
+                          ? "rgba(148,163,184,0.22)"
+                          : "transparent"
+                  }
+                  strokeWidth={drawn ? 2.5 : hoverEdge === key && canInteract ? 2.2 : 1}
+                  strokeDasharray={drawn || hoverEdge === key ? undefined : "1.5 2"}
                   strokeLinecap="round"
+                  opacity={!drawn && hoverEdge === key ? 0.6 : 1}
+                  className="pointer-events-none"
                 />
+                {drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? (
+                  <line
+                    x1={(edge.col * 100) / cols}
+                    y1={(edge.row * 100) / rows}
+                    x2={((edge.col + 1) * 100) / cols}
+                    y2={(edge.row * 100) / rows}
+                    stroke="#ffffff"
+                    strokeWidth="0.8"
+                    strokeLinecap="round"
+                    className="pointer-events-none animate-last-move motion-reduce:animate-none"
+                  />
+                ) : null}
                 {!drawn ? (
                   <circle
                     cx={x}
@@ -468,7 +533,19 @@ export function DotsAndBoxesGame() {
                     r="6"
                     fill="transparent"
                     stroke="transparent"
-                    className={canInteract ? "cursor-pointer" : ""}
+                    className={canInteract ? "cursor-pointer outline-none focus-visible:fill-white/20 focus-visible:stroke-white focus-visible:[stroke-width:0.6]" : ""}
+                    tabIndex={canInteract ? 0 : undefined}
+                    role={canInteract ? "button" : undefined}
+                    aria-label={canInteract ? `横の線を引く（${edge.row + 1}行 ${edge.col + 1}列）` : undefined}
+                    onMouseEnter={() => setHoverEdge(key)}
+                    onFocus={() => setHoverEdge(key)}
+                    onBlur={() => setHoverEdge(null)}
+                    onKeyDown={(e) => {
+                      if (canInteract && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        draw(edge);
+                      }
+                    }}
                     onClick={() => canInteract && draw(edge)}
                   >
                     <title>横の線を引く</title>
@@ -490,10 +567,33 @@ export function DotsAndBoxesGame() {
                   y1={(edge.row * 100) / rows}
                   x2={(edge.col * 100) / cols}
                   y2={((edge.row + 1) * 100) / rows}
-                  stroke={drawn ? getPlayerFill(owner) : "transparent"}
-                  strokeWidth="2.5"
+                  stroke={
+                    drawn
+                      ? getPlayerFill(owner)
+                      : hoverEdge === key && canInteract
+                        ? getPlayerFill(bannerSeat)
+                        : canInteract
+                          ? "rgba(148,163,184,0.22)"
+                          : "transparent"
+                  }
+                  strokeWidth={drawn ? 2.5 : hoverEdge === key && canInteract ? 2.2 : 1}
+                  strokeDasharray={drawn || hoverEdge === key ? undefined : "1.5 2"}
                   strokeLinecap="round"
+                  opacity={!drawn && hoverEdge === key ? 0.6 : 1}
+                  className="pointer-events-none"
                 />
+                {drawn && lastEdges.has(edgeIndex.get(key) ?? -1) ? (
+                  <line
+                    x1={(edge.col * 100) / cols}
+                    y1={(edge.row * 100) / rows}
+                    x2={(edge.col * 100) / cols}
+                    y2={((edge.row + 1) * 100) / rows}
+                    stroke="#ffffff"
+                    strokeWidth="0.8"
+                    strokeLinecap="round"
+                    className="pointer-events-none animate-last-move motion-reduce:animate-none"
+                  />
+                ) : null}
                 {!drawn ? (
                   <circle
                     cx={x}
@@ -501,7 +601,19 @@ export function DotsAndBoxesGame() {
                     r="6"
                     fill="transparent"
                     stroke="transparent"
-                    className={canInteract ? "cursor-pointer" : ""}
+                    className={canInteract ? "cursor-pointer outline-none focus-visible:fill-white/20 focus-visible:stroke-white focus-visible:[stroke-width:0.6]" : ""}
+                    tabIndex={canInteract ? 0 : undefined}
+                    role={canInteract ? "button" : undefined}
+                    aria-label={canInteract ? `縦の線を引く（${edge.row + 1}行 ${edge.col + 1}列）` : undefined}
+                    onMouseEnter={() => setHoverEdge(key)}
+                    onFocus={() => setHoverEdge(key)}
+                    onBlur={() => setHoverEdge(null)}
+                    onKeyDown={(e) => {
+                      if (canInteract && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        draw(edge);
+                      }
+                    }}
                     onClick={() => canInteract && draw(edge)}
                   >
                     <title>縦の線を引く</title>
@@ -511,6 +623,7 @@ export function DotsAndBoxesGame() {
             );
           })}
         </svg>
+      </div>
       </div>
     </div>
   );

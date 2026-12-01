@@ -13,6 +13,19 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LAST_MOVE_RING_CLASS,
+  LEGAL_CELL_RING_CLASS,
+  LEGAL_DOT_CLASS,
+  PIECE_IN_CLASS,
+  PIECE_TRANSITION_CLASS,
+  PLAY_STACK_CLASS,
+  SELECTED_RING_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -44,6 +57,8 @@ import {
 } from "@/lib/play/checkers";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: number | null) => cell === null;
 
 export function CheckersGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -270,6 +285,11 @@ export function CheckersGame() {
     ]
   );
 
+  const ownerCells = useMemo(
+    () => activeBoard.map((piece) => (piece ? piece.player : null)),
+    [activeBoard]
+  );
+  const lastPlaced = useLastPlaced(ownerCells, isEmptyCell);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -343,7 +363,7 @@ export function CheckersGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -392,24 +412,28 @@ export function CheckersGame() {
       />
       )}
 
-      <div className="mx-auto grid max-w-md grid-cols-8 overflow-hidden rounded-xl border border-surface-border">
+      <div data-board className={boardFrameClass("wood", "max-w-md p-1.5 sm:p-2.5")}>
+      <div className="grid grid-cols-8 overflow-hidden rounded-md ring-1 ring-black/40">
         {activeBoard.map((piece, index) => {
           const dark = isDarkSquare(index);
           const isDest = destinations.some((m) => m.to === index);
           const isFrom = jumpFrom === index;
+          const isLast = lastPlaced.has(index);
           return (
             <button
               key={index}
               type="button"
               onClick={() => onSquare(index)}
-              className={`relative flex aspect-square min-h-9 items-center justify-center sm:min-h-11 ${
-                dark ? "bg-emerald-950" : "bg-amber-100/80"
-              } ${isFrom ? "ring-2 ring-inset ring-accent" : ""} ${
-                isDest ? "ring-2 ring-inset ring-lime-300" : ""
-              }`}
+              className={`relative flex aspect-square min-h-9 items-center justify-center sm:min-h-11 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                dark
+                  ? "bg-gradient-to-br from-emerald-900 to-emerald-950"
+                  : "bg-gradient-to-br from-amber-100/90 to-amber-200/80"
+              } ${isFrom ? SELECTED_RING_CLASS : ""} ${
+                isDest ? `${LEGAL_CELL_RING_CLASS} hover:bg-emerald-800` : ""
+              } ${isLast && !isFrom && !isDest ? LAST_MOVE_RING_CLASS : ""}`}
               aria-label={
                 piece
-                  ? `${getSeatDisplayName(roomPlayers, piece.player)}${piece.king ? " キング" : ""}`
+                  ? `${getSeatDisplayName(roomPlayers, piece.player)}${piece.king ? " キング" : ""}${isLast ? "（直前の一手）" : ""}`
                   : isDest
                     ? "移動先"
                     : dark
@@ -419,7 +443,7 @@ export function CheckersGame() {
             >
               {piece ? (
                 <span
-                  className={`flex h-[72%] w-[72%] items-center justify-center rounded-full ${playerPieceClasses(piece.player)}`}
+                  className={`flex h-[74%] w-[74%] items-center justify-center rounded-full ${PIECE_TRANSITION_CLASS} ${isLast ? PIECE_IN_CLASS : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""} ${playerPieceClasses(piece.player)}`}
                 >
                   {piece.king ? (
                     <span className="flex size-full items-center justify-center" aria-hidden>
@@ -432,11 +456,12 @@ export function CheckersGame() {
                   ) : null}
                 </span>
               ) : isDest ? (
-                <span className="h-2.5 w-2.5 rounded-full bg-lime-300/90" />
+                <span className={`${LEGAL_DOT_CLASS} h-[26%] w-[26%] bg-lime-200/90`} />
               ) : null}
             </button>
           );
         })}
+      </div>
       </div>
 
     </div>

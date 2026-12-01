@@ -18,6 +18,14 @@ import {
 } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  PIECE_IN_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -44,6 +52,7 @@ import {
   emptyTttHistories,
   TTT_SIZE,
   tttBoardFull,
+  tttRotatingOldest,
   tttWinner,
   type Board,
   type Player,
@@ -52,6 +61,8 @@ import {
 } from "@/lib/play/tic-tac-toe";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: Board[number]) => cell === null;
 
 const TTT_MODE_OPTIONS: { value: TttMode; label: string; description: string }[] = [
   {
@@ -268,6 +279,7 @@ export function TicTacToeGame() {
     return [activeWinner];
   }, [activePhase, activeWinner]);
 
+  const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -353,6 +365,12 @@ export function TicTacToeGame() {
       ? onlineState.mode ?? "classic"
       : gameMode;
   const isGameOver = activePhase === "game-over" && winners !== null;
+  // ローテモード：次に置くと消える自分の駒を薄く表示
+  const activeHistories = isOnline && onlineState ? onlineState.histories : histories;
+  const vanishingIndex =
+    activeGameMode === "rotating" && activeHistories && !isGameOver
+      ? tttRotatingOldest(activeHistories, activeCurrent)
+      : null;
   const canInteract =
     (isOnline ? online.isMyTurn : humanTurn) && !isGameOver && !cpuThinking;
   const replayProps = getOnlineResultReplayProps(
@@ -363,7 +381,7 @@ export function TicTacToeGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -403,25 +421,60 @@ export function TicTacToeGame() {
       )}
 
       <div
-        className="mx-auto grid max-w-xs gap-px rounded-xl border-2 border-slate-500/80 bg-slate-500/80 p-px"
-        style={{ gridTemplateColumns: `repeat(${TTT_SIZE}, minmax(0, 1fr))` }}
+        data-board
+        className={boardFrameClass("slate", "max-w-xs p-2 sm:p-2.5")}
       >
-        {activeBoard.map((cell, index) => (
-          <button
-            key={index}
-            type="button"
-            disabled={!canInteract || cell !== null}
-            onClick={() => place(index)}
-            className={`flex aspect-square min-h-20 items-center justify-center bg-surface-raised text-5xl font-bold leading-none disabled:cursor-default sm:min-h-24 sm:text-6xl ${
-              cell === null ? "text-white" : getPlayerTurnStyle(cell).label
-            }`}
-            aria-label={
-              cell === 0 ? "×" : cell === 1 ? "○" : `空マス ${index + 1}`
-            }
-          >
-            {cell === 0 ? "×" : cell === 1 ? "○" : ""}
-          </button>
-        ))}
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${TTT_SIZE}, minmax(0, 1fr))` }}
+        >
+          {activeBoard.map((cell, index) => {
+            const canPlace = canInteract && cell === null;
+            const isLast = lastPlaced.has(index);
+            const fading = cell !== null && cell === activeCurrent && index === vanishingIndex;
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={!canPlace}
+                onClick={() => place(index)}
+                className={`group relative flex aspect-square min-h-20 items-center justify-center rounded-xl bg-surface-base/80 text-5xl font-bold leading-none shadow-[inset_0_2px_6px_rgba(0,0,0,0.5)] ring-1 ring-white/5 disabled:cursor-default sm:min-h-24 sm:text-6xl ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                  canPlace ? "hover:bg-surface-overlay" : ""
+                } ${isLast ? "ring-2 ring-amber-200/60" : ""} ${
+                  cell === null ? "text-white" : getPlayerTurnStyle(cell).label
+                }`}
+                aria-label={
+                  cell === 0
+                    ? `×${fading ? "（次に消える）" : ""}`
+                    : cell === 1
+                      ? `○${fading ? "（次に消える）" : ""}`
+                      : `空マス ${index + 1}`
+                }
+              >
+                {cell === null ? (
+                  canPlace ? (
+                    <span
+                      className={`pointer-events-none opacity-0 transition-opacity group-hover:opacity-30 motion-reduce:transition-none ${getPlayerTurnStyle(activeCurrent).label}`}
+                      aria-hidden
+                    >
+                      {activeCurrent === 0 ? "×" : "○"}
+                    </span>
+                  ) : null
+                ) : (
+                  <span
+                    key={`${index}-${cell}`}
+                    className={`${PIECE_IN_CLASS} drop-shadow-[0_0_10px_currentColor] ${
+                      fading ? "opacity-35" : ""
+                    }`}
+                    aria-hidden
+                  >
+                    {cell === 0 ? "×" : "○"}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -13,6 +13,15 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LEGAL_DOT_CLASS,
+  PIECE_IN_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -44,6 +53,8 @@ import {
 } from "@/lib/play/reversi";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function ReversiGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -197,6 +208,7 @@ export function ReversiGame() {
     return winnerIndices(counts);
   }, [activePhase, counts]);
 
+  const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
   const roomPlayers = isOnline ? online.players : [];
   const displayPassNotice = localizePlayerNotice(activePassNotice, roomPlayers);
 
@@ -267,7 +279,7 @@ export function ReversiGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -306,40 +318,58 @@ export function ReversiGame() {
       />
       )}
 
-      <div className="mx-auto grid max-w-md grid-cols-8 gap-0.5 rounded-xl bg-emerald-950 p-1.5 sm:p-2">
-        {activeBoard.map((cell, index) => {
-          const canPlace = canInteract && legal.includes(index);
-          return (
-            <button
-              key={index}
-              type="button"
-              disabled={!canPlace}
-              onClick={() => place(index)}
-              className={`flex aspect-square min-h-9 items-center justify-center rounded-sm bg-emerald-800/80 sm:min-h-11 ${
-                canPlace ? "ring-1 ring-lime-300/70" : ""
-              }`}
-              aria-label={
-                cell === 0
-                  ? "黒"
-                  : cell === 1
-                    ? "白"
-                    : canPlace
-                      ? "置けるマス"
-                      : "空マス"
-              }
-            >
-              {cell === null ? (
-                canPlace ? (
-                  <span className="h-2 w-2 rounded-full bg-lime-200/80" />
-                ) : null
-              ) : (
-                <span
-                  className={`h-[70%] w-[70%] rounded-full ${playerPieceClasses(cell)}`}
-                />
-              )}
-            </button>
-          );
-        })}
+      <div
+        data-board
+        className={boardFrameClass("felt", "max-w-md p-1.5 sm:p-2.5")}
+      >
+        <div className="grid grid-cols-8 gap-px overflow-hidden rounded-lg bg-emerald-950/90">
+          {activeBoard.map((cell, index) => {
+            const canPlace = canInteract && legal.includes(index);
+            const isLast = lastPlaced.has(index);
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={!canPlace}
+                onClick={() => place(index)}
+                className={`group relative flex aspect-square min-h-9 items-center justify-center bg-gradient-to-br from-emerald-700/90 to-emerald-800/90 sm:min-h-11 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                  canPlace ? "cursor-pointer hover:from-emerald-600 hover:to-emerald-700" : ""
+                }`}
+                aria-label={
+                  cell === 0
+                    ? `黒${isLast ? "（直前の一手）" : ""}`
+                    : cell === 1
+                      ? `白${isLast ? "（直前の一手）" : ""}`
+                      : canPlace
+                        ? "置けるマス"
+                        : "空マス"
+                }
+              >
+                {cell === null ? (
+                  canPlace ? (
+                    <>
+                      <span className={`${LEGAL_DOT_CLASS} h-[24%] w-[24%] group-hover:opacity-0`} />
+                      {/* ホバーで手番の石を薄く予告 */}
+                      <span
+                        className={`pointer-events-none absolute h-[70%] w-[70%] rounded-full opacity-0 transition-opacity group-hover:opacity-50 motion-reduce:transition-none ${playerPieceClasses(activeCurrent)}`}
+                        aria-hidden
+                      />
+                    </>
+                  ) : null
+                ) : (
+                  <span
+                    key={cell}
+                    className={`relative h-[74%] w-[74%] rounded-full ${PIECE_IN_CLASS} ${playerPieceClasses(cell)}`}
+                  >
+                    {isLast ? (
+                      <span className="absolute left-1/2 top-1/2 h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 shadow animate-last-move motion-reduce:animate-none" />
+                    ) : null}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
     </div>

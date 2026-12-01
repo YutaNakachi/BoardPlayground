@@ -18,6 +18,11 @@ import {
 } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import { getPlayerTurnStyle } from "@/lib/player-colors";
+import {
+  CELL_FOCUS_CLASS,
+  PLAY_STACK_CLASS,
+} from "@/components/play/shared/board-ui";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -205,7 +210,7 @@ export function OverheatChickenGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {over && state.winner !== null ? (
         <ResultPanel
           variant="inline"
@@ -243,9 +248,14 @@ export function OverheatChickenGame() {
 
       <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-fg-muted">
         {([0, 1] as const).map((seat) => (
-          <span key={seat} className="inline-flex items-center gap-1.5">
+          <span
+            key={seat}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 transition-colors motion-reduce:transition-none ${
+              !over && state.current === seat ? `${getPlayerTurnStyle(seat).surface} text-fg` : ""
+            }`}
+          >
             <span
-              className={`h-2.5 w-2.5 rounded-full ${seat === 0 ? "bg-accent" : "bg-sky-400"}`}
+              className={`h-3 w-3 rounded-full ${getPlayerTurnStyle(seat).piece} ${getPlayerTurnStyle(seat).pieceGradient}`}
               aria-hidden
             />
             {isOnline
@@ -255,7 +265,9 @@ export function OverheatChickenGame() {
         ))}
       </div>
 
-      <OverheatGlass state={state} label={glassLabel} />
+      <div data-board>
+        <OverheatGlass state={state} label={glassLabel} />
+      </div>
 
       {!over ? (
         <div className="flex flex-wrap items-end justify-center gap-3">
@@ -268,7 +280,7 @@ export function OverheatChickenGame() {
                 aria-label={`${CHIP_LABEL[size]}のチップ`}
                 disabled={!myTurn || state.placed >= MAX_CHIPS_PER_TURN}
                 onClick={() => place(size)}
-                className="rounded-full p-0.5 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                className={`rounded-full p-0.5 transition duration-150 enabled:hover:-translate-y-1 enabled:hover:drop-shadow-[0_6px_10px_rgba(0,0,0,0.55)] enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none motion-reduce:enabled:hover:translate-y-0 ${CELL_FOCUS_CLASS}`}
               >
                 <Image
                   src={`/games/overheat-chicken/chip-${state.current}.png`}
@@ -286,7 +298,7 @@ export function OverheatChickenGame() {
             type="button"
             disabled={!myTurn || state.placed < 1}
             onClick={finishTurn}
-            className="min-h-12 min-w-[7.5rem] rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-base font-bold text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white/10"
+            className="btn-secondary min-h-12 min-w-[7.5rem] rounded-full px-5 text-base font-bold"
           >
             手番を終える
           </button>

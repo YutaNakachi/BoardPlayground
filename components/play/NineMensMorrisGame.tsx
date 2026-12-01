@@ -8,6 +8,14 @@ import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocal
 import { SetupPanel } from "@/components/play/shared/SetupPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import {
+  CELL_FOCUS_CLASS,
+  PIECE_IN_CLASS,
+  PIECE_TRANSITION_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
   useCpuTurnScheduler,
   useLocalCpuMatch,
   useStateRef,
@@ -30,6 +38,8 @@ import {
 } from "@/lib/play/nine-mens-morris";
 
 type Phase = "setup" | "playing";
+
+const isEmptyPoint = (owner: MorrisState["board"][number]) => owner === null;
 
 export function NineMensMorrisGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -57,6 +67,7 @@ export function NineMensMorrisGame() {
   });
 
   const localSnapshotRef = useStateRef(state);
+  const lastPlaced = useLastPlaced(state.board, isEmptyPoint);
 
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
@@ -142,7 +153,7 @@ export function NineMensMorrisGame() {
         : "駒を動かして3つ並べる";
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -167,8 +178,9 @@ export function NineMensMorrisGame() {
       />
       )}
 
-      <div className="relative mx-auto aspect-square w-full max-w-md">
-        <svg viewBox="0 0 300 300" className="h-full w-full text-slate-500">
+      <div data-board className={boardFrameClass("wood", "w-full max-w-md p-3 sm:p-4")}>
+      <div className="relative aspect-square w-full">
+        <svg viewBox="0 0 300 300" className="h-full w-full text-board-ink/80" aria-hidden>
           {MORRIS_LINES.map(([a, b], i) => (
             <line
               key={i}
@@ -177,7 +189,7 @@ export function NineMensMorrisGame() {
               x2={MORRIS_XY[b][0]}
               y2={MORRIS_XY[b][1]}
               stroke="currentColor"
-              strokeWidth="3"
+              strokeWidth="4"
               strokeLinecap="round"
             />
           ))}
@@ -187,37 +199,41 @@ export function NineMensMorrisGame() {
           const isDest = dests.includes(index);
           const canRemove = removable.includes(index);
           const selected = state.selected === index;
+          const isLast = lastPlaced.has(index);
           return (
             <button
               key={index}
               type="button"
               onClick={() => onPoint(index)}
               style={{ left: `${(x / 300) * 100}%`, top: `${(y / 300) * 100}%` }}
-              className={`absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full sm:h-8 sm:w-8 ${
-                selected ? "ring-2 ring-accent" : ""
-              } ${isDest || canRemove ? "ring-2 ring-lime-300" : ""}`}
+              className={`absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full sm:h-10 sm:w-10 ${CELL_FOCUS_CLASS} ${
+                selected ? "ring-2 ring-amber-300 shadow-[0_0_14px_rgba(252,211,77,0.6)]" : ""
+              } ${isDest ? "ring-2 ring-lime-300" : ""} ${
+                canRemove ? "ring-2 ring-red-400 shadow-[0_0_12px_rgba(248,113,113,0.6)]" : ""
+              } ${isLast && !selected && !isDest && !canRemove ? "ring-2 ring-amber-100/70" : ""}`}
               aria-label={
                 owner === 0
-                  ? "プレイヤー1の駒"
+                  ? `プレイヤー1の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                   : owner === 1
-                    ? "プレイヤー2の駒"
+                    ? `プレイヤー2の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                     : isDest
                       ? "移動先"
                       : "空点"
               }
             >
               <span
-                className={`flex h-5 w-5 items-center justify-center rounded-full sm:h-6 sm:w-6 ${
+                className={`flex items-center justify-center rounded-full ${PIECE_TRANSITION_CLASS} ${
                   owner === null
                     ? isDest
-                      ? "bg-lime-300/80"
-                      : "bg-surface-raised ring-1 ring-surface-border"
-                    : playerPieceClasses(owner)
+                      ? "h-4 w-4 bg-lime-300/90 shadow-[0_0_0_2px_rgba(0,0,0,0.35)] sm:h-5 sm:w-5"
+                      : "h-3 w-3 bg-board-ink/80 ring-1 ring-board-kaya/30 sm:h-3.5 sm:w-3.5"
+                    : `h-7 w-7 sm:h-8 sm:w-8 ${playerPieceClasses(owner)} ${isLast ? PIECE_IN_CLASS : ""} ${selected ? "scale-110" : ""}`
                 }`}
               />
             </button>
           );
         })}
+      </div>
       </div>
 
     </div>

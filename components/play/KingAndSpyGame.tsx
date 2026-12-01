@@ -634,19 +634,6 @@ export function KingAndSpyGame() {
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-2 sm:space-y-4">
-      <TurnBanner
-        playerIndex={mySeat}
-        playerLabel={
-          isOnlinePlay
-            ? getSeatDisplayName(online.players, mySeat)
-            : `プレイヤー${localActiveSeat + 1}`
-        }
-        showTurnPhrase={!isOnlinePlay}
-        compact
-        stats={stats}
-        action={action}
-        notice={notice}
-      />
 
       {isGameOver && isDrawEnd && (
         <ResultPanel
@@ -671,13 +658,29 @@ export function KingAndSpyGame() {
         />
       )}
 
-      <KingAndSpyDuelField
-        field={field}
-        labels={seatLabels}
-        mySeat={mySeat}
-        lastReveal={activeView.lastReveal}
-        roundHistory={toPublicState(activeView).roundHistory}
+      <TurnBanner
+        playerIndex={mySeat}
+        playerLabel={
+          isOnlinePlay
+            ? getSeatDisplayName(online.players, mySeat)
+            : `プレイヤー${localActiveSeat + 1}`
+        }
+        showTurnPhrase={!isOnlinePlay}
+        compact
+        stats={stats}
+        action={action}
+        notice={notice}
       />
+
+      <div data-board>
+        <KingAndSpyDuelField
+          field={field}
+          labels={seatLabels}
+          mySeat={mySeat}
+          lastReveal={activeView.lastReveal}
+          roundHistory={toPublicState(activeView).roundHistory}
+        />
+      </div>
 
       {!isGameOver && (
         <div className="space-y-2">
@@ -711,7 +714,7 @@ export function KingAndSpyGame() {
                 !effectivePickedCardId || alreadyCommitted || handLocked
               }
               onClick={handleCommit}
-              className="rounded-lg bg-indigo-600 px-6 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              className="btn-primary btn-md min-w-[8rem] rounded-full"
             >
               確定
             </button>
