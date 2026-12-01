@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -168,6 +168,23 @@ export function NimGame() {
     [isOnline, online, activePhase, localPhase, heaps, current]
   );
 
+  const previousHeaps = useRef<number[] | null>(null);
+  const [departing, setDeparting] = useState<{ from: number[]; to: number[] } | null>(null);
+  useLayoutEffect(() => {
+    const before = previousHeaps.current;
+    previousHeaps.current = activePhase === "setup" ? null : activeHeaps;
+    if (
+      before &&
+      before.some((count, index) => count > activeHeaps[index]) &&
+      before.every((count, index) => count >= activeHeaps[index])
+    ) {
+      setDeparting({ from: before, to: activeHeaps });
+    } else {
+      setDeparting(null);
+    }
+  }, [activeHeaps, activePhase]);
+  const lastStone = activeHeaps.reduce((sum, count) => sum + count, 0) === 1;
+
   const winners = useMemo(() => {
     if (activePhase !== "game-over" || activeWinner === null) return null;
     return [activeWinner];
@@ -295,6 +312,7 @@ export function NimGame() {
         {activeHeaps.map((count, index) => {
           const selected = selectedHeap === index;
           const removing = selected && hoverTake !== null ? hoverTake : 0;
+          const before = departing?.to === activeHeaps ? departing.from[index] : count;
           return (
             <button
               key={index}
@@ -312,11 +330,16 @@ export function NimGame() {
               <span className="text-xs text-fg-muted">山 {index + 1}</span>
               {/* 石の山（下から積む） */}
               <span className="mt-2 flex min-h-[5.5rem] w-full max-w-[5.5rem] flex-wrap-reverse content-start items-end justify-center gap-1 sm:min-h-[6rem]">
-                {Array.from({ length: count }, (_, i) => (
+                {Array.from({ length: Math.max(count, before) }, (_, i) => (
                   <span
-                    key={i}
+                    key={i < count ? i : `${count}-departing-${i}`}
+                    style={{ animationDelay: i >= count ? `${(i - count) * 28}ms` : undefined }}
                     className={`inline-block h-4 w-4 rounded-full bg-board-stone shadow-[0_2px_3px_rgba(0,0,0,0.5)] transition-opacity motion-reduce:transition-none sm:h-5 sm:w-5 ${
-                      i >= count - removing ? "opacity-25 ring-2 ring-red-400/70" : ""
+                      i >= count
+                        ? "nim-departing pointer-events-none motion-reduce:invisible"
+                        : lastStone
+                          ? "nim-last ring-2 ring-accent"
+                          : i >= count - removing ? "opacity-25 ring-2 ring-red-400/70" : ""
                     }`}
                     aria-hidden
                   />
@@ -353,6 +376,25 @@ export function NimGame() {
       <p className="text-center text-xs text-fg-subtle">
         初期配置は{NIM_HEAPS.join("・")}個の3山です。
       </p>
+      <style jsx>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .nim-departing {
+            animation: nim-scatter 440ms ease-out both;
+            --scatter: -14px;
+          }
+          .nim-departing:nth-child(even) { --scatter: 14px; }
+          .nim-last { animation: nim-heartbeat 1.35s ease-in-out 3; }
+        }
+        @keyframes nim-scatter {
+          28% { transform: translateY(-13px) scale(1.18); }
+          100% { transform: translate(var(--scatter), -30px) scale(.45); opacity: 0; }
+        }
+        @keyframes nim-heartbeat {
+          25% { transform: scale(1.24); }
+          45% { transform: scale(1); }
+          62% { transform: scale(1.14); }
+        }
+      `}</style>
     </div>
   );
 }
