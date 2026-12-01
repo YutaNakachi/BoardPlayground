@@ -114,7 +114,7 @@ export function ResultPanel({
             )}
           </div>
         </div>
-        {details ? <div className={`text-sm text-slate-200 ${inline ? "mt-3" : "mt-4"}`}>{details}</div> : null}
+        {details ? <div className={`text-sm text-fg ${inline ? "mt-3" : "mt-4"}`}>{details}</div> : null}
         {replayExtra ? <div className={inline ? "mt-4" : "mt-6"}>{replayExtra}</div> : null}
         {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{replayError}</p> : null}
         {!replayLoading && replayHint ? (
@@ -126,8 +126,8 @@ export function ResultPanel({
           <p
             className={
               inline
-                ? "mt-4 text-sm font-medium text-slate-200"
-                : "mt-6 text-sm font-medium text-slate-200"
+                ? "mt-4 text-sm font-medium text-fg"
+                : "mt-6 text-sm font-medium text-fg"
             }
             role="status"
             aria-live="polite"
