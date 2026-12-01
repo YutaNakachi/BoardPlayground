@@ -38,6 +38,11 @@ function degToRad(d: number): number {
   return (d * Math.PI) / 180;
 }
 
+/** SSR とブラウザで三角関数の末尾桁が揃わず hydration 不一致になるため、座標を丸める */
+function round(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
 function sectorPath(
   cx: number,
   cy: number,
@@ -48,14 +53,14 @@ function sectorPath(
 ): string {
   const a0 = degToRad(startDeg);
   const a1 = degToRad(endDeg);
-  const x0o = cx + rOuter * Math.cos(a0);
-  const y0o = cy + rOuter * Math.sin(a0);
-  const x1o = cx + rOuter * Math.cos(a1);
-  const y1o = cy + rOuter * Math.sin(a1);
-  const x1i = cx + rInner * Math.cos(a1);
-  const y1i = cy + rInner * Math.sin(a1);
-  const x0i = cx + rInner * Math.cos(a0);
-  const y0i = cy + rInner * Math.sin(a0);
+  const x0o = round(cx + rOuter * Math.cos(a0));
+  const y0o = round(cy + rOuter * Math.sin(a0));
+  const x1o = round(cx + rOuter * Math.cos(a1));
+  const y1o = round(cy + rOuter * Math.sin(a1));
+  const x1i = round(cx + rInner * Math.cos(a1));
+  const y1i = round(cy + rInner * Math.sin(a1));
+  const x0i = round(cx + rInner * Math.cos(a0));
+  const y0i = round(cy + rInner * Math.sin(a0));
   const large = endDeg - startDeg > 180 ? 1 : 0;
   return `M ${x0o} ${y0o} A ${rOuter} ${rOuter} 0 ${large} 1 ${x1o} ${y1o} L ${x1i} ${y1i} A ${rInner} ${rInner} 0 ${large} 0 ${x0i} ${y0i} Z`;
 }
@@ -69,10 +74,10 @@ function piePath(
 ): string {
   const a0 = degToRad(startDeg);
   const a1 = degToRad(endDeg);
-  const x0 = cx + r * Math.cos(a0);
-  const y0 = cy + r * Math.sin(a0);
-  const x1 = cx + r * Math.cos(a1);
-  const y1 = cy + r * Math.sin(a1);
+  const x0 = round(cx + r * Math.cos(a0));
+  const y0 = round(cy + r * Math.sin(a0));
+  const x1 = round(cx + r * Math.cos(a1));
+  const y1 = round(cy + r * Math.sin(a1));
   const large = endDeg - startDeg > 180 ? 1 : 0;
   return `M ${BOARD_CX} ${BOARD_CY} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
 }
@@ -156,7 +161,7 @@ export function cellCentroid(cell: number): [number, number] {
   } else {
     r = (R_MIDDLE_IN + R_MIDDLE_OUT) / 2;
   }
-  return [BOARD_CX + r * Math.cos(rad), BOARD_CY + r * Math.sin(rad)];
+  return [round(BOARD_CX + r * Math.cos(rad)), round(BOARD_CY + r * Math.sin(rad))];
 }
 
 /** ポインタ座標からマス ID（viewBox 座標系） */
@@ -194,8 +199,8 @@ export function lineFromCenter(deg: number, rEnd: number): [number, number, numb
   return [
     BOARD_CX,
     BOARD_CY,
-    BOARD_CX + rEnd * Math.cos(rad),
-    BOARD_CY + rEnd * Math.sin(rad),
+    round(BOARD_CX + rEnd * Math.cos(rad)),
+    round(BOARD_CY + rEnd * Math.sin(rad)),
   ];
 }
 
@@ -206,20 +211,20 @@ export function lineFromRadius(
 ): [number, number, number, number] {
   const rad = degToRad(deg);
   return [
-    BOARD_CX + rStart * Math.cos(rad),
-    BOARD_CY + rStart * Math.sin(rad),
-    BOARD_CX + rEnd * Math.cos(rad),
-    BOARD_CY + rEnd * Math.sin(rad),
+    round(BOARD_CX + rStart * Math.cos(rad)),
+    round(BOARD_CY + rStart * Math.sin(rad)),
+    round(BOARD_CX + rEnd * Math.cos(rad)),
+    round(BOARD_CY + rEnd * Math.sin(rad)),
   ];
 }
 
 export function ringArcPath(r: number, startDeg: number, endDeg: number): string {
   const a0 = degToRad(startDeg);
   const a1 = degToRad(endDeg);
-  const x0 = BOARD_CX + r * Math.cos(a0);
-  const y0 = BOARD_CY + r * Math.sin(a0);
-  const x1 = BOARD_CX + r * Math.cos(a1);
-  const y1 = BOARD_CY + r * Math.sin(a1);
+  const x0 = round(BOARD_CX + r * Math.cos(a0));
+  const y0 = round(BOARD_CY + r * Math.sin(a0));
+  const x1 = round(BOARD_CX + r * Math.cos(a1));
+  const y1 = round(BOARD_CY + r * Math.sin(a1));
   const large = endDeg - startDeg > 180 ? 1 : 0;
   return `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
 }
