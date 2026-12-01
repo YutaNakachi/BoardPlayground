@@ -71,6 +71,7 @@ import {
   type NebulaState,
   borderEdgesAt,
 } from "@/lib/play/nebula-link";
+import { playSfx, useSfxOnChange, useSfxOnRise } from "@/hooks/useSfx";
 
 type Phase = "setup" | "playing" | "game-over";
 
@@ -415,6 +416,28 @@ export function NebulaLinkGame() {
 
   const lastPlaced = useLastPlaced(game?.board ?? NO_CELLS, isEmptyNebulaCell);
   const fx = useNebulaFx(game, true);
+  // ブロックがはまる音（マスごとに少しずつずらす）
+  useSfxOnChange(fx?.id ?? null, () => {
+    if (!fx) return;
+    fx.cells.forEach((cell) => {
+      if (cell.kind === "snap") playSfx("stone-place", { delayMs: cell.delay, volume: 0.7 });
+    });
+  });
+  // ルーレット：回し始め（自分の操作）と、3つそろった瞬間（相手の分も含む）
+  const sfxRouletteCount = game?.roulette.length ?? 0;
+  useSfxOnRise(
+    isOnline
+      ? nebulaOnlineRouletteSpinning({
+          spinRequested,
+          movePending: online.movePending,
+          rouletteCount: sfxRouletteCount,
+        })
+      : spinning,
+    "dice-roll"
+  );
+  useSfxOnChange(sfxRouletteCount, (count) => {
+    if (count === 3) playSfx("dice-land");
+  });
 
   if (shouldShowOnlineRoomGate(online)) {
     return (
@@ -611,6 +634,7 @@ export function NebulaLinkGame() {
     <div className="space-y-3 sm:space-y-4">
       {showResultPanel && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winner ?? []}
           winnersLabel={winnerLabels ?? undefined}
@@ -640,6 +664,7 @@ export function NebulaLinkGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={game.currentPlayer}
           playerLabel={
             isOnline && !online.roomSyncReady

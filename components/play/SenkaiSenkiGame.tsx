@@ -41,6 +41,8 @@ import {
   SenkaiFxOverlay,
   actorWrapperStyle,
   buildSenkaiFx,
+  SHOT_TRAVEL_MS,
+  SLIDE_MS,
   impactDelay,
   measureBoard,
   turnStyle,
@@ -66,6 +68,7 @@ import {
   type SenkaiPiece,
   type SenkaiState,
 } from "@/lib/play/senkai-senki";
+import { playSfx } from "@/hooks/useSfx";
 
 type Phase = "setup" | "playing" | "game-over";
 type MatchKind = "pvp" | "cpu";
@@ -253,6 +256,32 @@ function PieceGlyph({
   );
 }
 
+/** 行動の効果音（演出の有無にかかわらず鳴らす。タイミングは演出に合わせる） */
+function playSenkaiSfx(
+  prev: SenkaiState,
+  next: SenkaiState,
+  action: SenkaiAction,
+  commandLost: boolean
+) {
+  const destroyed = Object.keys(prev.pieces).filter((id) => !next.pieces[Number(id)]).length;
+  if (action.kind === "rotate") {
+    playSfx("select", { volume: 0.8 });
+    return;
+  }
+  if (action.kind === "move") {
+    playSfx("slide");
+    if (destroyed > 0) {
+      const at = Math.round(SLIDE_MS * 0.85);
+      playSfx(commandLost ? "explosion" : "crumble", { delayMs: at });
+    }
+    return;
+  }
+  playSfx("cannon");
+  if (destroyed > 0) {
+    playSfx(commandLost ? "explosion" : "crumble", { delayMs: SHOT_TRAVEL_MS });
+  }
+}
+
 export function SenkaiSenkiGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("setup");
@@ -288,6 +317,7 @@ export function SenkaiSenkiGame() {
       if (commandLost) {
         setWreckCell(prev.cells.findIndex((c) => c === Number(commandLost[0])));
       }
+      playSenkaiSfx(prev, next, action, Boolean(commandLost));
       if (!reducedRef.current) {
         const geom = measureBoard(boardRef.current, cellRefs.current);
         if (geom) {
