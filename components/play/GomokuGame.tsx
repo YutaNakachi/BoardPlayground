@@ -311,7 +311,7 @@ export function GomokuGame() {
           className={boardFrameClass("wood", "min-w-[22rem] max-w-xl p-1.5 sm:p-2.5")}
         >
           <div
-            className="grid overflow-hidden rounded-md border-l border-t border-[#5a3416]/80"
+            className="grid overflow-hidden rounded-md border-l border-t border-board-line/80"
             style={{ gridTemplateColumns: `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))` }}
           >
             {activeBoard.map((cell, index) => {
@@ -323,8 +323,8 @@ export function GomokuGame() {
                   type="button"
                   disabled={!canPlace}
                   onClick={() => place(index)}
-                  className={`group relative flex aspect-square min-h-7 items-center justify-center border-b border-r border-[#5a3416]/80 bg-gradient-to-br from-[#e2b878] to-[#cf9e57] sm:min-h-8 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
-                    canPlace ? "hover:from-[#ecc68a] hover:to-[#dcae68]" : ""
+                  className={`group relative flex aspect-square min-h-7 items-center justify-center border-b border-r border-board-line/80 bg-gradient-to-br from-board-maple to-board-maple-dark sm:min-h-8 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                    canPlace ? "hover:from-board-maple-hi hover:to-board-maple-hi-dark" : ""
                   }`}
                   aria-label={
                     cell === 0
@@ -344,7 +344,7 @@ export function GomokuGame() {
                   ) : (
                     <span
                       className={`relative h-[78%] w-[78%] rounded-full ${PIECE_IN_CLASS} ${playerPieceClasses(cell)} ${
-                        isLast ? "ring-2 ring-amber-200 ring-offset-1 ring-offset-[#cf9e57]" : ""
+                        isLast ? "ring-2 ring-amber-200 ring-offset-1 ring-offset-board-maple-dark" : ""
                       }`}
                     />
                   )}

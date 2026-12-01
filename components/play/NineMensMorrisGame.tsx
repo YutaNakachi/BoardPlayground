@@ -180,7 +180,7 @@ export function NineMensMorrisGame() {
 
       <div data-board className={boardFrameClass("wood", "w-full max-w-md p-3 sm:p-4")}>
       <div className="relative aspect-square w-full">
-        <svg viewBox="0 0 300 300" className="h-full w-full text-[#2a160a]/80" aria-hidden>
+        <svg viewBox="0 0 300 300" className="h-full w-full text-board-ink/80" aria-hidden>
           {MORRIS_LINES.map(([a, b], i) => (
             <line
               key={i}
@@ -226,7 +226,7 @@ export function NineMensMorrisGame() {
                   owner === null
                     ? isDest
                       ? "h-4 w-4 bg-lime-300/90 shadow-[0_0_0_2px_rgba(0,0,0,0.35)] sm:h-5 sm:w-5"
-                      : "h-3 w-3 bg-[#2a160a]/80 ring-1 ring-[#f3d9a8]/30 sm:h-3.5 sm:w-3.5"
+                      : "h-3 w-3 bg-board-ink/80 ring-1 ring-board-kaya/30 sm:h-3.5 sm:w-3.5"
                     : `h-7 w-7 sm:h-8 sm:w-8 ${playerPieceClasses(owner)} ${isLast ? PIECE_IN_CLASS : ""} ${selected ? "scale-110" : ""}`
                 }`}
               />

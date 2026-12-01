@@ -537,7 +537,7 @@ export function MiniShogiGame() {
       />
 
       <div data-board className={boardFrameClass("wood", "max-w-xs p-1.5 sm:max-w-sm sm:p-2")}>
-      <div className="grid grid-cols-5 overflow-hidden rounded-md border-l border-t border-[#5a3416]/70">
+      <div className="grid grid-cols-5 overflow-hidden rounded-md border-l border-t border-board-line/70">
         {boardState.board.map((piece, index) => {
           const isDest = destinations.some((m) => m.to === index);
           const isFrom = selected === index;
@@ -547,12 +547,12 @@ export function MiniShogiGame() {
               key={index}
               type="button"
               onClick={() => onSquare(index)}
-              className={`relative flex aspect-square min-h-[3.25rem] items-center justify-center border-b border-r border-[#5a3416]/70 sm:min-h-16 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+              className={`relative flex aspect-square min-h-[3.25rem] items-center justify-center border-b border-r border-board-line/70 sm:min-h-16 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
                 isLast && !isFrom && !isDest
                   ? "bg-amber-200"
-                  : "bg-gradient-to-br from-[#efd29b] to-[#dcb373]"
+                  : "bg-gradient-to-br from-board-kaya to-board-kaya-dark"
               } ${isFrom ? SELECTED_RING_CLASS : ""} ${
-                isDest ? "ring-2 ring-inset ring-lime-500 hover:from-[#f3dcab] hover:to-[#e6c286]" : ""
+                isDest ? "ring-2 ring-inset ring-lime-500 hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""
               }`}
               aria-label={
                 piece

@@ -101,7 +101,7 @@ function HexBoard({
   return (
     <div
       data-board
-      className="relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
+      className="relative -mx-4 w-[calc(100%+2rem)] sm:mx-auto sm:w-full sm:max-w-4xl sm:overflow-hidden sm:rounded-2xl sm:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-surface-border/70"
     >
       <svg
         viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
