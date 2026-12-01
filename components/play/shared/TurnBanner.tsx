@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
   getOnlineConnectionNotice,
@@ -27,12 +28,14 @@ export function TurnBanner({
   playerIndex,
   playerLabel,
   stats,
-  action,
+  action: actionProp,
   notice: noticeProp,
   showTurnPhrase = true,
   compact = false,
   subtitleLines = 1,
 }: Props) {
+  const isSpectating = useSearchParams()?.has("watch");
+  const action = isSpectating ? undefined : actionProp;
   // オンライン対戦の接続通知（相手の切断など）を同じ 1 行に連結する
   const connectionNotice = useSyncExternalStore(
     subscribeOnlineConnectionNotice,
