@@ -7,11 +7,20 @@ import { PlayModeLocalMatchTabs, type LocalMatchSetupKind } from "@/components/p
 import { PlaySetupCard, PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  boardFrameClass,
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LAST_MOVE_RING_CLASS,
+  LEGAL_CELL_RING_CLASS,
+  LEGAL_DOT_CLASS,
+  PIECE_IN_CLASS,
+  SELECTED_RING_CLASS,
+} from "@/components/play/shared/board-ui";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
-import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { chooseMove } from "@/lib/play/brandubh/ai";
-import { LIMIT, SIZE, applyBrandubhMove, brandubhMoves, initialBrandubh, isEscape, THRONE } from "@/lib/play/brandubh";
+import { LIMIT, SIZE, THRONE, applyBrandubhMove, brandubhMoves, initialBrandubh, isEscape, type Move } from "@/lib/play/brandubh";
 
 const LABELS = ["攻め側", "守り側"];
 const REASONS = {
@@ -23,7 +32,10 @@ const REASONS = {
 
 export function BrandubhGame() {
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
-  const [state, setState] = useState(initialBrandubh);
+  const [{ state, lastMove }, setPosition] = useState(() => ({
+    state: initialBrandubh(),
+    lastMove: null as Move | null,
+  }));
   const [started, setStarted] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
@@ -42,8 +54,12 @@ export function BrandubhGame() {
   usePlaySetupNavigation(!started, backToSetup);
 
   const stateRef = useStateRef(state);
-  const applyCpuMove = useCallback((snapshot: typeof state, move: Parameters<typeof applyBrandubhMove>[1]) => {
-    setState((current) => current === snapshot ? applyBrandubhMove(snapshot, move) : current);
+  const applyMove = useCallback((snapshot: typeof state, move: Move) => {
+    setPosition((position) => {
+      if (position.state !== snapshot) return position;
+      const next = applyBrandubhMove(snapshot, move);
+      return next === snapshot ? position : { state: next, lastMove: move };
+    });
   }, []);
   useCpuTurnScheduler({
     enabled: cpuThinking,
@@ -51,13 +67,13 @@ export function BrandubhGame() {
     state,
     stateRef,
     chooseMove,
-    applyMove: applyCpuMove,
+    applyMove,
   });
 
   function startGame() {
     recordLocalPlay();
     prepareLocalStart(setupKind);
-    setState(initialBrandubh());
+    setPosition({ state: initialBrandubh(), lastMove: null });
     setSelected(null);
     setStarted(true);
   }
@@ -69,7 +85,7 @@ export function BrandubhGame() {
   function selectCell(index: number) {
     if (state.result || !humanTurn) return;
     if (selected !== null && targets.has(index)) {
-      setState(applyBrandubhMove(state, { from: selected, to: index }));
+      applyMove(state, { from: selected, to: index });
       setSelected(null);
     } else if (state.board[index]?.player === state.current) {
       setSelected(selected === index ? null : index);
@@ -133,38 +149,54 @@ export function BrandubhGame() {
         />
       )}
       <p className="text-sm text-fg-muted">攻め側：攻　守り側：王・守　◇：脱出マス　◆：玉座</p>
-      <div className="overflow-x-auto rounded-lg border border-surface-border" role="group" aria-label="盤面">
-        <div className="grid min-w-[308px] grid-cols-7">
-          {state.board.map((piece, index) => {
-            const target = targets.has(index);
-            const row = Math.floor(index / SIZE);
-            const col = index % SIZE;
-            const player = piece?.player ?? null;
-            const style = player === null ? null : getPlayerTurnStyle(player);
-            const mark = piece ? (piece.king ? "王" : player === 0 ? "攻" : "守") : isEscape(index) ? "◇" : index === THRONE ? "◆" : "";
-            const label = piece ? `${LABELS[piece.player]}の${piece.king ? "王" : "兵"}` : isEscape(index) ? "脱出マス" : index === THRONE ? "玉座" : "空き";
-            return (
-              <button
-                key={index}
-                type="button"
-                disabled={result !== null || !humanTurn}
-                aria-pressed={selected === index}
-                aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}`}
-                onClick={() => selectCell(index)}
-                className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border border-surface-border focus-visible:z-10 ${
-                  selected === index ? "bg-accent/25 ring-2 ring-inset ring-accent" :
-                  target ? "bg-accent/15" : (row + col) % 2 === 0 ? "bg-surface" : "bg-surface-raised"
-                }`}
-              >
-                {target ? <span aria-hidden className="absolute h-2 w-2 rounded-full bg-accent" /> : null}
-                {mark && (
-                  <span aria-hidden className={style ? `z-0 grid h-3/4 w-3/4 place-items-center rounded-md border font-bold ${style.sectionBorder} ${style.surface} ${style.label}` : "text-fg-subtle"}>
-                    {mark}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
+        <div className="overflow-x-auto p-1" role="group" aria-label="盤面">
+          <div className="grid min-w-[308px] grid-cols-7 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
+            {state.board.map((piece, index) => {
+              const target = targets.has(index);
+              const row = Math.floor(index / SIZE);
+              const col = index % SIZE;
+              const escape = isEscape(index);
+              const throne = index === THRONE;
+              const isSelected = selected === index;
+              const justMoved = lastMove?.to === index;
+              const isLast = justMoved || lastMove?.from === index;
+              const highlight = isSelected ? SELECTED_RING_CLASS : target ? LEGAL_CELL_RING_CLASS : isLast ? LAST_MOVE_RING_CLASS : "";
+              const tile = escape || throne
+                ? "from-board-wood-light to-board-wood"
+                : (row + col) % 2 === 0 ? "from-board-maple to-board-maple-dark" : "from-board-kaya to-board-kaya-dark";
+              const landmark = escape ? "脱出マス" : throne ? "玉座" : "";
+              const label = piece ? `${LABELS[piece.player]}の${piece.king ? "王" : "兵"}` : landmark || "空き";
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={result !== null || !humanTurn}
+                  aria-pressed={isSelected}
+                  aria-label={`${row + 1}行${col + 1}列、${label}${piece && landmark ? `、${landmark}` : ""}${target ? "、移動先" : ""}${isLast ? "、直前の一手" : ""}`}
+                  onClick={() => selectCell(index)}
+                  className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br ${tile} ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight}`}
+                >
+                  {(escape || throne) && (
+                    <span aria-hidden className={`pointer-events-none absolute rounded-sm ${escape ? "size-[46%] rotate-45 border-2 border-board-kaya" : "size-[62%] rotate-45 border border-board-kaya bg-board-maple/80"}`} />
+                  )}
+                  {piece ? (
+                    <span aria-hidden className={`pointer-events-none relative grid size-[74%] place-items-center rounded-full border bg-gradient-to-br font-bold leading-none shadow-md ${justMoved ? PIECE_IN_CLASS : ""} ${
+                      piece.king
+                        ? "z-[1] border-board-wood-dark from-board-kaya-hi to-board-maple-dark font-serif text-xl text-board-ink ring-2 ring-inset ring-board-wood sm:text-2xl"
+                        : piece.player === 0
+                          ? "border-board-ink from-board-wood to-board-ink text-sm text-board-kaya"
+                          : "border-board-wood-light from-board-kaya-hi to-board-kaya-dark text-sm text-board-ink"
+                    }`}>
+                      {piece.king ? "王" : piece.player === 0 ? "攻" : "守"}
+                    </span>
+                  ) : target ? (
+                    <span aria-hidden className={`relative ${LEGAL_DOT_CLASS} size-[20%]`} />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
