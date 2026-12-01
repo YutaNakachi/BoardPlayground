@@ -18,6 +18,11 @@ import {
   SELECTED_RING_CLASS,
 } from "@/components/play/shared/board-ui";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
+import {
+  HasamiShogiFxLayer,
+  isHasamiFxTarget,
+  useHasamiShogiFx,
+} from "@/components/play/hasami-shogi/HasamiShogiFx";
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { chooseMove } from "@/lib/play/hasami-shogi/ai";
 import { LIMIT, SIZE, applyHasamiShogiMove, hasamiShogiMoves, initialHasamiShogi, type Move } from "@/lib/play/hasami-shogi";
@@ -78,6 +83,8 @@ export function HasamiShogiGame() {
     setSelected(null);
     setStarted(true);
   }
+
+  const { fx, finale } = useHasamiShogiFx(state.board, state.result?.winner ?? null);
 
   const targets = new Set(
     selected === null ? [] : hasamiShogiMoves(state, selected).map(({ to }) => to)
@@ -148,13 +155,14 @@ export function HasamiShogiGame() {
       <p className="text-sm text-fg-muted">先手：歩　後手：と</p>
       <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
         <div className="overflow-x-auto p-1" role="group" aria-label="盤面">
-          <div className="grid min-w-[396px] grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
+          <div className="relative grid min-w-[396px] grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
             {state.board.map((piece, index) => {
               const target = targets.has(index);
               const row = Math.floor(index / SIZE);
               const col = index % SIZE;
               const isSelected = selected === index;
               const justMoved = lastMove?.to === index;
+              const animating = isHasamiFxTarget(fx, index);
               const isLast = justMoved || lastMove?.from === index;
               const highlight = isSelected ? SELECTED_RING_CLASS : target ? LEGAL_CELL_RING_CLASS : isLast ? LAST_MOVE_RING_CLASS : "";
               const label = piece === null ? "空き" : `${LABELS[piece]}の${piece === 0 ? "歩" : "と"}`;
@@ -169,7 +177,7 @@ export function HasamiShogiGame() {
                   className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight} ${target ? "hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""}`}
                 >
                   {piece !== null ? (
-                    <span aria-hidden className={`pointer-events-none relative h-[78%] w-[72%] drop-shadow-sm ${justMoved ? PIECE_IN_CLASS : ""}`}>
+                    <span aria-hidden className={`pointer-events-none relative h-[78%] w-[72%] drop-shadow-sm ${justMoved && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""}`}>
                       <span className={`absolute inset-0 grid place-items-center bg-board-line ${PIECE_SHAPE} ${piece === 1 ? "rotate-180" : ""}`}>
                         <span className={`absolute inset-px bg-gradient-to-br from-board-kaya-hi to-board-kaya-hi-dark ${PIECE_SHAPE}`} />
                         <span className="relative translate-y-[12%] font-serif text-base font-bold leading-none text-board-ink sm:text-xl">
@@ -183,6 +191,7 @@ export function HasamiShogiGame() {
                 </button>
               );
             })}
+            <HasamiShogiFxLayer fx={fx} finale={finale} />
           </div>
         </div>
       </div>
