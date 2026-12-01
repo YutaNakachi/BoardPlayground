@@ -21,6 +21,11 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  GOMOKU_FX_CSS,
+  GomokuWinLine,
+  findGomokuLine,
+} from "@/components/play/gomoku/gomoku-fx";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -191,6 +196,13 @@ export function GomokuGame() {
   }, [activePhase, activeWinner]);
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  const winLine = useMemo(
+    () =>
+      activeWinner === 0 || activeWinner === 1
+        ? findGomokuLine(activeBoard, activeWinner)
+        : null,
+    [activeBoard, activeWinner]
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -261,6 +273,7 @@ export function GomokuGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
+      <style>{GOMOKU_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -310,6 +323,7 @@ export function GomokuGame() {
           data-board
           className={boardFrameClass("wood", "min-w-[22rem] max-w-xl p-1.5 sm:p-2.5")}
         >
+          <div className="relative">
           <div
             className="grid overflow-hidden rounded-md border-l border-t border-board-line"
             style={{ gridTemplateColumns: `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))` }}
@@ -317,6 +331,7 @@ export function GomokuGame() {
             {activeBoard.map((cell, index) => {
               const canPlace = canInteract && cell === null;
               const isLast = lastPlaced.has(index);
+              const winOrder = winLine ? winLine.indexOf(index) : -1;
               return (
                 <button
                   key={index}
@@ -342,15 +357,45 @@ export function GomokuGame() {
                       />
                     ) : null
                   ) : (
-                    <span
-                      className={`relative h-[78%] w-[78%] rounded-full ${PIECE_IN_CLASS} ${playerPieceClasses(cell)} ${
-                        isLast ? "ring-2 ring-amber-200 ring-offset-1 ring-offset-board-maple-dark" : ""
-                      }`}
-                    />
+                    <>
+                      {isLast ? (
+                        <>
+                          {/* 置いた瞬間の「トン」という波紋（隣のマスまで広がる） */}
+                          <span
+                            className="gm-tap pointer-events-none absolute z-10 h-[78%] w-[78%] rounded-full border-2 border-amber-950/50"
+                            aria-hidden
+                          />
+                          <span
+                            className="gm-tap-2 pointer-events-none absolute z-10 h-[78%] w-[78%] rounded-full border-2 border-white/70"
+                            aria-hidden
+                          />
+                        </>
+                      ) : null}
+                      <span
+                        className={`relative h-[78%] w-[78%] rounded-full ${
+                          winOrder >= 0
+                            ? "gm-win-stone shadow-[0_0_12px_3px_rgba(255,247,237,0.55)]"
+                            : isLast
+                              ? "gm-land"
+                              : PIECE_IN_CLASS
+                        } ${playerPieceClasses(cell)} ${
+                          isLast ? "ring-2 ring-amber-200 ring-offset-1 ring-offset-board-maple-dark" : ""
+                        }`}
+                        style={
+                          winOrder >= 0
+                            ? { animationDelay: `${320 + winOrder * 90}ms` }
+                            : undefined
+                        }
+                      />
+                    </>
                   )}
                 </button>
               );
             })}
+          </div>
+          {winLine && activeWinner !== null && activeWinner !== "draw" ? (
+            <GomokuWinLine line={winLine} player={activeWinner} />
+          ) : null}
           </div>
         </div>
       </div>
