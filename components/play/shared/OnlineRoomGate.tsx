@@ -66,7 +66,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         <RoomInviteLink gameSlug={gameSlug} code={room.code} spectator />
       ) : null}
       {extra}
-      <ul className="flex w-full max-w-sm flex-col gap-2 text-sm text-slate-200">
+      <ul className="flex w-full max-w-sm flex-col gap-2 text-sm text-fg">
         {online.players.map((p) => (
           <li
             key={p.seatIndex}

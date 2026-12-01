@@ -29,6 +29,25 @@ const config: Config = {
           "strong-hover": "#b9265c",
           warm: "#ffb347",
         },
+        /**
+         * 盤面の素材色（プレイ画面の盤だけで使う）。
+         * wood = 盤の外枠、maple = 五目の明るい木目、kaya = 将棋盤、line / ink = 罫線・くぼみ
+         */
+        board: {
+          "wood-light": "#7a4a22",
+          wood: "#5c3518",
+          "wood-dark": "#3b210e",
+          line: "#5a3416",
+          ink: "#2a160a",
+          maple: "#e2b878",
+          "maple-dark": "#cf9e57",
+          "maple-hi": "#ecc68a",
+          "maple-hi-dark": "#dcae68",
+          kaya: "#efd29b",
+          "kaya-dark": "#dcb373",
+          "kaya-hi": "#f3dcab",
+          "kaya-hi-dark": "#e6c286",
+        },
         /** 文字色。muted / subtle も surface-raised 上で AA（4.5:1）以上 */
         fg: {
           DEFAULT: "#f4f0f8",
@@ -48,6 +67,13 @@ const config: Config = {
           "sans-serif",
         ],
         display: ["var(--font-display)", "system-ui", "sans-serif"],
+      },
+      backgroundImage: {
+        /** マンカラの種・ニムの石など、持ち主のない粒 */
+        "board-seed":
+          "radial-gradient(circle at 35% 30%, #fff7ed 0%, #fbbf24 55%, #92400e 100%)",
+        "board-stone":
+          "radial-gradient(circle at 35% 30%, #f8fafc 0%, #94a3b8 55%, #334155 100%)",
       },
       keyframes: {
         diceShake: {
