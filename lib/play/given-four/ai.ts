@@ -13,15 +13,32 @@ import {
 
 const CENTER = new Set([5, 6, 9, 10]);
 
+function countSafeGivePieces(
+  board: readonly (PieceId | null)[],
+  pool: readonly PieceId[],
+  squareWins: boolean
+): number {
+  return pool.filter(
+    (piece) => !pieceGivesImmediateWin(board, piece, squareWins)
+  ).length;
+}
+
 function scorePlace(state: GivenFourState, index: number): number {
   const piece = state.holding;
   if (piece === null) return -1_000_000;
   if (placementWins(state.board, index, piece, state.squareWins)) {
     return 1_000_000;
   }
-  let score = CENTER.has(index) ? 12 : 0;
-  // 置いたあと、残り駒が相手に渡すと危険になりやすい中央を少し優先
   const next = applyGivenFourMove(state, { type: "place", index });
+  // 中央より先に「置いたあと安全に渡せる駒が残るか」を優先する
+  const safeAfter = countSafeGivePieces(
+    next.board,
+    next.pool,
+    state.squareWins
+  );
+  let score = safeAfter * 1_000;
+  if (safeAfter > 0) score += 50_000;
+  score += CENTER.has(index) ? 12 : 0;
   if (next.result?.kind === "draw") score += 5;
   return score;
 }

@@ -198,6 +198,44 @@ assert.equal(
   }
 }
 
+// CPU 普通：配置は中央より「置いたあと安全に渡せる駒が残る」を優先
+// 2行2列(index 5)に置くと安全駒0、3行2列(index 9)なら安全駒が残る局面
+{
+  const state = withBoard(
+    [
+      [6, 3],
+      [7, 11],
+      [8, 6],
+      [10, 4],
+      [11, 10],
+    ],
+    {
+      phase: "place",
+      holding: 9,
+      current: 0,
+      ply: 5,
+      pool: [13, 1, 15, 12, 0, 5, 2, 7, 8, 14],
+    }
+  );
+  const afterBad = state.board.slice();
+  afterBad[5] = 9;
+  const afterGood = state.board.slice();
+  afterGood[9] = 9;
+  const safeBad = state.pool.filter(
+    (p) => !pieceGivesImmediateWin(afterBad, p, false)
+  ).length;
+  const safeGood = state.pool.filter(
+    (p) => !pieceGivesImmediateWin(afterGood, p, false)
+  ).length;
+  assert.equal(safeBad, 0);
+  assert.ok(safeGood >= 3);
+  assert.equal(placementWins(state.board, 5, 9, false), false);
+  assert.equal(placementWins(state.board, 9, 9, false), false);
+
+  const move = chooseMove(state, "normal");
+  assert.deepEqual(move, { type: "place", index: 9 });
+}
+
 // firstPlayer オプション
 {
   const state = initialGivenFour({ firstPlayer: 1 });
