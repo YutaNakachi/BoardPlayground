@@ -12,6 +12,11 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineHoundsSeat } from "@/hooks/useOnlineHoundsSeat";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -53,6 +58,8 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+const isEmptyNode = (piece: number | null) => piece === null;
 
 const PLAYER_LABELS = ["猟犬", "ウサギ"] as const;
 
@@ -284,6 +291,7 @@ export function FoxHoundsGame() {
   );
 
   const hareFrom = activeBoard.indexOf(1);
+  const lastPlaced = useLastPlaced(activeBoard, isEmptyNode);
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -368,7 +376,7 @@ export function FoxHoundsGame() {
     isOnline ? seatForRole(activeCurrent, sessionHoundsSeat) : activeCurrent;
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winnerSeats && activeWinner !== null && (
         <ResultPanel
           variant="inline"
@@ -431,7 +439,8 @@ export function FoxHoundsGame() {
       )}
 
       <div
-        className="relative mx-auto w-full max-w-xl sm:max-w-2xl"
+        data-board
+        className={boardFrameClass("space", "w-full max-w-xl p-2 sm:max-w-2xl sm:p-3")}
         aria-label="ウサギと猟犬の盤面"
       >
         <svg
@@ -440,6 +449,20 @@ export function FoxHoundsGame() {
           aria-label="ウサギと猟犬の盤"
           onPointerDown={isGameOver ? undefined : onBoardPointer}
         >
+          <defs>
+            <radialGradient id="fh-node" cx="0.4" cy="0.35" r="0.8">
+              <stop offset="0%" stopColor="#334155" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </radialGradient>
+            <radialGradient id="fh-hare" cx="0.38" cy="0.3" r="0.8">
+              <stop offset="0%" stopColor="#64748b" />
+              <stop offset="100%" stopColor="#1e293b" />
+            </radialGradient>
+            <radialGradient id="fh-hound" cx="0.38" cy="0.3" r="0.8">
+              <stop offset="0%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#451a03" />
+            </radialGradient>
+          </defs>
           <rect
             x={FH_VIEW_BOX.x}
             y={FH_VIEW_BOX.y}
@@ -460,8 +483,8 @@ export function FoxHoundsGame() {
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke="#64748b"
-                strokeWidth="2"
+                stroke="#7c87a6"
+                strokeWidth="2.2"
                 strokeLinecap="round"
               />
             );
@@ -477,19 +500,32 @@ export function FoxHoundsGame() {
                 (!isOnline || myRole === 1));
             const isHare = piece === 1;
             const isHound = piece === 0;
+            const isLast = lastPlaced.has(index);
 
             return (
               <g key={index} className="pointer-events-none">
                 <circle
                   cx={pos.x}
                   cy={pos.y}
-                  r={isSel ? 7 : 6}
-                  fill="#1e293b"
-                  stroke={isSel ? "#a5b4fc" : isDest ? "#bef264" : "#94a3b8"}
-                  strokeWidth={isSel || isDest ? 2 : 1.5}
+                  r={isSel ? 7.5 : 6}
+                  fill={isHare ? "url(#fh-hare)" : isHound ? "url(#fh-hound)" : "url(#fh-node)"}
+                  stroke={isSel ? "#fcd34d" : isDest ? "#bef264" : "#94a3b8"}
+                  strokeWidth={isSel || isDest ? 2 : 1.2}
+                  className="transition-all duration-200 motion-reduce:transition-none"
                 />
+                {isLast && !isSel ? (
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r={8.2}
+                    fill="none"
+                    stroke="#fde68a"
+                    strokeWidth="1"
+                    className="animate-last-move motion-reduce:animate-none"
+                  />
+                ) : null}
                 {isDest && piece === null ? (
-                  <circle cx={pos.x} cy={pos.y} r="2" fill="#bef264" />
+                  <circle cx={pos.x} cy={pos.y} r="2.2" fill="#bef264" />
                 ) : null}
                 {isHare ? (
                   <text
