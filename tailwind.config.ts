@@ -55,9 +55,46 @@ const config: Config = {
           "25%": { transform: "rotate(-14deg) scale(1.04)" },
           "75%": { transform: "rotate(14deg) scale(1.04)" },
         },
+        /** 置いた駒・石のポップイン（prefers-reduced-motion では motion-reduce:animate-none を併用） */
+        pieceIn: {
+          "0%": { transform: "scale(0.35)", opacity: "0" },
+          "70%": { transform: "scale(1.08)", opacity: "1" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        /** 結果パネル・準備カードの登場 */
+        riseIn: {
+          "0%": { transform: "translateY(10px) scale(0.97)", opacity: "0" },
+          "100%": { transform: "translateY(0) scale(1)", opacity: "1" },
+        },
+        /** 勝者バッジの小さな揺れ */
+        trophyBob: {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "50%": { transform: "translateY(-3px) rotate(-4deg)" },
+        },
+        /** 結果パネルのきらめき */
+        sparkle: {
+          "0%, 100%": { transform: "scale(0.4)", opacity: "0" },
+          "50%": { transform: "scale(1)", opacity: "1" },
+        },
+        /** 手番が変わったときのバナー切り替え */
+        turnSwap: {
+          "0%": { transform: "translateX(-6px)", opacity: "0.4" },
+          "100%": { transform: "translateX(0)", opacity: "1" },
+        },
+        /** 最終手マーカーの呼吸 */
+        lastMove: {
+          "0%, 100%": { opacity: "0.55" },
+          "50%": { opacity: "1" },
+        },
       },
       animation: {
         "dice-shake": "diceShake 0.12s ease-in-out infinite",
+        "piece-in": "pieceIn 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both",
+        "rise-in": "riseIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        "trophy-bob": "trophyBob 2.4s ease-in-out infinite",
+        sparkle: "sparkle 1.8s ease-in-out infinite",
+        "turn-swap": "turnSwap 280ms ease-out both",
+        "last-move": "lastMove 1.6s ease-in-out infinite",
       },
     },
   },

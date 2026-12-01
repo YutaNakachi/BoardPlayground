@@ -15,6 +15,10 @@ export type PlayerTurnStyle = {
   surface: string;
   surfaceBorder: string;
   surfaceText: string;
+  /** 駒・石の立体感（ハイライト付きグラデーション）。piece の上に重ねる */
+  pieceGradient: string;
+  /** TurnBanner / ResultPanel の背景グラデーション（左から右へ薄くなる） */
+  bannerGradient: string;
 };
 
 export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
@@ -35,6 +39,8 @@ export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
     surface: "bg-accent/20",
     surfaceBorder: "border-accent/30",
     surfaceText: "text-accent",
+    pieceGradient: "bg-[radial-gradient(circle_at_34%_28%,#ffd3df_0%,#ff5c8a_42%,#b81d52_100%)]",
+    bannerGradient: "from-accent/25 via-accent/10 to-transparent",
   },
   {
     border: "border-sky-400/70",
@@ -53,6 +59,8 @@ export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
     surface: "bg-sky-500/20",
     surfaceBorder: "border-sky-400/30",
     surfaceText: "text-sky-300",
+    pieceGradient: "bg-[radial-gradient(circle_at_34%_28%,#e0f6ff_0%,#38bdf8_42%,#0369a1_100%)]",
+    bannerGradient: "from-sky-500/25 via-sky-500/10 to-transparent",
   },
   {
     border: "border-emerald-400/70",
@@ -71,6 +79,8 @@ export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
     surface: "bg-emerald-500/20",
     surfaceBorder: "border-emerald-400/30",
     surfaceText: "text-emerald-300",
+    pieceGradient: "bg-[radial-gradient(circle_at_34%_28%,#d8fbea_0%,#34d399_42%,#047857_100%)]",
+    bannerGradient: "from-emerald-500/25 via-emerald-500/10 to-transparent",
   },
   {
     border: "border-amber-400/70",
@@ -89,6 +99,8 @@ export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
     surface: "bg-amber-500/20",
     surfaceBorder: "border-amber-400/30",
     surfaceText: "text-amber-300",
+    pieceGradient: "bg-[radial-gradient(circle_at_34%_28%,#fff4c7_0%,#fbbf24_42%,#b45309_100%)]",
+    bannerGradient: "from-amber-500/25 via-amber-500/10 to-transparent",
   },
 ];
 
@@ -102,5 +114,5 @@ export function getPlayerFill(playerIndex: number): string {
 
 export function playerPieceClasses(playerIndex: number): string {
   const style = getPlayerTurnStyle(playerIndex);
-  return `${style.piece} ${style.pieceText} ring-2 ring-black/30 ${style.dotShadow}`;
+  return `${style.piece} ${style.pieceGradient} ${style.pieceText} ring-1 ring-black/40 shadow-[inset_0_-3px_5px_rgba(0,0,0,0.35),0_2px_5px_rgba(0,0,0,0.55)]`;
 }
