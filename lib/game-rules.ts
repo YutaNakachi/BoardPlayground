@@ -31,7 +31,7 @@ export function parseGameRulesMarkdown(
   markdown: string,
   slug: string
 ): GameRulesDocument {
-  const lines = markdown.split("\n");
+  const lines = markdown.split(/\r?\n/);
   let title = "";
   const sections: GameRulesSection[] = [];
   let current: GameRulesSection | null = null;
