@@ -15,6 +15,7 @@ type OnlineRoomSlice = {
 };
 
 export function useOnlineDotsBoxesSize(online: OnlineRoomSlice) {
+  const { handleUpdateGameOptions } = online;
   const stored = parseDotsBoxesSize(online.room?.gameOptions);
   const roomId = online.room?.id ?? "";
   const [selectionByRoom, setSelectionByRoom] = useState<
@@ -36,10 +37,10 @@ export function useOnlineDotsBoxesSize(online: OnlineRoomSlice) {
       if (!roomId) return;
       setSelectionByRoom((prev) => ({ ...prev, [roomId]: next }));
       if (canPersist) {
-        void online.handleUpdateGameOptions({ size: next });
+        void handleUpdateGameOptions({ size: next });
       }
     },
-    [roomId, canPersist, online.handleUpdateGameOptions]
+    [roomId, canPersist, handleUpdateGameOptions]
   );
 
   return { size, onSizeChange };

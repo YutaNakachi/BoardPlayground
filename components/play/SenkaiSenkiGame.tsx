@@ -323,6 +323,7 @@ export function SenkaiSenkiGame() {
     [state]
   );
 
+  const currentPlayer = state.current;
   const onCell = useCallback(
     (index: number) => {
       if (phase !== "playing" || state.gameOver || !humanTurn) return;
@@ -334,7 +335,7 @@ export function SenkaiSenkiGame() {
       if (state.lockedAfterRotate !== null) {
         if (
           piece &&
-          piece.owner === state.current &&
+          piece.owner === currentPlayer &&
           piece.id !== state.lockedAfterRotate
         ) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
@@ -344,7 +345,7 @@ export function SenkaiSenkiGame() {
           setSelectedId(state.lockedAfterRotate);
         }
       } else if (selectedId === null) {
-        if (!piece || piece.owner !== state.current) {
+        if (!piece || piece.owner !== currentPlayer) {
           setNotice(
             piece ? "自分の駒を選んでください。" : "空のマスです。"
           );
@@ -382,7 +383,7 @@ export function SenkaiSenkiGame() {
 
       if (
         piece &&
-        piece.owner === state.current &&
+        piece.owner === currentPlayer &&
         state.lockedAfterRotate === null
       ) {
         setSelectedId(piece.id);
@@ -397,7 +398,7 @@ export function SenkaiSenkiGame() {
       state.gameOver,
       state.cells,
       state.pieces,
-      state.current,
+      currentPlayer,
       state.lockedAfterRotate,
       selectedId,
       moveTargets,

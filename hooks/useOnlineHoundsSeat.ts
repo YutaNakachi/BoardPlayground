@@ -18,6 +18,7 @@ type OnlineRoomSlice = {
 };
 
 export function useOnlineHoundsSeat(online: OnlineRoomSlice) {
+  const { handleUpdateGameOptions } = online;
   const storedHoundsSeat = parseHoundsSeat(online.room?.gameOptions);
   const roomId = online.room?.id ?? "";
   const [selectionByRoom, setSelectionByRoom] = useState<
@@ -44,7 +45,7 @@ export function useOnlineHoundsSeat(online: OnlineRoomSlice) {
           online.room?.status === "waiting" ||
           online.room?.status === "finished")
       ) {
-        void online.handleUpdateGameOptions({ houndsSeat: seat });
+        void handleUpdateGameOptions({ houndsSeat: seat });
       }
     },
     [
@@ -52,7 +53,7 @@ export function useOnlineHoundsSeat(online: OnlineRoomSlice) {
       online.isHost,
       online.phase,
       online.room?.status,
-      online.handleUpdateGameOptions,
+      handleUpdateGameOptions,
     ]
   );
 

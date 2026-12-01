@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -285,11 +286,12 @@ export function OverheatChickenGame() {
                 onClick={() => place(size)}
                 className="rounded-full p-0.5 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
               >
-                <img
+                <Image
                   src={`/games/overheat-chicken/chip-${state.current}.png`}
                   alt=""
                   width={px}
                   height={px}
+                  loading="eager"
                   draggable={false}
                   className="pointer-events-none block select-none"
                 />
