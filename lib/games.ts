@@ -481,6 +481,28 @@ const games: GameMeta[] = [
     listedAt: "2026-10-21",
   },
   {
+    slug: "limited-element",
+    title: "リミテッド・エレメント",
+    description:
+      "漫画『賭博黙示録カイジ』の限定ジャンケンをモチーフにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。",
+    origin: "fiction",
+    players: "2・4",
+    playersMin: 2,
+    playersMax: 4,
+    durationMinutes: 10,
+    complexity: "normal",
+    cpu: true,
+    team: false,
+    tags: ["カード", "心理戦"],
+    rulesSummary: [
+      "『賭博黙示録カイジ』の限定ジャンケンをモチーフ。各プレイヤーはグー・チョキ・パーを4枚ずつ（計12枚）と星3つを持つ。",
+      "双方がカードを1枚伏せて同時に出し、勝った側が星1つを取る。あいこは移動なし。使ったカードは消える。全員の残り枚数（種類別）は常に公開。",
+      "2人対戦は12回勝負で星が多い方の勝ち（同数は引き分け）。途中で星0なら即負け。テーブルはあなた＋CPU3人で、生存者を組んで勝負し、星3つ以上が生き残り。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "overheat-chicken",
     title: "オーバーヒート・チキンレース",
     description:
