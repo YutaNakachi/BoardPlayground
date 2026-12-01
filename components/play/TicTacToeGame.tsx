@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -26,6 +26,13 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  TTT_FX_CSS,
+  TttMark,
+  TttWinLine,
+  findTttLine,
+  useTttVanish,
+} from "@/components/play/tic-tac-toe/tic-tac-toe-fx";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -280,6 +287,15 @@ export function TicTacToeGame() {
   }, [activePhase, activeWinner]);
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  const vanish = useTttVanish(activeBoard);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const winLine = useMemo(
+    () =>
+      activeWinner === 0 || activeWinner === 1
+        ? findTttLine(activeBoard, activeWinner)
+        : null,
+    [activeBoard, activeWinner]
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -382,6 +398,7 @@ export function TicTacToeGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
+      <style>{TTT_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -425,16 +442,19 @@ export function TicTacToeGame() {
         className={boardFrameClass("slate", "max-w-xs p-2 sm:p-2.5")}
       >
         <div
-          className="grid gap-1.5"
+          ref={gridRef}
+          className="relative grid gap-1.5"
           style={{ gridTemplateColumns: `repeat(${TTT_SIZE}, minmax(0, 1fr))` }}
         >
           {activeBoard.map((cell, index) => {
             const canPlace = canInteract && cell === null;
             const isLast = lastPlaced.has(index);
             const fading = cell !== null && cell === activeCurrent && index === vanishingIndex;
+            const winOrder = winLine ? winLine.indexOf(index) : -1;
             return (
               <button
                 key={index}
+                data-cell={index}
                 type="button"
                 disabled={!canPlace}
                 onClick={() => place(index)}
@@ -452,28 +472,58 @@ export function TicTacToeGame() {
                 }
               >
                 {cell === null ? (
-                  canPlace ? (
-                    <span
-                      className={`pointer-events-none opacity-0 transition-opacity group-hover:opacity-30 motion-reduce:transition-none ${getPlayerTurnStyle(activeCurrent).label}`}
-                      aria-hidden
-                    >
-                      {activeCurrent === 0 ? "×" : "○"}
-                    </span>
-                  ) : null
+                  <>
+                    {vanish && vanish.index === index ? (
+                      // ローテモードで消えた印：薄く縮みながら消える
+                      <span
+                        key={`vanish-${vanish.seq}`}
+                        className={`ttt-vanish pointer-events-none absolute inset-0 flex items-center justify-center ${getPlayerTurnStyle(vanish.player).label}`}
+                        aria-hidden
+                      >
+                        <TttMark player={vanish.player} />
+                      </span>
+                    ) : null}
+                    {canPlace ? (
+                      <span
+                        className={`pointer-events-none flex h-full w-full items-center justify-center opacity-0 transition-opacity group-hover:opacity-30 motion-reduce:transition-none ${getPlayerTurnStyle(activeCurrent).label}`}
+                        aria-hidden
+                      >
+                        <TttMark player={activeCurrent} />
+                      </span>
+                    ) : null}
+                  </>
                 ) : (
                   <span
                     key={`${index}-${cell}`}
-                    className={`${PIECE_IN_CLASS} drop-shadow-[0_0_10px_currentColor] ${
-                      fading ? "opacity-35" : ""
+                    className={`flex h-full w-full items-center justify-center drop-shadow-[0_0_10px_currentColor] ${
+                      winOrder >= 0
+                        ? "ttt-win-cell"
+                        : fading
+                          ? "ttt-fading"
+                          : isLast
+                            ? ""
+                            : PIECE_IN_CLASS
                     }`}
+                    style={
+                      winOrder >= 0
+                        ? { animationDelay: `${280 + winOrder * 120}ms` }
+                        : undefined
+                    }
                     aria-hidden
                   >
-                    {cell === 0 ? "×" : "○"}
+                    <TttMark player={cell} draw={isLast} />
                   </span>
                 )}
               </button>
             );
           })}
+          {winLine && (activeWinner === 0 || activeWinner === 1) ? (
+            <TttWinLine
+              gridRef={gridRef}
+              line={winLine}
+              color={getPlayerTurnStyle(activeWinner).fill}
+            />
+          ) : null}
         </div>
       </div>
     </div>
