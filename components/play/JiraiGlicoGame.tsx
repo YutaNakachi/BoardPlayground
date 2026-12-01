@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMinePicker";
 import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -449,13 +450,10 @@ export function JiraiGlicoGame() {
   }
 
   const showStairs =
-    phase === "mine-place" ||
-    phase === "duel-pick" ||
-    phase === "reveal" ||
-    phase === "game-over";
+    phase === "duel-pick" || phase === "reveal" || phase === "game-over";
 
   return (
-    <div className="mx-auto max-w-lg space-y-3">
+    <div className="mx-auto max-w-lg space-y-2 sm:space-y-3">
       {phase === "game-over" && state.result ? (
         <ResultPanel
           variant="inline"
@@ -492,19 +490,21 @@ export function JiraiGlicoGame() {
           ownMines={ownMines}
           revealed={state.revealed}
           viewer={viewer}
-          selectingMines={phase === "mine-place" ? draftMines : []}
-          onToggleMine={phase === "mine-place" ? toggleMine : undefined}
-          minePlacement={phase === "mine-place"}
           highlightStep={highlightStep}
           explodeStep={explodeStep}
         />
       )}
 
       {phase === "mine-place" && (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-sm text-fg-muted">
-            1〜45段から{MINE_COUNT}か所を選んでください（重複不可）
+        <div className="flex flex-col gap-2">
+          <p className="text-center text-sm text-fg-muted">
+            1〜45段から{MINE_COUNT}か所を選ぶ（{draftMines.length}/{MINE_COUNT}）
           </p>
+          <JiraiGlicoMinePicker
+            selected={draftMines}
+            maxCount={MINE_COUNT}
+            onToggle={toggleMine}
+          />
           <button
             type="button"
             className="btn-primary btn-md min-h-11"
@@ -554,9 +554,9 @@ export function JiraiGlicoGame() {
         )}
 
       {phase === "reveal" && state.lastEvent && (
-        <div className="rounded-2xl border border-surface-border bg-surface-overlay/80 p-3 text-center">
+        <div className="rounded-2xl border border-surface-border bg-surface-overlay/80 p-2.5 text-center sm:p-3">
           <p className="text-sm text-fg-muted">同時公開</p>
-          <div className="mt-2 flex justify-center gap-6 text-sm">
+          <div className="mt-1.5 flex justify-center gap-6 text-sm">
             <div>
               <p className="text-fg-subtle">{label(0)}</p>
               <p className="font-semibold">{HAND_LABEL[state.lastEvent.hands[0]]}</p>
@@ -566,7 +566,7 @@ export function JiraiGlicoGame() {
               <p className="font-semibold">{HAND_LABEL[state.lastEvent.hands[1]]}</p>
             </div>
           </div>
-          <p className="mt-2 text-sm text-fg">
+          <p className="mt-1.5 text-sm text-fg">
             {state.lastEvent.winner === null
               ? "あいこ"
               : `${label(state.lastEvent.winner)}の勝ち（${state.lastEvent.landedStep}段へ）`}

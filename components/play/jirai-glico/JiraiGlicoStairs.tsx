@@ -13,26 +13,28 @@ type Props = {
   ownMines: number[];
   revealed: RevealedMine[];
   viewer: PlayerId | null;
-  /** 地雷配置中の選択 */
-  selectingMines?: number[];
-  onToggleMine?: (step: number) => void;
-  minePlacement?: boolean;
   highlightStep?: number | null;
   explodeStep?: number | null;
+  /** さらに詰めた表示（地雷配置フェーズなど） */
+  compact?: boolean;
 };
 
-const LEFT_MAX = 23;
+/** 表示専用。4列に折りたたみ、上ほど高い段。 */
+const COLS = 4;
+const STEPS = GOAL_STEP + 1; // 0..46
 
-function stepInLeft(step: number): boolean {
-  return step <= LEFT_MAX;
+function displayStep(step: number): number {
+  return Math.min(Math.max(0, step), GOAL_STEP);
 }
 
-/** 左列 0〜23・右列 24〜46。上ほど高い段。 */
-function columnSteps(side: "left" | "right"): number[] {
-  if (side === "left") {
-    return Array.from({ length: LEFT_MAX + 1 }, (_, i) => LEFT_MAX - i);
-  }
-  return Array.from({ length: GOAL_STEP - LEFT_MAX }, (_, i) => GOAL_STEP - i);
+/** 列ごと・高い段が上。列0が低段側。 */
+function columnSteps(col: number): number[] {
+  const perCol = Math.ceil(STEPS / COLS);
+  const start = col * perCol;
+  const end = Math.min(STEPS - 1, start + perCol - 1);
+  const steps: number[] = [];
+  for (let s = end; s >= start; s -= 1) steps.push(s);
+  return steps;
 }
 
 export function JiraiGlicoStairs({
@@ -40,53 +42,78 @@ export function JiraiGlicoStairs({
   ownMines,
   revealed,
   viewer,
-  selectingMines = [],
-  onToggleMine,
-  minePlacement = false,
   highlightStep = null,
   explodeStep = null,
+  compact = false,
 }: Props) {
+  const shown: [number, number] = [
+    displayStep(positions[0]),
+    displayStep(positions[1]),
+  ];
+  const hi =
+    highlightStep === null || highlightStep === undefined
+      ? null
+      : displayStep(highlightStep);
+  const boom =
+    explodeStep === null || explodeStep === undefined
+      ? null
+      : displayStep(explodeStep);
+
   return (
     <div
       data-board
-      className="rounded-2xl border border-surface-border bg-surface-raised p-2 sm:p-3"
+      className={`rounded-2xl border border-surface-border bg-surface-raised ${
+        compact ? "p-1.5" : "p-2 sm:p-2.5"
+      }`}
       role="group"
       aria-label="階段（0〜46段）"
     >
-      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-        {(["left", "right"] as const).map((side) => (
-          <div key={side} className="flex flex-col gap-0.5">
-            {columnSteps(side).map((step) => {
-              const selected = selectingMines.includes(step);
+      <div
+        className={`grid grid-cols-4 ${compact ? "gap-0.5" : "gap-1"}`}
+      >
+        {Array.from({ length: COLS }, (_, col) => (
+          <div
+            key={col}
+            className={`flex flex-col ${compact ? "gap-px" : "gap-0.5"}`}
+          >
+            {columnSteps(col).map((step) => {
               const ownMark = ownMines.includes(step);
               const revealedHere = revealed.filter((m) => m.step === step);
-              const canPlace =
-                minePlacement &&
-                Boolean(onToggleMine) &&
-                step >= 1 &&
-                step <= 45;
               const tokens = ([0, 1] as PlayerId[]).filter(
-                (p) => positions[p] === step
+                (p) => shown[p] === step
               );
               const isGoal = step === GOAL_STEP;
-              const exploding = explodeStep === step;
-              const highlighted = highlightStep === step;
+              const exploding = boom === step;
+              const highlighted = hi === step;
 
-              const inner = (
-                <>
+              return (
+                <div
+                  key={step}
+                  aria-label={`${step}段目`}
+                  className={`relative flex items-center justify-between rounded-sm border ${
+                    compact
+                      ? "min-h-[14px] px-0.5 py-px"
+                      : "min-h-[18px] px-1 py-0.5 sm:min-h-[20px]"
+                  } ${
+                    isGoal
+                      ? "border-accent/50 bg-accent/10"
+                      : "border-surface-border/80 bg-surface-overlay/50"
+                  } ${highlighted ? "ring-1 ring-accent" : ""}`}
+                >
                   <span
-                    className={`text-[10px] tabular-nums leading-none sm:text-xs ${
-                      isGoal ? "font-bold text-accent" : "text-fg-subtle"
-                    }`}
+                    className={`tabular-nums leading-none ${
+                      compact ? "text-[8px]" : "text-[9px] sm:text-[10px]"
+                    } ${isGoal ? "font-bold text-accent" : "text-fg-subtle"}`}
                   >
                     {step}
                   </span>
-                  <div className="mt-0.5 flex min-h-[14px] flex-wrap items-center justify-center gap-0.5">
+                  <span className="flex items-center gap-px">
                     {ownMark && (
                       <span
                         aria-label="自分の地雷"
-                        className="inline-block size-1.5 rounded-sm bg-accent-warm sm:size-2"
-                        title="自分の地雷"
+                        className={`inline-block rounded-[1px] bg-accent-warm ${
+                          compact ? "size-1" : "size-1.5"
+                        }`}
                       />
                     )}
                     {revealedHere.map((m) => (
@@ -97,10 +124,10 @@ export function JiraiGlicoStairs({
                             ? `公開・無効の地雷（プレイヤー${m.owner + 1}）`
                             : `公開中の地雷（プレイヤー${m.owner + 1}）`
                         }
-                        className={`inline-block size-1.5 rounded-sm sm:size-2 ${
-                          m.disabled
-                            ? "bg-fg-subtle/50"
-                            : "bg-accent-strong"
+                        className={`inline-block rounded-[1px] ${
+                          compact ? "size-1" : "size-1.5"
+                        } ${
+                          m.disabled ? "bg-fg-subtle/50" : "bg-accent-strong"
                         }`}
                       />
                     ))}
@@ -110,65 +137,34 @@ export function JiraiGlicoStairs({
                         <span
                           key={p}
                           aria-label={`プレイヤー${p + 1}のコマ`}
-                          className={`inline-block size-2.5 rounded-full sm:size-3 ${style.piece} ring-1 ${style.pieceRing}`}
+                          className={`inline-block rounded-full ${style.piece} ${
+                            compact ? "size-1.5" : "size-2 sm:size-2.5"
+                          }`}
                         />
                       );
                     })}
-                  </div>
+                  </span>
                   {exploding && (
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 animate-ping rounded-md bg-accent-strong/40 motion-reduce:animate-none"
+                      className="pointer-events-none absolute inset-0 animate-ping rounded-sm bg-accent-strong/40 motion-reduce:animate-none"
                     />
                   )}
-                </>
-              );
-
-              const className = `relative flex min-h-8 flex-col items-center justify-center rounded-md border px-0.5 py-0.5 sm:min-h-9 ${
-                isGoal
-                  ? "border-accent/50 bg-accent/10"
-                  : "border-surface-border bg-surface-overlay/60"
-              } ${highlighted ? "ring-2 ring-accent" : ""} ${
-                selected ? "ring-2 ring-accent-warm" : ""
-              } ${canPlace ? "cursor-pointer hover:border-accent/40" : ""}`;
-
-              if (canPlace) {
-                return (
-                  <button
-                    key={step}
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={`${step}段目${selected ? "、選択中" : ""}`}
-                    onClick={() => onToggleMine?.(step)}
-                    className={`${className} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--focus-ring)]`}
-                  >
-                    {inner}
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={step}
-                  className={className}
-                  aria-label={`${step}段目`}
-                >
-                  {inner}
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[10px] text-fg-subtle sm:text-xs">
-        左：0〜{LEFT_MAX}段 · 右：{LEFT_MAX + 1}〜{GOAL_STEP}段
+      <p
+        className={`text-center text-fg-subtle ${
+          compact ? "mt-1 text-[9px]" : "mt-1.5 text-[10px] sm:text-xs"
+        }`}
+      >
+        46段以上はゴール位置に表示
         {viewer !== null ? " · 暖色＝自分の地雷" : ""}
         {" · "}濃いピンク＝公開地雷
       </p>
     </div>
   );
-}
-
-export function isLeftColumnStep(step: number): boolean {
-  return stepInLeft(step);
 }
