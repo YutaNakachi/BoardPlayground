@@ -12,6 +12,13 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  BOARD_ACTIONS_CLASS,
+  CELL_FOCUS_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -51,6 +58,8 @@ export function NimGame() {
   const [heaps, setHeaps] = useState<number[]>(initialNim);
   const [current, setCurrent] = useState<Player>(0);
   const [selectedHeap, setSelectedHeap] = useState<number | null>(null);
+  /** 表示専用：「n個取る」ボタンにホバー中の n（取られる石を薄く表示） */
+  const [hoverTake, setHoverTake] = useState<number | null>(null);
   const [winner, setWinner] = useState<Player | null>(null);
 
   const isOnlinePlay =
@@ -235,8 +244,10 @@ export function NimGame() {
     reset
   );
 
+  const turnStyle = getPlayerTurnStyle(activeCurrent);
+
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -280,48 +291,64 @@ export function NimGame() {
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {activeHeaps.map((count, index) => (
-          <button
-            key={index}
-            type="button"
-            disabled={!canInteract || count === 0}
-            onClick={() => setSelectedHeap(index)}
-            className={`rounded-2xl border p-4 text-left transition ${
-              selectedHeap === index
-                ? "border-accent bg-accent/10"
-                : "border-surface-border bg-surface-raised hover:border-white/20"
-            } disabled:cursor-default disabled:opacity-50`}
-          >
-            <p className="text-sm text-fg-muted">山 {index + 1}</p>
-            <p className="mt-2 text-3xl font-bold">{count}</p>
-            <div className="mt-3 flex flex-wrap gap-1">
-              {Array.from({ length: count }, (_, i) => (
-                <span
-                  key={i}
-                  className="inline-block h-3 w-3 rounded-full bg-slate-300"
-                  aria-hidden
-                />
-              ))}
-            </div>
-          </button>
-        ))}
+      <div data-board className={boardFrameClass("slate", "grid max-w-2xl grid-cols-3 gap-2 p-2 sm:gap-3 sm:p-3")}>
+        {activeHeaps.map((count, index) => {
+          const selected = selectedHeap === index;
+          const removing = selected && hoverTake !== null ? hoverTake : 0;
+          return (
+            <button
+              key={index}
+              type="button"
+              disabled={!canInteract || count === 0}
+              onClick={() => setSelectedHeap(index)}
+              aria-pressed={selected}
+              aria-label={`山 ${index + 1}（${count}個）`}
+              className={`flex flex-col items-center rounded-xl border px-2 pb-3 pt-2 transition motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${
+                selected
+                  ? `${turnStyle.sectionBorder} ${turnStyle.sectionBg} shadow-[0_0_18px_rgba(255,255,255,0.06)]`
+                  : "border-surface-border bg-surface-base/60 enabled:hover:border-white/25 enabled:hover:bg-surface-overlay/60"
+              } disabled:cursor-default disabled:opacity-50`}
+            >
+              <span className="text-xs text-fg-muted">山 {index + 1}</span>
+              {/* 石の山（下から積む） */}
+              <span className="mt-2 flex min-h-[5.5rem] w-full max-w-[5.5rem] flex-wrap-reverse content-start items-end justify-center gap-1 sm:min-h-[6rem]">
+                {Array.from({ length: count }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`inline-block h-4 w-4 rounded-full bg-board-stone shadow-[0_2px_3px_rgba(0,0,0,0.5)] transition-opacity motion-reduce:transition-none sm:h-5 sm:w-5 ${
+                      i >= count - removing ? "opacity-25 ring-2 ring-red-400/70" : ""
+                    }`}
+                    aria-hidden
+                  />
+                ))}
+              </span>
+              <span className="mt-2 font-display text-2xl font-extrabold tabular-nums sm:text-3xl">{count}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {selectedHeap !== null && selectedCount > 0 && canInteract ? (
-        <div className="flex flex-wrap justify-center gap-2">
-          {Array.from({ length: selectedCount }, (_, i) => i + 1).map((count) => (
-            <button
-              key={count}
-              type="button"
-              onClick={() => take(selectedHeap, count)}
-              className="btn-secondary min-h-11 rounded-full px-4 text-sm"
-            >
-              {count}個取る
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <div className={BOARD_ACTIONS_CLASS}>
+        {selectedHeap !== null && selectedCount > 0 && canInteract
+          ? Array.from({ length: selectedCount }, (_, i) => i + 1).map((count) => (
+              <button
+                key={count}
+                type="button"
+                onClick={() => {
+                  setHoverTake(null);
+                  take(selectedHeap, count);
+                }}
+                onMouseEnter={() => setHoverTake(count)}
+                onMouseLeave={() => setHoverTake(null)}
+                onFocus={() => setHoverTake(count)}
+                onBlur={() => setHoverTake(null)}
+                className="btn-secondary min-h-11 rounded-full px-4 text-sm"
+              >
+                {count}個取る
+              </button>
+            ))
+          : null}
+      </div>
 
       <p className="text-center text-xs text-fg-subtle">
         初期配置は{NIM_HEAPS.join("・")}個の3山です。

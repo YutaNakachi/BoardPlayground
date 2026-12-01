@@ -17,6 +17,14 @@ import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalO
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
 import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LEGAL_DOT_CLASS,
+  PLAY_STACK_CLASS,
+  SELECTED_RING_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { chooseMove, type CpuDifficulty } from "@/lib/play/senkai-senki/ai";
 import {
@@ -471,7 +479,7 @@ export function SenkaiSenkiGame() {
   const boardLocked = isGameOver || !humanTurn;
 
   return (
-    <div className="space-y-4">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && state.winner !== null && state.winReason && (
         <ResultPanel
           variant="inline"
@@ -504,11 +512,13 @@ export function SenkaiSenkiGame() {
                 })
           }
           notice={humanTurn ? (notice ?? undefined) : undefined}
+          subtitleLines={2}
         />
       )}
 
       <div
-        className="mx-auto grid w-full max-w-sm gap-1 rounded-xl border border-slate-700/80 bg-slate-900/50 p-2"
+        data-board
+        className={boardFrameClass("space", "grid w-full max-w-sm gap-1 p-2 sm:max-w-md sm:p-2.5")}
         style={{ gridTemplateColumns: `repeat(${SS_COLS}, minmax(0, 1fr))` }}
         aria-label="砲塔戦棋の盤面"
       >
@@ -530,10 +540,14 @@ export function SenkaiSenkiGame() {
               disabled={boardLocked}
               onClick={() => onCell(index)}
               className={[
-                "relative flex aspect-square items-center justify-center rounded-sm border transition",
-                isCenterRow ? "bg-slate-700/25" : "bg-slate-800/70",
-                "border-slate-700/60",
-                isSelected ? "ring-2 ring-indigo-400" : "",
+                "relative flex aspect-square items-center justify-center rounded-md border shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]",
+                CELL_HOVER_CLASS,
+                CELL_FOCUS_CLASS,
+                isCenterRow
+                  ? "bg-gradient-to-br from-indigo-900/50 to-indigo-950/60"
+                  : "bg-gradient-to-br from-surface-overlay to-surface-raised",
+                "border-surface-border/70",
+                isSelected ? SELECTED_RING_CLASS : "",
                 isMove && !isShoot ? "ring-2 ring-emerald-500/80 bg-emerald-950/40" : "",
                 isShoot ? "ring-2 ring-orange-500 bg-orange-950/50" : "",
                 showRotateControls && isSelected
@@ -541,6 +555,9 @@ export function SenkaiSenkiGame() {
                   : "",
               ].join(" ")}
             >
+              {!piece && isMove && !isShoot ? (
+                <span className={`${LEGAL_DOT_CLASS} h-[22%] w-[22%] bg-emerald-300/90`} aria-hidden />
+              ) : null}
               {piece ? (
                 <>
                   <PieceGlyph piece={piece} />

@@ -20,6 +20,11 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -199,6 +204,9 @@ function nebulaHomeEdgeCellLook(
 
   return { className: `${ring} bg-slate-600/40 ring-slate-500/70` };
 }
+
+const NO_CELLS: readonly (number | null)[] = [];
+const isEmptyNebulaCell = (owner: number | null) => owner === null;
 
 export function NebulaLinkGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
@@ -397,6 +405,8 @@ export function NebulaLinkGame() {
     </p>
   );
 
+  const lastPlaced = useLastPlaced(game?.board ?? NO_CELLS, isEmptyNebulaCell);
+
   if (shouldShowOnlineRoomGate(online)) {
     return (
       <OnlineRoomGate
@@ -589,7 +599,7 @@ export function NebulaLinkGame() {
   };
 
   return (
-    <div className="space-y-2 sm:space-y-3">
+    <div className="space-y-3 sm:space-y-4">
       {showResultPanel && (
         <ResultPanel
           variant="inline"
@@ -650,6 +660,7 @@ export function NebulaLinkGame() {
         />
       )}
 
+      <div data-board className={boardFrameClass("space", "w-fit max-w-full p-1.5 sm:p-2.5")}>
       <div
         ref={gridRef}
         className={`mx-auto grid w-fit max-w-full gap-px sm:gap-0.5 ${
@@ -694,7 +705,7 @@ export function NebulaLinkGame() {
               tabIndex={placeable ? 0 : -1}
               data-cell-index={index}
               style={empty && !inPreview && !isCore ? emptyStyle : undefined}
-              className={`size-full rounded-[1px] transition ${
+              className={`size-full rounded-[2px] transition ${CELL_FOCUS_CLASS} ${
                 isCore
                   ? "cursor-default bg-yellow-300/30 ring-1 ring-yellow-300/60"
                   : empty
@@ -705,12 +716,25 @@ export function NebulaLinkGame() {
                   ? "cursor-pointer"
                   : "cursor-default"
               } flex items-center justify-center`}
-              aria-label={isCore ? "星核" : empty ? "空マス" : `プレイヤー${owner + 1}`}
+              aria-label={
+                isCore
+                  ? "星核"
+                  : empty
+                    ? "空マス"
+                    : `プレイヤー${owner + 1}${lastPlaced.has(index) ? "（直前の一手）" : ""}`
+              }
             >
               {isCore ? "★" : null}
+              {!empty && lastPlaced.has(index) ? (
+                <span
+                  className="h-1/3 w-1/3 rounded-full bg-white/85 animate-last-move motion-reduce:animate-none"
+                  aria-hidden
+                />
+              ) : null}
             </div>
           );
         })}
+      </div>
       </div>
 
       {!isGameOver && canAct && (

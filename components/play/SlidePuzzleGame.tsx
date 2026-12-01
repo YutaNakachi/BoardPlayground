@@ -5,6 +5,10 @@ import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation
 import { useCallback, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import {
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
+import {
   PlaySetupCard,
   PlaySetupSection,
   setupPillClass,
@@ -92,7 +96,7 @@ export function SlidePuzzleGame() {
   const isGameOver = phase === "game-over";
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && (
         <ResultPanel
           variant="inline"
@@ -110,25 +114,40 @@ export function SlidePuzzleGame() {
       <p className="text-center text-sm text-fg-muted">
         {size}×{size} · 手数：{moves}
       </p>
-      <div
-        className={`mx-auto grid gap-1.5 rounded-xl bg-white/5 p-2 ${boardMaxWidth(size)}`}
-        style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
-      >
-        {board.map((value, index) => (
-          <button
-            key={index}
-            type="button"
-            disabled={value === 0}
-            onClick={() => tap(index)}
-            className={`flex aspect-square items-center justify-center rounded-lg font-bold ${tileLabelClass(size)} ${
-              value === 0
-                ? "bg-transparent"
-                : "bg-surface-raised ring-1 ring-surface-border hover:ring-accent/50"
-            }`}
-          >
-            {value === 0 ? "" : value}
-          </button>
-        ))}
+      <div data-board className={boardFrameClass("slate", `p-2 ${boardMaxWidth(size)}`)}>
+        {/* タイルを数字で key して位置だけ動かす → スライドが滑らかに見える */}
+        <div className="relative aspect-square w-full">
+          {board.map((value, index) => {
+            if (value === 0) return null;
+            const row = Math.floor(index / size);
+            const col = index % size;
+            const solvedHere = value === index + 1;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => tap(index)}
+                aria-label={`${value}（${row + 1}行 ${col + 1}列）`}
+                style={{
+                  width: `${100 / size}%`,
+                  height: `${100 / size}%`,
+                  transform: `translate(${col * 100}%, ${row * 100}%)`,
+                }}
+                className="absolute left-0 top-0 p-[3px] transition-transform duration-150 ease-out focus-visible:outline-none motion-reduce:transition-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-white"
+              >
+                <span
+                  className={`flex h-full w-full items-center justify-center rounded-lg font-display font-extrabold shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_3px_6px_rgba(0,0,0,0.45)] transition-colors hover:brightness-110 ${tileLabelClass(size)} ${
+                    solvedHere
+                      ? "bg-gradient-to-br from-accent-strong to-accent-strong-hover text-white"
+                      : "bg-gradient-to-br from-surface-overlay to-surface-raised text-fg ring-1 ring-surface-border"
+                  }`}
+                >
+                  {value}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
     </div>
