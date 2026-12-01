@@ -14,6 +14,11 @@ import {
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { SetupPanel } from "@/components/play/shared/SetupPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -796,7 +801,7 @@ export function LudoGame() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -867,9 +872,9 @@ export function LudoGame() {
         </p>
       ) : null}
 
-      <div className="mx-auto w-full max-w-[min(100%,22rem)]">
+      <div data-board className={boardFrameClass("wood", "w-full max-w-[min(100%,22rem)] p-1.5 sm:max-w-[min(100%,26rem)] sm:p-2")}>
         <div
-          className="grid gap-0 rounded-2xl border border-amber-900/30 bg-amber-100/10 p-1.5 shadow-inner"
+          className="grid gap-0 overflow-hidden rounded-xl bg-surface-base/40 p-1 shadow-inner"
           style={{
             gridTemplateColumns: `repeat(${LUDO_DISPLAY_GRID}, minmax(0, 1fr))`,
           }}
@@ -962,7 +967,7 @@ export function LudoGame() {
                     pieces.push(
                       <span
                         key={`${player}-done-${token.index}`}
-                        className={`pointer-events-none absolute inset-[14%] z-10 rounded-full opacity-90 ${tokenStyle.piece} ${
+                        className={`pointer-events-none absolute inset-[14%] z-10 rounded-full opacity-90 ${tokenStyle.piece} ${tokenStyle.pieceGradient} ${
                           onColoredCell
                             ? "ring-2 ring-white/70 ring-offset-1 ring-offset-slate-950"
                             : tokenStyle.dotShadow
@@ -986,11 +991,11 @@ export function LudoGame() {
                       type="button"
                       onClick={() => onToken(tokenIndex)}
                       disabled={!canMove}
-                      className={`absolute inset-[14%] z-10 rounded-full transition-transform duration-75 ${tokenStyle.piece} ${
+                      className={`absolute inset-[14%] z-10 rounded-full transition-transform duration-75 motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${tokenStyle.piece} ${tokenStyle.pieceGradient} shadow-[inset_0_-2px_3px_rgba(0,0,0,0.35)] ${
                         isMoving
                           ? "z-20 scale-110 ring-2 ring-white ring-offset-1 ring-offset-slate-950"
                           : canMove
-                            ? "ring-2 ring-lime-300 ring-offset-1 ring-offset-slate-950"
+                            ? "z-20 -translate-y-px scale-105 animate-pulse ring-2 ring-lime-300 ring-offset-1 ring-offset-slate-950 hover:scale-125 hover:animate-none motion-reduce:animate-none"
                             : onColoredCell
                               ? "ring-2 ring-white ring-offset-1 ring-offset-slate-950 shadow-[0_1px_4px_rgba(0,0,0,0.6)]"
                               : tokenStyle.dotShadow
@@ -1056,7 +1061,7 @@ export function LudoGame() {
             type="button"
             onClick={passTurn}
             disabled={isOnline && online.movePending}
-            className="rounded-lg border border-white/20 px-4 py-2 text-sm"
+            className="btn-secondary btn-md rounded-full"
           >
             {state.extraTurn ? "もう一度振る" : "手番を終える"}
           </button>
