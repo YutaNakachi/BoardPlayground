@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { JiraiGlicoHand, JiraiGlicoReveal } from "@/components/play/jirai-glico/JiraiGlicoHand";
 import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMinePicker";
 import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -79,7 +80,13 @@ export function JiraiGlicoGame() {
     null,
   ]);
   const [explodeStep, setExplodeStep] = useState<number | null>(null);
-  const [highlightStep, setHighlightStep] = useState<number | null>(null);
+  const [animation, setAnimation] = useState<{
+    positions: JiraiGlicoState["positions"];
+    revealed: JiraiGlicoState["revealed"];
+    faceUp: boolean;
+    jumping: PlayerId | null;
+    falling: boolean;
+  } | null>(null);
   const [notice, setNotice] = useState<string | undefined>();
   const revealTimer = useRef<number | null>(null);
 
@@ -121,7 +128,7 @@ export function JiraiGlicoGame() {
     setPickedHand(null);
     setCommitted([null, null]);
     setExplodeStep(null);
-    setHighlightStep(null);
+    setAnimation(null);
     setNotice(undefined);
     setPlayMode({ mode: "local" });
   }, [clearRevealTimer, setPlayMode]);
@@ -142,7 +149,7 @@ export function JiraiGlicoGame() {
       setPickedHand(null);
       setCommitted([null, null]);
       setExplodeStep(null);
-      setHighlightStep(null);
+      setAnimation(null);
       setNotice(undefined);
 
       if (kind === "cpu") {
@@ -236,7 +243,7 @@ export function JiraiGlicoGame() {
         setCommitted([null, null]);
         setPickedHand(null);
         setExplodeStep(null);
-        setHighlightStep(null);
+        setAnimation(null);
 
         if (next.result) {
           const outcome = resolveOutcomeSfx({
@@ -261,23 +268,63 @@ export function JiraiGlicoGame() {
         setPhase(isCpuMatch ? "duel-pick" : "duel-handoff");
       };
 
-      if (event?.hitOpponentMine && event.landedStep !== null) {
-        setHighlightStep(event.landedStep);
-        setExplodeStep(event.landedStep);
-        playSfx("explosion");
-        const delay = reduced ? 200 : 900;
-        clearRevealTimer();
-        revealTimer.current = window.setTimeout(afterReveal, delay);
+      clearRevealTimer();
+      const later = (callback: () => void, delay: number) => {
+        revealTimer.current = window.setTimeout(callback, delay);
+      };
+
+      if (reduced) {
+        playSfx("reveal");
+        if (event?.hitOpponentMine) playSfx("explosion");
+        later(afterReveal, 700);
         return;
       }
 
-      if (event?.winner !== null && event?.landedStep != null) {
-        setHighlightStep(event.finalStep);
-      }
+      const frame = {
+        positions: snapshot.positions,
+        revealed: snapshot.revealed,
+        faceUp: false,
+        jumping: null,
+        falling: false,
+      };
+      setAnimation(frame);
+      later(() => {
+        playSfx("reveal");
+        const faceUp = { ...frame, faceUp: true };
+        setAnimation(faceUp);
+        if (event?.winner == null || event.landedStep == null || event.finalStep == null) {
+          later(afterReveal, 650);
+          return;
+        }
 
-      const delay = reduced ? 250 : event?.winner === null ? 700 : 1100;
-      clearRevealTimer();
-      revealTimer.current = window.setTimeout(afterReveal, delay);
+        const { winner, hitOpponentMine } = event;
+        const landing = Math.min(GOAL_STEP, event.landedStep);
+        const destination = Math.min(GOAL_STEP, event.finalStep);
+        const move = (step: number, falling: boolean) => {
+          const positions: JiraiGlicoState["positions"] = [...snapshot.positions];
+          positions[winner] = step;
+          setAnimation({
+            ...faceUp,
+            positions,
+            revealed: step === landing || falling ? next.revealed : snapshot.revealed,
+            jumping: winner,
+            falling,
+          });
+          if (falling) {
+            if (step > destination) later(() => move(step - 1, true), 62);
+            else later(afterReveal, 370);
+          } else if (step < landing) {
+            later(() => move(step + 1, false), 112);
+          } else if (hitOpponentMine) {
+            playSfx("explosion");
+            setExplodeStep(landing);
+            later(() => move(landing - 1, true), 240);
+          } else {
+            later(afterReveal, 490);
+          }
+        };
+        later(() => move(snapshot.positions[winner] + 1, false), 250);
+      }, 230);
     },
     [clearRevealTimer, humanSeat, isCpuMatch]
   );
@@ -361,11 +408,16 @@ export function JiraiGlicoGame() {
   if (phase === "setup") {
     return (
       <PlaySetupCard title="地雷グリコ" description={GAME_DESCRIPTION}>
-        <PlayModeLocalMatchTabs
-          kind={setupKind}
-          onKindChange={setSetupKind}
-          cpuSupported
-        />
+        <div className="flex w-full flex-col items-center gap-3">
+          <div className={`w-full max-w-[19rem] ${setupKind === "cpu" ? "hidden sm:block" : ""}`}>
+            <JiraiGlicoStairs positions={[0, 0]} ownMines={[]} revealed={[]} />
+          </div>
+          <PlayModeLocalMatchTabs
+            kind={setupKind}
+            onKindChange={setSetupKind}
+            cpuSupported
+          />
+        </div>
         {setupKind === "cpu" && (
           <>
             <PlaySetupSection label="CPUの強さ">
@@ -427,8 +479,9 @@ export function JiraiGlicoGame() {
   }
 
   const label = (seat: PlayerId) => playerName(seat, isCpuMatch, humanSeat);
+  const faceUp = animation?.faceUp ?? true;
   const bannerSeat =
-    phase === "reveal"
+    phase === "reveal" && faceUp
       ? (state.lastEvent?.winner ?? activeSeat)
       : activeSeat;
 
@@ -449,11 +502,21 @@ export function JiraiGlicoGame() {
     action = "公開中…";
   }
 
-  const showStairs =
-    phase === "duel-pick" || phase === "reveal" || phase === "game-over";
-
+  const positions = animation?.positions ?? state.positions;
+  const event = phase === "reveal" ? state.lastEvent : null;
+  const revealed = animation?.revealed ?? state.revealed;
+  const goal = state.result?.reason === "goal" && positions.some((step) => step >= GOAL_STEP);
+  const roundNotice = event && faceUp
+    ? event.winner === null
+      ? "あいこ"
+      : explodeStep !== null || (!animation && event.hitOpponentMine)
+        ? `地雷！${event.finalStep}段へ後退`
+        : event.revealedOwnMine && positions[event.winner] === event.finalStep
+          ? "自分の地雷を公開"
+          : `${label(event.winner)}の勝ち`
+    : undefined;
   return (
-    <div className="mx-auto max-w-lg space-y-2 sm:space-y-3">
+    <div className="mx-auto max-w-[35rem] space-y-2">
       {phase === "game-over" && state.result ? (
         <ResultPanel
           variant="inline"
@@ -478,28 +541,24 @@ export function JiraiGlicoGame() {
           playerIndex={bannerSeat}
           playerLabel={label(bannerSeat)}
           showTurnPhrase={phase !== "reveal"}
-          stats={`${state.positions[0]}段 vs ${state.positions[1]}段 · 勝負${state.round}/${MAX_ROUNDS}`}
-          action={action}
-          notice={notice}
+          stats={phase === "mine-place" ? undefined : `${Math.min(positions[0], GOAL_STEP)}段 vs ${Math.min(positions[1], GOAL_STEP)}段`}
+          action={phase === "reveal" && faceUp ? roundNotice : action}
+          notice={phase === "duel-pick" ? notice : undefined}
         />
       )}
 
-      {showStairs && (
-        <JiraiGlicoStairs
-          positions={state.positions}
-          ownMines={ownMines}
-          revealed={state.revealed}
-          viewer={viewer}
-          highlightStep={highlightStep}
-          explodeStep={explodeStep}
-        />
-      )}
+      <JiraiGlicoStairs
+        positions={positions}
+        ownMines={ownMines.filter((step) => !revealed.some((mine) => mine.owner === viewer && mine.step === step))}
+        revealed={revealed}
+        explodeStep={explodeStep}
+        goal={goal}
+        jumping={animation?.jumping}
+        falling={animation?.falling}
+      />
 
       {phase === "mine-place" && (
-        <div className="flex flex-col gap-2">
-          <p className="text-center text-sm text-fg-muted">
-            1〜45段から{MINE_COUNT}か所を選ぶ（{draftMines.length}/{MINE_COUNT}）
-          </p>
+        <div className="flex flex-col gap-1">
           <JiraiGlicoMinePicker
             selected={draftMines}
             maxCount={MINE_COUNT}
@@ -525,7 +584,7 @@ export function JiraiGlicoGame() {
                   key={hand}
                   type="button"
                   aria-pressed={pickedHand === hand}
-                  className={`btn-secondary btn-md min-h-11 px-2 ${
+                  className={`btn-secondary min-h-11 min-w-11 flex-col gap-0 px-1 py-1 text-amber-200 ${
                     pickedHand === hand ? "ring-2 ring-accent" : ""
                   }`}
                   onClick={() => {
@@ -533,12 +592,7 @@ export function JiraiGlicoGame() {
                     setPickedHand(hand);
                   }}
                 >
-                  <span className="block text-sm font-semibold">
-                    {HAND_SHORT[hand]}
-                  </span>
-                  <span className="block text-xs text-fg-muted">
-                    +{HAND_STEPS[hand]}段
-                  </span>
+                  <JiraiGlicoHand hand={hand} />
                 </button>
               ))}
             </div>
@@ -553,35 +607,8 @@ export function JiraiGlicoGame() {
           </div>
         )}
 
-      {phase === "reveal" && state.lastEvent && (
-        <div className="rounded-2xl border border-surface-border bg-surface-overlay/80 p-2.5 text-center sm:p-3">
-          <p className="text-sm text-fg-muted">同時公開</p>
-          <div className="mt-1.5 flex justify-center gap-6 text-sm">
-            <div>
-              <p className="text-fg-subtle">{label(0)}</p>
-              <p className="font-semibold">{HAND_LABEL[state.lastEvent.hands[0]]}</p>
-            </div>
-            <div>
-              <p className="text-fg-subtle">{label(1)}</p>
-              <p className="font-semibold">{HAND_LABEL[state.lastEvent.hands[1]]}</p>
-            </div>
-          </div>
-          <p className="mt-1.5 text-sm text-fg">
-            {state.lastEvent.winner === null
-              ? "あいこ"
-              : `${label(state.lastEvent.winner)}の勝ち（${state.lastEvent.landedStep}段へ）`}
-            {state.lastEvent.hitOpponentMine
-              ? ` · 地雷！${state.lastEvent.finalStep}段へ後退`
-              : ""}
-            {state.lastEvent.revealedOwnMine ? " · 自分の地雷を公開" : ""}
-          </p>
-        </div>
-      )}
-
-      {phase === "game-over" && (
-        <p className="text-center text-xs text-fg-subtle">
-          ゴールは{GOAL_STEP}段以上
-        </p>
+      {(event || (phase === "duel-pick" && isCpuMatch && committed[humanSeat] !== null)) && (
+        <JiraiGlicoReveal hands={faceUp && event ? event.hands : null} labels={[label(0), label(1)]} />
       )}
     </div>
   );
