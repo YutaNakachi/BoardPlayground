@@ -112,11 +112,16 @@ export function SlidePuzzleGame() {
       )}
 
       <p className="text-center text-sm text-fg-muted">
-        {size}×{size} · 手数：{moves}
+        {size}×{size} · 手数：
+        <span className="sr-only">{moves}</span>
+        <span key={moves} aria-hidden className="relative inline-grid overflow-hidden align-bottom tabular-nums">
+          {moves > 0 && <span className="slide-count-out absolute inset-0 motion-reduce:hidden">{moves - 1}</span>}
+          <span className={moves > 0 ? "slide-count-in" : undefined}>{moves}</span>
+        </span>
       </p>
       <div data-board className={boardFrameClass("slate", `p-2 ${boardMaxWidth(size)}`)}>
         {/* タイルを数字で key して位置だけ動かす → スライドが滑らかに見える */}
-        <div className="relative aspect-square w-full">
+        <div className={`relative aspect-square w-full ${isGameOver ? "slide-complete" : ""}`}>
           {board.map((value, index) => {
             if (value === 0) return null;
             const row = Math.floor(index / size);
@@ -131,12 +136,14 @@ export function SlidePuzzleGame() {
                 style={{
                   width: `${100 / size}%`,
                   height: `${100 / size}%`,
+                  animationDelay: `${(row + col) * 65}ms`,
                   transform: `translate(${col * 100}%, ${row * 100}%)`,
                 }}
                 className="absolute left-0 top-0 p-[3px] transition-transform duration-150 ease-out focus-visible:outline-none motion-reduce:transition-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-white"
               >
                 <span
-                  className={`flex h-full w-full items-center justify-center rounded-lg font-display font-extrabold shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_3px_6px_rgba(0,0,0,0.45)] transition-colors hover:brightness-110 ${tileLabelClass(size)} ${
+                  style={{ animationDelay: "inherit" }}
+                  className={`flex h-full w-full items-center justify-center rounded-lg font-display font-extrabold shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_3px_6px_rgba(0,0,0,0.45)] transition-colors hover:brightness-110 motion-reduce:transition-none ${tileLabelClass(size)} ${isGameOver ? "slide-wave" : ""} ${
                     solvedHere
                       ? "bg-gradient-to-br from-accent-strong to-accent-strong-hover text-white"
                       : "bg-gradient-to-br from-surface-overlay to-surface-raised text-fg ring-1 ring-surface-border"
@@ -149,6 +156,28 @@ export function SlidePuzzleGame() {
           })}
         </div>
       </div>
+      <style jsx>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .slide-count-in { animation: slide-count-in 200ms ease-out both; }
+          .slide-count-out { animation: slide-count-out 200ms ease-out both; }
+          .slide-wave { animation: slide-wave 540ms ease-in-out both; }
+          .slide-complete {
+            animation: slide-lift 1050ms 420ms ease-in-out both;
+          }
+        }
+        @keyframes slide-count-in {
+          from { transform: translateY(100%); }
+        }
+        @keyframes slide-count-out {
+          to { transform: translateY(-100%); }
+        }
+        @keyframes slide-wave {
+          45% { transform: translateY(-6px) scale(1.04); filter: brightness(1.65); }
+        }
+        @keyframes slide-lift {
+          50% { transform: translateY(-9px) scale(1.015); }
+        }
+      `}</style>
 
     </div>
   );
