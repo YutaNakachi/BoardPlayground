@@ -21,6 +21,11 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  CELL_FOCUS_CLASS,
+  PLAY_STACK_CLASS,
+  boardFrameClass,
+} from "@/components/play/shared/board-ui";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -572,7 +577,7 @@ export function MancalaGame() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -627,7 +632,7 @@ export function MancalaGame() {
         />
       )}
 
-      <div className="mx-auto grid max-w-xl grid-cols-8 gap-1.5 sm:gap-2">
+      <div data-board className={boardFrameClass("wood", "grid max-w-xl grid-cols-8 gap-1.5 p-2 sm:gap-2 sm:p-3")}>
         <Store
           count={displayPits[13]}
           label={
@@ -699,18 +704,15 @@ function Store({
   const style = getPlayerTurnStyle(playerIndex);
   return (
     <div
-      className={`row-span-2 flex min-h-28 flex-col items-center justify-center rounded-2xl border text-lg font-semibold transition-transform duration-150 sm:min-h-32 ${
-        pulsing ? "ring-2 ring-amber-300/80 brightness-110" : ""
-      } ${
-        active
-          ? `${style.sectionBorder} ${style.sectionBg}`
-          : "border-surface-border bg-surface-raised"
-      }`}
+      className={`row-span-2 flex min-h-28 flex-col items-center justify-between gap-1 rounded-full border bg-[#2a160a]/70 px-1 py-3 text-lg font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-32 ${
+        pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
+      } ${active ? style.sectionBorder : "border-black/30"}`}
     >
-      <span className="text-center text-[10px] font-medium text-fg-subtle">
+      <span className="text-center text-[10px] font-medium leading-tight text-amber-100/70">
         {label}
       </span>
-      <span className="text-2xl tabular-nums">{count}</span>
+      <Seeds count={count} max={14} />
+      <span className={`text-2xl tabular-nums ${active ? style.label : "text-amber-50"}`}>{count}</span>
     </div>
   );
 }
@@ -737,15 +739,34 @@ function PitButton({
       disabled={!playable}
       onClick={onClick}
       aria-label={`${label} ${count}個`}
-      className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border text-lg font-semibold transition duration-150 sm:min-h-20 ${
-        pulsing ? "ring-2 ring-amber-300/80 brightness-110" : ""
+      className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-full border bg-[#2a160a]/70 text-base font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-20 ${CELL_FOCUS_CLASS} ${
+        pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
       } ${
         playable
-          ? `${style.sectionBorder} ${style.bg} text-white hover:brightness-110`
-          : `${style.surfaceBorder} ${style.surface} ${style.surfaceText}`
+          ? `${style.sectionBorder} text-white hover:-translate-y-0.5 hover:bg-[#3b210e]/80 hover:shadow-[inset_0_4px_10px_rgba(0,0,0,0.6),0_0_14px_rgba(255,255,255,0.12)] motion-reduce:hover:translate-y-0`
+          : `border-black/30 text-amber-100/70`
       } disabled:cursor-default`}
     >
-      <span className="tabular-nums">{count}</span>
+      <Seeds count={count} max={8} />
+      <span className="tabular-nums leading-none">{count}</span>
     </button>
+  );
+}
+
+/** 穴・ゴールの中の種（多いときは max 個まで描き、数字で補う） */
+function Seeds({ count, max }: { count: number; max: number }) {
+  const shown = Math.min(count, max);
+  return (
+    <span
+      className="flex min-h-3 max-w-[2.6rem] flex-wrap items-center justify-center gap-[2px] sm:max-w-[3.2rem]"
+      aria-hidden
+    >
+      {Array.from({ length: shown }, (_, i) => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff7ed_0%,#fbbf24_55%,#92400e_100%)] shadow-[0_1px_1px_rgba(0,0,0,0.5)] sm:h-2 sm:w-2"
+        />
+      ))}
+    </span>
   );
 }
