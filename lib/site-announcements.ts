@@ -2,9 +2,10 @@ import {
   SITE_ANNOUNCEMENTS,
   type SiteAnnouncement,
 } from "@/content/site-announcements";
+import { SITE_NEWS_PATH } from "@/lib/site";
 
 /** お知らせ一覧ページのパス。各お知らせは `#${id}` で直接開ける */
-export const NEWS_PATH = "/news";
+export const NEWS_PATH = SITE_NEWS_PATH;
 
 /** 帯のローテに載せる最大件数 */
 export const MAX_HOME_ANNOUNCEMENTS = 3;
