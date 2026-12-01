@@ -56,13 +56,13 @@ export default async function CategoryPage({ params }: Props) {
       />
 
       <header className="mb-8 max-w-3xl">
-        <h1 className="text-3xl font-bold sm:text-4xl">{category.heading}</h1>
-        <div className="mt-4 space-y-3 leading-relaxed text-slate-300">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">{category.heading}</h1>
+        <div className="mt-4 space-y-3 leading-relaxed text-fg">
           {category.intro.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
         </div>
-        <p className="mt-3 text-sm text-slate-400">{games.length}件のゲーム</p>
+        <p className="mt-3 text-sm text-fg-muted">{games.length}件のゲーム</p>
       </header>
 
       <div className={CATALOG_GRID_CLASS}>
@@ -80,7 +80,7 @@ export default async function CategoryPage({ params }: Props) {
           <Link href="/" className="text-accent hover:underline">
             すべてのゲームを見る
           </Link>
-          <span className="mx-2 text-slate-600">/</span>
+          <span className="mx-2 text-fg-subtle">/</span>
           <Link href={CATEGORY_INDEX_PATH} className="text-accent hover:underline">
             カテゴリ一覧
           </Link>

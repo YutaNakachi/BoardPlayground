@@ -36,8 +36,8 @@ export default function CategoryIndexPage() {
       />
 
       <header className="mb-10 max-w-3xl">
-        <h1 className="text-3xl font-bold sm:text-4xl">カテゴリから探す</h1>
-        <p className="mt-4 leading-relaxed text-slate-300">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">カテゴリから探す</h1>
+        <p className="mt-4 leading-relaxed text-fg">
           遊ぶ人数や遊び方、ゲームのジャンルから、今の気分にぴったりのゲームを探せます。どのゲームも登録不要・無料で、ブラウザからすぐに遊べます。
         </p>
       </header>
