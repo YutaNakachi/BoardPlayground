@@ -18,7 +18,7 @@
 | 対応ゲーム | `ONLINE_GAME_SLUGS`（`lib/online/types.ts`）。手札秘匿は `king-and-spy`（`room_secrets`） |
 | 人数 | 2 人、または一部ゲームでホスト指定の 2〜4 人（`rooms.max_players`） |
 | 部屋の寿命 | 24 時間。参加・開始・着手のたびに **24 時間後まで延長**。期限切れは全 API で 410 |
-| 掃除 | `cleanup_expired_rooms()`（010）。定期実行は任意（下記） |
+| 掃除 | `cleanup_expired_rooms()`（010）を pg_cron で毎時17分に実行（014）。期限切れから1時間経った部屋と古いレート制限の記録を削除 |
 | ゲーム | 部屋作成時に **slug 固定** |
 | 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime `postgres_changes`（`room_state`）は検証して適用、ブロードキャストは**再取得の合図だけ**。ポーリング fallback、タブ復帰・回線復帰で再取得 |
 | 認証 | 作成・参加時に**プレイヤートークン**を発行（本人にだけ返す。DB は SHA-256 のみ）。move / start / options は `x-player-token` で席を特定。GET は他人の `playerId` を返さず `hostSeat` / `mySeat` / `isMe` を返す |
@@ -34,17 +34,12 @@
 
 関連コード: `hooks/useOnlineRoom.ts`, `app/api/rooms/`, `lib/online/`, `supabase/migrations/002_rooms.sql`, `supabase/migrations/010_online_hardening.sql`
 
-再戦の準備状態は対局ごとの識別子と一緒に保存し、開始時にリセットします。終局後に退出者が出た部屋はロビーに戻り、空席に別の参加者を迎えられます。デプロイ前に `010_online_hardening.sql`、`011_online_rematch_ready.sql`、`012_online_room_leave.sql` の順で適用します。
+再戦の準備状態は対局ごとの識別子と一緒に保存し、開始時にリセットします。終局後に退出者が出た部屋はロビーに戻り、空席に別の参加者を迎えられます。デプロイ前に `010_online_hardening.sql`、`011_online_rematch_ready.sql`、`012_online_room_leave.sql`、`013_monotonic_room_version.sql`、`014_schedule_room_cleanup.sql` の順で適用します（本番は 2026-12-01 に適用済み）。
 
-### 期限切れ部屋の定期削除（任意）
+### 期限切れ部屋の定期削除
 
-pg_cron が有効なら Supabase SQL Editor で:
-
-```sql
-select cron.schedule('cleanup-expired-rooms', '17 * * * *', $$select public.cleanup_expired_rooms()$$);
-```
-
-未設定でも動作には影響しない（期限切れ部屋は API が 410 を返すだけで、DB に残る）。
+`014_schedule_room_cleanup.sql` で pg_cron を有効にし、ジョブ `cleanup-expired-rooms`（毎時17分）を登録済み。
+実行履歴は `select * from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'cleanup-expired-rooms') order by start_time desc limit 5;` で確認できる。
 
 ## 設計の要点（残り）
 
