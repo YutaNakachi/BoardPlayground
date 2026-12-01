@@ -783,6 +783,29 @@ const games: GameMeta[] = [
     listed: true,
     listedAt: "2025-03-13",
   },
+  {
+    slug: "five-forms",
+    title: "五路の型札",
+    description:
+      "5×5の盤で師範と弟子を動かし、型札の通りに駒を進めて相手の師範を取るか門へ入れる2人用の非公式プレイ版。",
+    origin: "tribute",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 10,
+    complexity: "normal",
+    cpu: true,
+    team: false,
+    tags: ["ボード", "コマ取り", "カード"],
+    rulesSummary: [
+      "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。",
+      "毎局、16種の型札から5枚を配り、各自2枚・場に1枚。手番では自分の札1枚の型どおりに駒を1つ動かす。",
+      "使った札は場の札と交換する。どちらでも動けないときは札の交換だけ行う。",
+      "相手の師範を取るか、自分の師範を相手陣の門へ入れたら勝ち。200手で引き分け。",
+    ],
+    status: "playable",
+    listed: false,
+  },
 ];
 
 /** 登録済みゲーム全件（`listed` 未掲載も含む）。管理用・生成スクリプト向け */
