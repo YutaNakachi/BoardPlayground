@@ -11,6 +11,14 @@ import {
   type CSSProperties,
 } from "react";
 import { NebulaPiecePreview } from "@/components/play/shared/NebulaPiecePreview";
+import {
+  NEBULA_FX_CSS,
+  NebulaBoardOverlay,
+  NebulaCoreGlow,
+  NebulaRouletteReel,
+  nebulaCellFxStyle,
+  useNebulaFx,
+} from "@/components/play/nebula-link/NebulaFx";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
@@ -406,6 +414,7 @@ export function NebulaLinkGame() {
   );
 
   const lastPlaced = useLastPlaced(game?.board ?? NO_CELLS, isEmptyNebulaCell);
+  const fx = useNebulaFx(game, true);
 
   if (shouldShowOnlineRoomGate(online)) {
     return (
@@ -661,9 +670,10 @@ export function NebulaLinkGame() {
       )}
 
       <div data-board className={boardFrameClass("space", "w-fit max-w-full p-1.5 sm:p-2.5")}>
+      <style>{NEBULA_FX_CSS}</style>
       <div
         ref={gridRef}
-        className={`mx-auto grid w-fit max-w-full gap-px sm:gap-0.5 ${
+        className={`relative mx-auto grid w-fit max-w-full gap-px sm:gap-0.5 ${
           activePieceId && !isGameOver ? "touch-none select-none" : ""
         }`}
         style={{
@@ -697,6 +707,7 @@ export function NebulaLinkGame() {
           }
 
           const placeable = Boolean(activePieceId) && empty && !isCore && !isGameOver;
+          const cellFx = fx?.cells.get(index);
 
           return (
             <div
@@ -705,7 +716,7 @@ export function NebulaLinkGame() {
               tabIndex={placeable ? 0 : -1}
               data-cell-index={index}
               style={empty && !inPreview && !isCore ? emptyStyle : undefined}
-              className={`size-full rounded-[2px] transition ${CELL_FOCUS_CLASS} ${
+              className={`relative size-full rounded-[2px] transition ${CELL_FOCUS_CLASS} ${
                 isCore
                   ? "cursor-default bg-yellow-300/30 ring-1 ring-yellow-300/60"
                   : empty
@@ -725,6 +736,22 @@ export function NebulaLinkGame() {
               }
             >
               {isCore ? "★" : null}
+              {isCore && isGameOver && winner && !resultIsDraw ? (
+                <NebulaCoreGlow color={getPlayerTurnStyle(winner[0]).fill} />
+              ) : null}
+              {fx && cellFx ? (
+                <span
+                  key={`fx${fx.id}`}
+                  className="nl-fx pointer-events-none absolute inset-0 z-[1] rounded-[2px]"
+                  style={nebulaCellFxStyle(
+                    cellFx,
+                    (cellFx.kind === "group" || cellFx.kind === "region") && fx.finale
+                      ? fx.finale.color
+                      : fx.color
+                  )}
+                  aria-hidden
+                />
+              ) : null}
               {!empty && lastPlaced.has(index) ? (
                 <span
                   className="h-1/3 w-1/3 rounded-full bg-white/85 animate-last-move motion-reduce:animate-none"
@@ -734,6 +761,7 @@ export function NebulaLinkGame() {
             </div>
           );
         })}
+        {fx ? <NebulaBoardOverlay key={fx.id} fx={fx} /> : null}
       </div>
       </div>
 
@@ -762,13 +790,20 @@ export function NebulaLinkGame() {
                 パス
               </button>
             ) : null}
+            {showRouletteSpinning && !rouletteReady ? (
+              <NebulaRouletteReel
+                playerIndex={game.currentPlayer}
+                slotClassName={piecePickButtonClass("__reel")}
+              />
+            ) : null}
             {rouletteReady
-              ? game.roulette.map((id) => (
+              ? game.roulette.map((id, i) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => pickPiece(id)}
-                    className={piecePickButtonClass(id)}
+                    className={`nl-reveal ${piecePickButtonClass(id)}`}
+                    style={{ animationDelay: `${i * 90}ms` }}
                     aria-label={`${pieceLabel(id)}。選んだ状態でもう一度押すと回転`}
                   >
                     <NebulaPiecePreview
