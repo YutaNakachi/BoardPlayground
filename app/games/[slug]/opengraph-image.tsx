@@ -32,12 +32,14 @@ async function loadCover(game: GameMeta): Promise<string | null> {
   if (game.listed === false) return null;
   try {
     const image = await readFile(join(process.cwd(), "public", "games", game.slug, "catalog-cover.webp"));
+    const showFullBoard = game.slug === "hasami-shogi" || game.slug === "brandubh";
     // OGP のレンダラーに渡す画像だけ WebP から JPEG に変換する。
     const jpeg = await sharp(image)
       .resize({
         width: size.width,
         height: COVER_HEIGHT,
-        fit: "cover",
+        fit: showFullBoard ? "contain" : "cover",
+        background: "#16121e",
         position: game.slug === "slide-puzzle" ? "south" : "centre",
       })
       .jpeg({ quality: 88 })

@@ -396,6 +396,7 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
 export function GameCardArt({ game }: Props) {
   const cover = CATALOG_COVERS[game.slug];
   const Preview = PREVIEWS[game.slug];
+  const showFullBoard = game.slug === "hasami-shogi" || game.slug === "brandubh";
 
   return (
     <ArtFrame gradient={bannerGradient(game)}>
@@ -405,7 +406,7 @@ export function GameCardArt({ game }: Props) {
           alt=""
           fill
           sizes="(min-width: 1920px) 16vw, (min-width: 1680px) 20vw, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover object-[center_61%]"
+          className={showFullBoard ? "bg-surface-base object-contain" : "object-cover object-[center_61%]"}
         />
       ) : Preview ? <Preview /> : null}
     </ArtFrame>
