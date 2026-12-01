@@ -528,6 +528,28 @@ const games: GameMeta[] = [
     listedAt: "2026-10-22",
   },
   {
+    slug: "jirai-glico",
+    title: "地雷グリコ",
+    description:
+      "青崎有吾の小説『地雷グリコ』に登場する階段のじゃんけん勝負。先に地雷を伏せて置き、勝った手が進む。相手の地雷に止まると下がる。",
+    origin: "fiction",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 8,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["すごろく", "心理戦", "運要素"],
+    rulesSummary: [
+      "全46段。両者同時にじゃんけんし、勝った側が進む（グー＝3段、チョキ＝6段、パー＝6段）。先に上り切った側の勝ち。",
+      "開始前に各自が相手に見えないよう地雷を3か所置く。相手の地雷の段で止まると10段下がる（0段未満にはならない）。",
+      "あいこはやり直し。200回の勝負で決着しなければ、段の高い方の勝ち（同じなら引き分け）。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "dominoes",
     title: "ドミノ",
     description:
