@@ -638,6 +638,7 @@ export function KingAndSpyGame() {
 
       {isGameOver && isDrawEnd && (
         <ResultPanel
+          sfxSeat={isOnlinePlay ? online.mySeat : undefined}
           draw
           winners={[]}
           winnersLabel="同点のため引き分け"
@@ -648,6 +649,7 @@ export function KingAndSpyGame() {
 
       {isGameOver && winnerSeats && (
         <ResultPanel
+          sfxSeat={isOnlinePlay ? online.mySeat : undefined}
           winners={winnerSeats}
           winnersLabel={
             isOnlinePlay

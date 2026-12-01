@@ -213,6 +213,7 @@ export function OverheatChickenGame() {
     <div className={PLAY_STACK_CLASS}>
       {over && state.winner !== null ? (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={[state.winner]}
           winnersLabel={
@@ -240,6 +241,7 @@ export function OverheatChickenGame() {
 
       {!over ? (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={state.current}
           playerLabel={turnLabel}
           action={action}

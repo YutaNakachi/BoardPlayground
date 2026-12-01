@@ -7,6 +7,7 @@ import {
   type ChipSize,
   type OverheatState,
 } from "@/lib/play/overheat-chicken";
+import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 const RIM_Y = 360;
 /** 写真の上の余白と、底より下の空きを枠から外す。ドームの頂点は残す。 */
@@ -426,6 +427,18 @@ export function OverheatGlass({ state, label }: Props) {
   /** この手番に入れたチップだけ落とす。オンラインの相手の手も同じく動く。 */
   const freshFrom = state.chips.length - state.placed;
   const hitDelay = `${(FALL_SEC * HIT_AT).toFixed(2)}s`;
+  // チップが水に落ちる音。水位（隠れた限界までの近さ）では音を変えない。
+  // 溢れたときだけ（見た目でも分かる瞬間に）しぶきを足す。
+  useSfxOnChange(state.chips.length, (n, prev) => {
+    if (n <= prev) return;
+    const hitMs = Math.round(FALL_SEC * HIT_AT * 1000);
+    playSfx("splash", { delayMs: hitMs });
+    playSfx("coin-drop", { delayMs: Math.round(FALL_SEC * 1000), volume: 0.6 });
+    if (state.winner !== null) {
+      playSfx("splash", { delayMs: hitMs + 220, volume: 1.3 });
+      playSfx("crumble", { delayMs: hitMs + 260, volume: 0.6 });
+    }
+  });
 
   const chips = state.chips.map((chip, index) => {
     const radius = COIN_R * CHIP_DRAW[chip.size];

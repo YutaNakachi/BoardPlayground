@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deriveDejarikFx } from "@/components/play/dejarik/DejarikFx";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -59,6 +60,7 @@ import {
   type DejarikState,
   type Player,
 } from "@/lib/play/dejarik/state";
+import { playSfx } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "active";
 type MatchKind = "pvp" | "cpu";
@@ -91,6 +93,31 @@ function scoutContinuesTurn(state: DejarikState): boolean {
     (partial.didMove || partial.didAttack) &&
     !(partial.didMove && partial.didAttack)
   );
+}
+
+/** 攻撃の稲妻が届くまで（DejarikFx の BOLT_MS と合わせる） */
+const SFX_BOLT_MS = 230;
+
+/**
+ * ホロチェスの効果音。演出と同じ差分（deriveDejarikFx）から、動き・攻撃・撃破を鳴らす。
+ * 動きを減らす設定で演出が出なくても音は鳴らす。
+ */
+function useDejarikSfx(state: DejarikState | null) {
+  const prevRef = useRef(state);
+  useEffect(() => {
+    const prev = prevRef.current;
+    prevRef.current = state;
+    if (!prev || !state || prev === state) return;
+    const ev = deriveDejarikFx(0, prev, state);
+    if (!ev) return;
+    if (ev.bolt) playSfx("zap");
+    for (const g of ev.glides) {
+      if (g.delay > 0) continue; // 攻撃側の前進は稲妻のあと（撃破音と重ねる）
+      playSfx(g.teleport ? "zap" : "slide", { volume: g.teleport ? 0.6 : 1 });
+    }
+    if (ev.victims.length > 0) playSfx("shatter", { delayMs: ev.bolt ? SFX_BOLT_MS : 0 });
+    if (ev.placed.length > 0) playSfx("select");
+  }, [state]);
 }
 
 export function DejarikGame() {
@@ -161,6 +188,7 @@ export function DejarikGame() {
     online.phase === "playing" || online.phase === "finished";
   const onlineState = online.gameState as DejarikOnlineState | null;
   const activeState = isOnline && onlineState ? onlineState : state;
+  useDejarikSfx(activeState);
 
   const placement = activeState?.phase === "placement";
   const playing = activeState?.phase === "playing";
@@ -516,6 +544,7 @@ export function DejarikGame() {
     <div className={PLAY_STACK_CLASS}>
       {gameOver && activeState.winner !== null && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={[activeState.winner]}
           winnersLabel={
@@ -542,6 +571,7 @@ export function DejarikGame() {
 
       {!gameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={turnPlayer}
           playerLabel={
             isOnline
