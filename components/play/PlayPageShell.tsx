@@ -16,6 +16,27 @@ type Props = {
   children: React.ReactNode;
 };
 
+const HEADER_BUTTON_CLASS =
+  "btn-secondary min-h-11 min-w-11 gap-1.5 rounded-full px-3 text-xs sm:min-h-10 sm:min-w-0 sm:px-4 sm:text-sm";
+
+function RestartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
+
+function BookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
+      <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+    </svg>
+  );
+}
+
 function SpectatorModeBadge({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   return searchParams.has("watch") ? <Badge variant="online">観戦</Badge> : children;
@@ -32,32 +53,42 @@ function PlayPageShellInner({ game, rules, children }: Props) {
   const { playMode, setupNav } = usePlayPage();
 
   return (
-    <PageContainer padding="compact">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <PlayCatalogLink />
-          <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight">{game.title}</h1>
+    <PageContainer padding="play">
+      <div className="mb-3 sm:mb-6">
+        <div className="flex items-center justify-between gap-3">
+          <PlayCatalogLink className="inline-flex min-h-8 items-center text-xs text-fg-muted transition hover:text-white sm:text-sm" />
+          {setupNav.isSetupScreen && playMode.mode !== "online" ? null : (
+            <Suspense fallback={<PlayModeBadge {...playMode} />}>
+              <SpectatorModeBadge><PlayModeBadge {...playMode} /></SpectatorModeBadge>
+            </Suspense>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {setupNav.backToSetup ? (
+        <div className="mt-0.5 flex items-center justify-between gap-3">
+          <h1 className="min-w-0 flex-1 text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
+            {game.title}
+          </h1>
+          <div className="flex shrink-0 items-center gap-2">
+            {setupNav.backToSetup ? (
+              <button
+                type="button"
+                onClick={setupNav.backToSetup}
+                className={HEADER_BUTTON_CLASS}
+              >
+                <RestartIcon />
+                {/* 375px ではアイコンのみ（タイトルを1行に収める） */}
+                <span className="sr-only min-[420px]:not-sr-only">はじめから</span>
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={setupNav.backToSetup}
-              className="btn-secondary btn-sm rounded-full"
+              onClick={() => setRulesOpen(true)}
+              className={HEADER_BUTTON_CLASS}
+              aria-haspopup="dialog"
             >
-              はじめから
+              <BookIcon />
+              <span className="sr-only min-[420px]:not-sr-only">ルール</span>
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setRulesOpen(true)}
-            className="btn-secondary btn-sm rounded-full"
-          >
-            ルール
-          </button>
-          <Suspense fallback={<PlayModeBadge {...playMode} />}>
-            <SpectatorModeBadge><PlayModeBadge {...playMode} /></SpectatorModeBadge>
-          </Suspense>
+          </div>
         </div>
       </div>
 

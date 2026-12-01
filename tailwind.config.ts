@@ -29,6 +29,25 @@ const config: Config = {
           "strong-hover": "#b9265c",
           warm: "#ffb347",
         },
+        /**
+         * 盤面の素材色（プレイ画面の盤だけで使う）。
+         * wood = 盤の外枠、maple = 五目の明るい木目、kaya = 将棋盤、line / ink = 罫線・くぼみ
+         */
+        board: {
+          "wood-light": "#7a4a22",
+          wood: "#5c3518",
+          "wood-dark": "#3b210e",
+          line: "#5a3416",
+          ink: "#2a160a",
+          maple: "#e2b878",
+          "maple-dark": "#cf9e57",
+          "maple-hi": "#ecc68a",
+          "maple-hi-dark": "#dcae68",
+          kaya: "#efd29b",
+          "kaya-dark": "#dcb373",
+          "kaya-hi": "#f3dcab",
+          "kaya-hi-dark": "#e6c286",
+        },
         /** 文字色。muted / subtle も surface-raised 上で AA（4.5:1）以上 */
         fg: {
           DEFAULT: "#f4f0f8",
@@ -49,15 +68,59 @@ const config: Config = {
         ],
         display: ["var(--font-display)", "system-ui", "sans-serif"],
       },
+      backgroundImage: {
+        /** マンカラの種・ニムの石など、持ち主のない粒 */
+        "board-seed":
+          "radial-gradient(circle at 35% 30%, #fff7ed 0%, #fbbf24 55%, #92400e 100%)",
+        "board-stone":
+          "radial-gradient(circle at 35% 30%, #f8fafc 0%, #94a3b8 55%, #334155 100%)",
+      },
       keyframes: {
         diceShake: {
           "0%, 100%": { transform: "rotate(0deg) scale(1)" },
           "25%": { transform: "rotate(-14deg) scale(1.04)" },
           "75%": { transform: "rotate(14deg) scale(1.04)" },
         },
+        /** 置いた駒・石のポップイン（prefers-reduced-motion では motion-reduce:animate-none を併用） */
+        pieceIn: {
+          "0%": { transform: "scale(0.35)", opacity: "0" },
+          "70%": { transform: "scale(1.08)", opacity: "1" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        /** 結果パネル・準備カードの登場 */
+        riseIn: {
+          "0%": { transform: "translateY(10px) scale(0.97)", opacity: "0" },
+          "100%": { transform: "translateY(0) scale(1)", opacity: "1" },
+        },
+        /** 勝者バッジの小さな揺れ */
+        trophyBob: {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "50%": { transform: "translateY(-3px) rotate(-4deg)" },
+        },
+        /** 結果パネルのきらめき */
+        sparkle: {
+          "0%, 100%": { transform: "scale(0.4)", opacity: "0" },
+          "50%": { transform: "scale(1)", opacity: "1" },
+        },
+        /** 手番が変わったときのバナー切り替え */
+        turnSwap: {
+          "0%": { transform: "translateX(-6px)", opacity: "0.4" },
+          "100%": { transform: "translateX(0)", opacity: "1" },
+        },
+        /** 最終手マーカーの呼吸 */
+        lastMove: {
+          "0%, 100%": { opacity: "0.55" },
+          "50%": { opacity: "1" },
+        },
       },
       animation: {
         "dice-shake": "diceShake 0.12s ease-in-out infinite",
+        "piece-in": "pieceIn 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both",
+        "rise-in": "riseIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        "trophy-bob": "trophyBob 2.4s ease-in-out infinite",
+        sparkle: "sparkle 1.8s ease-in-out infinite",
+        "turn-swap": "turnSwap 280ms ease-out both",
+        "last-move": "lastMove 1.6s ease-in-out infinite",
       },
     },
   },

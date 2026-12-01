@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
+import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
 import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
 import { RoomInviteLink } from "@/components/play/shared/RoomInviteLink";
 import type { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -54,19 +55,43 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           ? "対局が始まると盤面が表示されます"
           : "部屋コードか招待リンクを対戦相手に送ってください"}
     >
-      <p className="font-mono text-3xl font-bold tracking-widest text-accent">
-        {room.code}
-      </p>
+      <div className="rounded-2xl border border-dashed border-accent/50 bg-surface-base/70 px-6 py-3 shadow-inner">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-fg-muted">部屋コード</p>
+        <p className="mt-1 font-mono text-3xl font-bold tracking-[0.3em] text-accent">
+          {room.code}
+        </p>
+      </div>
       {!online.isSpectating ? <RoomInviteLink gameSlug={gameSlug} code={room.code} /> : null}
       {online.isHost && canWatchGame(gameSlug) ? (
         <RoomInviteLink gameSlug={gameSlug} code={room.code} spectator />
       ) : null}
       {extra}
-      <ul className="space-y-2 text-sm text-slate-300">
+      <ul className="flex w-full max-w-sm flex-col gap-2 text-sm text-fg">
         {online.players.map((p) => (
-          <li key={p.seatIndex}>
-            席{p.seatIndex + 1}：{p.displayName}
-            {p.seatIndex === room.hostSeat ? "（ホスト）" : ""}
+          <li
+            key={p.seatIndex}
+            className="flex items-center gap-3 rounded-xl bg-surface-overlay/70 px-3 py-2 text-left ring-1 ring-surface-border animate-rise-in motion-reduce:animate-none"
+          >
+            <PlayerAvatar playerIndex={p.seatIndex} label={p.displayName} size="sm" />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="text-fg-muted">席{p.seatIndex + 1}：</span>
+              {p.displayName}
+            </span>
+            {p.seatIndex === room.hostSeat ? (
+              <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent ring-1 ring-accent/30">
+                ホスト
+              </span>
+            ) : null}
+          </li>
+        ))}
+        {Array.from({ length: remaining }, (_, i) => (
+          <li
+            key={`empty-${i}`}
+            className="flex items-center gap-3 rounded-xl border border-dashed border-surface-border px-3 py-2 text-left text-fg-subtle"
+            aria-hidden
+          >
+            <span className="inline-flex h-8 w-8 animate-pulse items-center justify-center rounded-full bg-surface-overlay motion-reduce:animate-none">?</span>
+            待機中…
           </li>
         ))}
       </ul>
