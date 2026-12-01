@@ -96,14 +96,21 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "Invalid game options" }, { status: 400 });
   }
 
-  const { error } = await db
+  const { data: updated, error } = await db
     .from("rooms")
     .update({ game_options: merged })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("host_player_id", member.playerId)
+    .eq("status", room.status)
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     console.error("[rooms/options]", error.message);
     return NextResponse.json({ error: "設定の保存に失敗しました" }, { status: 500 });
+  }
+  if (!updated) {
+    return NextResponse.json({ error: "部屋の状況が変わりました" }, { status: 409 });
   }
 
   return NextResponse.json({ ok: true, gameOptions: merged });

@@ -2,7 +2,7 @@ import type { MovePayload } from "./moves";
 import { MOVE_CONFLICT_NOTICE } from "./move-sync";
 import { getOrCreatePlayerId } from "./player-id";
 import { PLAYER_TOKEN_HEADER } from "./player-token-header";
-import { readRoomTokenByCode, saveRoomToken } from "./room-token-store";
+import { readRoomTokenByCode, removeRoomToken, saveRoomToken } from "./room-token-store";
 import type { RoomGameState, RoomInfo, RoomPlayer } from "./types";
 
 const noStore: RequestInit = { cache: "no-store" };
@@ -187,6 +187,20 @@ export async function setRoomRematchReady(
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "準備状態を保存できませんでした");
   }
+}
+
+export async function leaveRoom(roomId: string, playerToken: string, roundId: string): Promise<void> {
+  const res = await fetch(`/api/rooms/${roomId}/leave`, {
+    ...noStore,
+    method: "POST",
+    headers: jsonHeaders(playerToken),
+    body: JSON.stringify({ roundId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? "退出できませんでした");
+  }
+  removeRoomToken(roomId, playerToken);
 }
 
 export async function updateRoomGameOptions(
