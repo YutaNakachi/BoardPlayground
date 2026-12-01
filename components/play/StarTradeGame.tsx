@@ -189,7 +189,7 @@ export function StarTradeGame() {
           winners={winner}
           onReplay={() => setPhase("setup")}
           details={
-            <ul className="space-y-1 text-slate-400">
+            <ul className="space-y-1 text-fg-muted">
               {scores.map((s, i) => (
                 <li key={i}>
                   プレイヤー{i + 1}：{s}点
@@ -226,23 +226,23 @@ export function StarTradeGame() {
               <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
                 プレイヤー{playerIndex + 1}
               </h3>
-              <span className="text-sm text-slate-500">
+              <span className="text-sm text-fg-subtle">
                 累計{scores[playerIndex]}点
                 {isCurrent ? ` · 見込み${preview.total}点` : ""}
               </span>
             </div>
 
-            <p className="mb-2 text-xs text-slate-500">公開エリア（最大3枚）</p>
+            <p className="mb-2 text-xs text-fg-subtle">公開エリア（最大3枚）</p>
             <div className="mb-4 flex min-h-[5.5rem] flex-wrap gap-2">
               {markets[playerIndex].map((card) => (
                 <CardView key={card.id} card={card} />
               ))}
               {markets[playerIndex].length === 0 && (
-                <span className="self-center text-sm text-slate-600">（空）</span>
+                <span className="self-center text-sm text-fg-subtle">（空）</span>
               )}
             </div>
 
-            <p className="mb-2 text-xs text-slate-500">手札</p>
+            <p className="mb-2 text-xs text-fg-subtle">手札</p>
             <div className="flex flex-wrap gap-2">
               {isCurrent
                 ? hand.map((card) => (
@@ -294,7 +294,7 @@ function CardView({
         className="flex h-[4.5rem] w-12 flex-col items-center justify-center rounded-lg border border-surface-border bg-surface-border/60 text-sm shadow-sm sm:h-20 sm:w-14"
         aria-label="伏せた手札"
       >
-        <span className="text-xs text-slate-500">裏</span>
+        <span className="text-xs text-fg-subtle">裏</span>
       </div>
     );
   }

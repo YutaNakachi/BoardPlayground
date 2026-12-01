@@ -127,8 +127,21 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 
 ## デザイン
 
-- ダークテーマ、accent は indigo 系（`tailwind.config.ts`）
-- モバイルでもプレイ可能なレイアウト
+- ダークテーマ。色は `tailwind.config.ts` のトークンを使い、生の hex や `slate-*`・`border-white/10` を新規に書かない
+  - 面: `surface-base`（body）< `surface`（ヘッダー等）< `surface-raised`（カード）< `surface-overlay`（チップ・入力）、枠線 `surface-border`
+  - 文字: `fg`（本文）/ `fg-muted`（補足）/ `fg-subtle`（キャプション）。いずれも `surface-raised` 上で 4.5:1 以上。`slate-500` 以下はアイコン・区切りなど装飾だけ
+  - accent はブランドのピンク（`accent` #ff5c8a）。線・アイコン・大きい文字用。**白文字を載せる塗りは `accent-strong`**（#d02a63、白で 5:1）
+  - グラデーションとフォーカスリングは `app/globals.css` の CSS 変数（`--accent-gradient` / `--focus-ring`）
+- 部品
+  - ボタン: `.btn-primary` / `.btn-secondary` + `.btn-sm` / `.btn-md` / `.btn-lg`（`.btn-play` / `.btn-game` は旧名の別名）
+  - バッジ: `components/ui/Badge.tsx`（online = エメラルド / cpu = スカイ / local = バイオレット、ピル形）
+  - 選択式のピル・チップ: `lib/chip-styles.ts` の `selectableClass(active)`（準備画面・絞り込み・タブ共通）
+  - モーダル・ドロワー: `hooks/useFocusTrap.ts`（中へフォーカス・Tab 循環・Escape・トリガーへ戻す）。閉じたドロワーは `inert`
+- 角丸: カード `rounded-2xl` / ボタン・入力などコントロール `rounded-lg` / ピル `rounded-full`
+- 見出し: ページの h1 は `font-display`。トップは h1（ヒーロー）→ h2（一覧）→ h3（カード）
+- タップ領域はモバイルで 44px 以上（`min-h-11 min-w-11`）。点滅・揺れには `motion-reduce:animate-none`
+- 余白はヘッダー・フッター・本文とも `lib/site-layout.ts` の `SITE_GUTTER_CLASS` / `SITE_CONTAINER_CLASS`
+- モバイル（375px）でもプレイ可能なレイアウト
 
 ## Agent の分け方
 

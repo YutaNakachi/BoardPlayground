@@ -202,7 +202,7 @@ export function ShogiGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-slate-400">王手のまま合法手がなくなりました。</p>}
+          details={<p className="text-fg-muted">王手のまま合法手がなくなりました。</p>}
         />
       )}
 
@@ -225,10 +225,10 @@ export function ShogiGame() {
       )}
 
       <section className="rounded-xl border border-surface-border bg-surface-raised p-3">
-        <h3 className="mb-2 text-sm font-medium text-slate-400">持ち駒（プレイヤー {current + 1}）</h3>
+        <h3 className="mb-2 text-sm font-medium text-fg-muted">持ち駒（プレイヤー {current + 1}）</h3>
         <div className="flex flex-wrap gap-2">
           {droppables.length === 0 ? (
-            <span className="text-sm text-slate-600">なし</span>
+            <span className="text-sm text-fg-subtle">なし</span>
           ) : (
             droppables.map((piece) => {
               const style = getPlayerTurnStyle(current);

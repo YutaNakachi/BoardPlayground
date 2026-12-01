@@ -17,7 +17,7 @@ export default function PrivacyPage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">プライバシーポリシー</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">プライバシーポリシー</h1>
       <div className="mt-8">
         <LegalDocument sections={PRIVACY_SECTIONS} lastUpdated={PRIVACY_LAST_UPDATED} />
       </div>

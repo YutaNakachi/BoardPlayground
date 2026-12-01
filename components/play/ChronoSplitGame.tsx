@@ -92,7 +92,7 @@ export function ChronoSplitGame() {
           winners={winner}
           onReplay={() => setPhase("setup")}
           details={
-            <ul className="space-y-2 text-left text-sm text-slate-400">
+            <ul className="space-y-2 text-left text-sm text-fg-muted">
               {breakdown.map((b, i) => (
                 <li key={i}>
                   プレイヤー{i + 1}：{b.total}点（本体{b.base}・共鳴{b.adjacent}・時代
@@ -114,7 +114,7 @@ export function ChronoSplitGame() {
       )}
 
       <section>
-        <p className="mb-2 text-xs text-slate-500">場（最大3枚）</p>
+        <p className="mb-2 text-xs text-fg-subtle">場（最大3枚）</p>
         <div className="flex flex-wrap gap-2">
           {game.offer.map((card) => (
             <button
@@ -127,7 +127,7 @@ export function ChronoSplitGame() {
             </button>
           ))}
           {game.offer.length === 0 && (
-            <span className="text-sm text-slate-600">（カードなし）</span>
+            <span className="text-sm text-fg-subtle">（カードなし）</span>
           )}
         </div>
       </section>
@@ -148,7 +148,7 @@ export function ChronoSplitGame() {
             <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
               プレイヤー{playerIndex + 1}
             </h3>
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-fg-subtle">
               見込み{scoreChronoTimeline(line).total}点
             </span>
           </div>
@@ -171,7 +171,7 @@ export function ChronoSplitGame() {
                     <FragmentView card={card} compact />
                   ) : (
                     <div
-                      className={`flex h-full min-h-16 items-center justify-center rounded-lg border border-dashed text-xs text-slate-500 sm:min-h-20 ${
+                      className={`flex h-full min-h-16 items-center justify-center rounded-lg border border-dashed text-xs text-fg-subtle sm:min-h-20 ${
                         canPlace
                           ? "border-accent text-accent"
                           : "border-surface-border"

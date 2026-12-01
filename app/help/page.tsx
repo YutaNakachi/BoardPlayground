@@ -55,7 +55,7 @@ export default function HelpPage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">ヘルプ</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">ヘルプ</h1>
       <p className="mt-4 leading-relaxed text-slate-300">
         {SITE_NAME}のよくある質問です。概要は
         <Link href={SITE_GUIDE_PATH} className="text-accent hover:underline">

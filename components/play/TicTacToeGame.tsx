@@ -392,7 +392,7 @@ export function TicTacToeGame() {
           {...replayProps}
           replayExtra={isOnline && online.isHost ? hostLobbyExtra : undefined}
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {activeWinner === "draw"
                 ? "盤が埋まり、3つ並びはありませんでした。"
                 : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が3つ並べました。`}

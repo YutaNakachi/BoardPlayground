@@ -6,7 +6,7 @@ type Props = {
 };
 
 export function BackToHomeLink({
-  className = "text-sm text-slate-400 transition hover:text-white",
+  className = "text-sm text-fg-muted transition hover:text-white",
 }: Props) {
   return (
     <Link href="/" className={className}>

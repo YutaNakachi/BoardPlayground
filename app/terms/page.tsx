@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <PageContainer>
       <BackToHomeLink />
-      <h1 className="mt-4 text-3xl font-bold">利用規約</h1>
+      <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">利用規約</h1>
       <div className="mt-8">
         <LegalDocument sections={TERMS_SECTIONS} lastUpdated={TERMS_LAST_UPDATED} />
       </div>

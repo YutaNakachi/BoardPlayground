@@ -149,7 +149,7 @@ export function NineMensMorrisGame() {
           winners={winners}
           onReplay={() => setPhase("setup")}
           details={
-            <p className="text-slate-400">
+            <p className="text-fg-muted">
               {state.notice ?? "相手の駒が足りないか、動けなくなりました。"}
             </p>
           }

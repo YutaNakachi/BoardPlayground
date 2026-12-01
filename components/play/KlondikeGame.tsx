@@ -90,9 +90,9 @@ export function KlondikeGame() {
 
   if (phase === "idle") {
     return (
-      <div className="rounded-2xl border border-white/10 bg-surface-raised p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8">
         <h2 className="text-xl font-semibold">クロンダイク</h2>
-        <p className="mt-2 text-sm text-[#a1a1a6]">
+        <p className="mt-2 text-sm text-fg-muted">
           7列のタブローと4つの組札。山札は1枚ずつめくります。組札をすべて完成させれば勝ち。
         </p>
         <button type="button" onClick={startGame} className="btn-game mt-8">
@@ -112,7 +112,7 @@ export function KlondikeGame() {
           solo
           winners={[0]}
           onReplay={() => setPhase("idle")}
-          details={<p className="text-slate-400">すべての組札を完成させました。</p>}
+          details={<p className="text-fg-muted">すべての組札を完成させました。</p>}
         />
       )}
 
@@ -200,7 +200,7 @@ export function KlondikeGame() {
           </div>
         ))}
       </div>
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-fg-subtle">
         カードをタップして選択し、移動先をタップ。山札をタップで1枚めくり。
       </p>
 
