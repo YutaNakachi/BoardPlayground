@@ -37,17 +37,21 @@ export function useSfxUnlock(): void {
  * 盤面差分の演出（*Fx の seq など）に合わせて効果音を鳴らすのに使う。
  * 変わった先が null / undefined のときは何もしない。
  */
-export function useSfxOnChange<K>(key: K, effect: (key: NonNullable<K>) => void): void {
+export function useSfxOnChange<K>(
+  key: K,
+  effect: (key: NonNullable<K>, prev: K) => void
+): void {
   const prevRef = useRef<K>(key);
   const effectRef = useRef(effect);
   useEffect(() => {
     effectRef.current = effect;
   });
   useEffect(() => {
-    if (Object.is(prevRef.current, key)) return;
+    const prev = prevRef.current;
+    if (Object.is(prev, key)) return;
     prevRef.current = key;
     if (key === null || key === undefined) return;
-    effectRef.current(key as NonNullable<K>);
+    effectRef.current(key as NonNullable<K>, prev);
   }, [key]);
 }
 

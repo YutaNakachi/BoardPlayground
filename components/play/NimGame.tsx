@@ -45,6 +45,7 @@ import {
   type Player,
 } from "@/lib/play/nim";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -135,6 +136,20 @@ export function NimGame() {
 
   const activeHeaps = isOnline && onlineState ? onlineState.heaps : heaps;
   const activeCurrent = isOnline && onlineState ? onlineState.current : current;
+  // 石を取る音（取った数だけ小さくカチカチ。最大 5 回）
+  useSfxOnChange(activeHeaps.join(","), (next, prev) => {
+    const a = prev.split(",").map(Number);
+    const b = next.split(",").map(Number);
+    if (a.length !== b.length) return;
+    let taken = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (b[i]! > a[i]!) return; // 増えた = リセット・新しい対局
+      taken += a[i]! - b[i]!;
+    }
+    for (let i = 0; i < Math.min(5, taken); i++) {
+      playSfx("stone-place", { delayMs: i * 70, volume: 0.7 });
+    }
+  });
   const activeWinner = isOnline && onlineState ? onlineState.winner : winner;
   const activePhase =
     isOnline && onlineState
@@ -267,6 +282,7 @@ export function NimGame() {
     <div className={PLAY_STACK_CLASS}>
       {isGameOver && winners && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
           winnersLabel={
@@ -292,6 +308,7 @@ export function NimGame() {
 
       {!isGameOver && (
         <TurnBanner
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
             formatSeatLabel(roomPlayers, activeCurrent)
