@@ -3,6 +3,9 @@ import {
   type SiteAnnouncement,
 } from "@/content/site-announcements";
 
+/** お知らせ一覧ページのパス。各お知らせは `#${id}` で直接開ける */
+export const NEWS_PATH = "/news";
+
 /** 帯のローテに載せる最大件数 */
 export const MAX_HOME_ANNOUNCEMENTS = 3;
 
@@ -55,4 +58,35 @@ export function getActiveAnnouncements(
   return SITE_ANNOUNCEMENTS.filter((item) => isWithinRange(item, todayJst))
     .sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
     .slice(0, MAX_HOME_ANNOUNCEMENTS);
+}
+
+/** お知らせ一覧の個別リンク（`/news#id`） */
+export function newsItemPath(item: Pick<SiteAnnouncement, "id">): string {
+  return `${NEWS_PATH}#${item.id}`;
+}
+
+/** 外部サイトへのリンクか（新しいタブで開く） */
+export function isExternalHref(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
+/** お知らせ一覧で関連ページへ進むリンクの文言。`linkLabel` があればそれを使う */
+export function announcementLinkLabel(item: SiteAnnouncement): string | null {
+  if (!item.href) return null;
+  if (item.linkLabel?.trim()) return item.linkLabel.trim();
+  if (isExternalHref(item.href)) return "外部サイトで見る";
+  if (item.href.startsWith("/play/")) return "遊んでみる";
+  return "詳しく見る";
+}
+
+/**
+ * お知らせ一覧に載せる項目。掲載開始済みのものを新しい順に返す（帯の掲載終了後も残す）。
+ */
+export function getPublishedAnnouncements(
+  now: Date = new Date(),
+): SiteAnnouncement[] {
+  const todayJst = toJstDateString(now);
+  return SITE_ANNOUNCEMENTS.filter(
+    (item) => !item.startsAt || item.startsAt <= todayJst,
+  ).sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
 }
