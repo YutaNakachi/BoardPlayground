@@ -340,10 +340,12 @@ export function JiraiGlicoGame() {
   ]);
 
   const viewer: PlayerId | null = useMemo(() => {
-    if (phase === "setup" || phase === "reveal" || phase === "game-over") {
-      return isCpuMatch ? humanSeat : activeSeat;
+    if (phase === "mine-handoff" || phase === "duel-handoff" || phase === "reveal") {
+      return null;
     }
-    if (phase === "mine-handoff" || phase === "duel-handoff") return null;
+    if (phase === "game-over") {
+      return isCpuMatch ? humanSeat : null;
+    }
     return isCpuMatch ? humanSeat : activeSeat;
   }, [phase, isCpuMatch, humanSeat, activeSeat]);
 
