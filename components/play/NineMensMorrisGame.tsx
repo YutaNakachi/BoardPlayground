@@ -16,6 +16,12 @@ import {
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
 import {
+  MorrisFxLayer,
+  MorrisMillGlow,
+  isMorrisFxTarget,
+  useMorrisFx,
+} from "@/components/play/nine-mens-morris/MorrisFx";
+import {
   useCpuTurnScheduler,
   useLocalCpuMatch,
   useStateRef,
@@ -68,6 +74,10 @@ export function NineMensMorrisGame() {
 
   const localSnapshotRef = useStateRef(state);
   const lastPlaced = useLastPlaced(state.board, isEmptyPoint);
+  const { fx, finale } = useMorrisFx(
+    state.board,
+    phase === "playing" && state.over ? state.winners : null
+  );
 
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
@@ -194,12 +204,14 @@ export function NineMensMorrisGame() {
             />
           ))}
         </svg>
+        <MorrisMillGlow fx={fx} />
         {MORRIS_XY.map(([x, y], index) => {
           const owner = state.board[index];
           const isDest = dests.includes(index);
           const canRemove = removable.includes(index);
           const selected = state.selected === index;
           const isLast = lastPlaced.has(index);
+          const animating = isMorrisFxTarget(fx, index);
           return (
             <button
               key={index}
@@ -227,12 +239,13 @@ export function NineMensMorrisGame() {
                     ? isDest
                       ? "h-4 w-4 bg-lime-300/90 shadow-[0_0_0_2px_rgba(0,0,0,0.35)] sm:h-5 sm:w-5"
                       : "h-3 w-3 bg-board-ink/80 ring-1 ring-board-kaya/30 sm:h-3.5 sm:w-3.5"
-                    : `h-7 w-7 sm:h-8 sm:w-8 ${playerPieceClasses(owner)} ${isLast ? PIECE_IN_CLASS : ""} ${selected ? "scale-110" : ""}`
+                    : `h-7 w-7 sm:h-8 sm:w-8 ${playerPieceClasses(owner)} ${isLast && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""} ${selected ? "scale-110" : ""}`
                 }`}
               />
             </button>
           );
         })}
+        <MorrisFxLayer fx={fx} finale={finale} />
       </div>
       </div>
 
