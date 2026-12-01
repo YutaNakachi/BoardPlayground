@@ -1,18 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BackToHomeLink } from "@/components/BackToHomeLink";
+import { GameCard } from "@/components/GameCard";
 import { GameMetaIndicators } from "@/components/GameMetaIndicators";
 import { GameRulesOnlineBadge } from "@/components/GameRulesOnlineBadge";
 import { PageContainer } from "@/components/PageContainer";
 import { OriginChip } from "@/components/OriginChip";
 import { GameRulesView } from "@/components/rules/GameRulesView";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  CATEGORY_INDEX_PATH,
+  categoryPath,
+  getOriginCategory,
+  getRelatedGames,
+  getTagCategory,
+} from "@/lib/categories";
 import { TAG_CHIP_CLASS } from "@/lib/chip-styles";
 import { loadGameRules } from "@/lib/game-rules";
+import {
+  buildGameRulesDescription,
+  buildGameRulesTitle,
+  getGameAliases,
+  getGameKeywords,
+} from "@/lib/game-seo";
 import {
   getAllRegisteredGames,
   getRegisteredGameBySlug,
 } from "@/lib/games";
+import { buildPageMetadata, gameJsonLd } from "@/lib/seo";
+import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
+
+const CHIP_LINK_CLASS =
+  "transition hover:brightness-125 hover:ring-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -25,8 +45,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = getRegisteredGameBySlug(slug);
   if (!game) return { title: "ゲームが見つかりません" };
   return {
-    title: game.title,
-    description: game.description,
+    ...buildPageMetadata({
+      title: buildGameRulesTitle(game),
+      description: buildGameRulesDescription(game),
+      path: `/games/${game.slug}`,
+      // 同セグメントの opengraph-image.tsx を使う
+      ogImagePath: null,
+      noindex: !game.listed,
+    }),
+    keywords: getGameKeywords(game),
   };
 }
 
@@ -38,24 +65,77 @@ export default async function GameDetailPage({ params }: Props) {
   const rules = loadGameRules(slug, game);
   if (!rules) notFound();
 
+  const aliases = getGameAliases(game.slug);
+  const originCategory = getOriginCategory(game.origin);
+  const related = getRelatedGames(game, 4);
+  const playable = game.status === "playable";
+  const playHref = `/play/${game.slug}`;
+  const path = `/games/${game.slug}`;
+
   return (
     <PageContainer>
-      <BackToHomeLink className="mb-8 inline-flex text-sm text-slate-400 transition hover:text-white" />
+      <Breadcrumbs
+        items={[
+          { name: "トップ", path: "/" },
+          originCategory
+            ? { name: originCategory.label, path: categoryPath(originCategory.key) }
+            : { name: "カテゴリ", path: CATEGORY_INDEX_PATH },
+          { name: game.title, path },
+        ]}
+      />
 
       <header className="mb-10">
         <div className="mb-4 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <OriginChip origin={game.origin} className="rounded-full px-3 py-1" />
-            {game.tags.map((tag) => (
-              <span key={tag} className={`${TAG_CHIP_CLASS} rounded-full px-3 py-1`}>
-                {tag}
-              </span>
-            ))}
+            {originCategory ? (
+              <Link
+                href={categoryPath(originCategory.key)}
+                className={`rounded-full ${CHIP_LINK_CLASS}`}
+              >
+                <OriginChip origin={game.origin} className="inline-flex rounded-full px-3 py-1" />
+              </Link>
+            ) : (
+              <OriginChip origin={game.origin} className="rounded-full px-3 py-1" />
+            )}
+            {game.tags.map((tag) => {
+              const tagCategory = getTagCategory(tag);
+              return tagCategory ? (
+                <Link
+                  key={tag}
+                  href={categoryPath(tagCategory.key)}
+                  className={`${TAG_CHIP_CLASS} rounded-full px-3 py-1 ${CHIP_LINK_CLASS}`}
+                >
+                  {tag}
+                </Link>
+              ) : (
+                <span key={tag} className={`${TAG_CHIP_CLASS} rounded-full px-3 py-1`}>
+                  {tag}
+                </span>
+              );
+            })}
             <GameRulesOnlineBadge slug={slug} />
           </div>
           <GameMetaIndicators game={game} />
         </div>
-        <h1 className="text-3xl font-bold sm:text-4xl">{game.title}</h1>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-3xl font-bold sm:text-4xl">
+            {game.title}
+            <span className="ml-1 text-base font-medium text-slate-400 sm:text-lg">
+              のルールと遊び方
+            </span>
+          </h1>
+          {playable ? (
+            <Link
+              href={playHref}
+              className="btn-play inline-flex min-h-11 w-full shrink-0 items-center justify-center px-8 py-3 text-base sm:w-auto"
+            >
+              遊ぶ！
+            </Link>
+          ) : null}
+        </div>
+        {aliases.length > 0 ? (
+          <p className="mt-3 text-sm text-slate-400">別名: {aliases.join("、")}</p>
+        ) : null}
         <p className="mt-4 text-lg leading-relaxed text-slate-300">
           {game.description}
         </p>
@@ -65,9 +145,9 @@ export default async function GameDetailPage({ params }: Props) {
         <GameRulesView rules={rules} variant="page" />
       </section>
 
-      {game.status === "playable" ? (
+      {playable ? (
         <Link
-          href={`/play/${game.slug}`}
+          href={playHref}
           className="btn-play inline-flex min-h-11 w-full items-center justify-center px-8 py-3 text-base sm:w-auto"
         >
           遊ぶ！
@@ -75,6 +155,26 @@ export default async function GameDetailPage({ params }: Props) {
       ) : (
         <p className="text-slate-400">プレイ実装は準備中です。</p>
       )}
+
+      {related.length > 0 ? (
+        <section className="mt-14" aria-labelledby="related-games">
+          <h2 id="related-games" className="mb-4 text-xl font-bold">
+            似ているゲーム
+          </h2>
+          <div className={CATALOG_GRID_CLASS}>
+            {related.map((other) => (
+              <GameCard key={other.slug} game={other} />
+            ))}
+          </div>
+          <p className="mt-6 text-sm">
+            <Link href={CATEGORY_INDEX_PATH} className="text-accent hover:underline">
+              カテゴリからほかのゲームを探す
+            </Link>
+          </p>
+        </section>
+      ) : null}
+
+      <JsonLd data={gameJsonLd(game, { aliases, description: buildGameRulesDescription(game) })} />
     </PageContainer>
   );
 }
