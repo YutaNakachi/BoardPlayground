@@ -7,20 +7,20 @@ export type BoardTone = "wood" | "felt" | "slate" | "space" | "night";
 
 const TONE_CLASS: Record<BoardTone, string> = {
   /** 木目調（五目・将棋系・モリス・マンカラ） */
-  wood: "bg-gradient-to-br from-[#7a4a22] via-[#5c3518] to-[#3b210e]",
+  wood: "bg-gradient-to-br from-board-wood-light via-board-wood to-board-wood-dark",
   /** ラシャ（リバーシ） */
   felt: "bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950",
   /** 中立のダーク盤（三目・ドット・ニムなど） */
   slate: "bg-gradient-to-br from-surface-overlay via-surface-raised to-surface-base",
   /** 宇宙・SF 系 */
-  space: "bg-gradient-to-br from-indigo-950 via-slate-950 to-black",
+  space: "bg-gradient-to-br from-indigo-950 via-surface-base to-black",
   /** 夜色（重力四目など） */
   night: "bg-gradient-to-b from-indigo-700 via-indigo-800 to-indigo-950",
 };
 
 /** 盤の外枠（角丸・縁取り・落ち影・上辺のハイライト） */
 export const BOARD_FRAME_BASE_CLASS =
-  "relative mx-auto rounded-2xl ring-1 ring-white/10 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.10)]";
+  "relative mx-auto rounded-2xl ring-1 ring-surface-border/70 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.10)]";
 
 export function boardFrameClass(tone: BoardTone, extra = ""): string {
   return `${BOARD_FRAME_BASE_CLASS} ${TONE_CLASS[tone]} ${extra}`.trim();
