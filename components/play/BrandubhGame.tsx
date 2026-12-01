@@ -97,7 +97,11 @@ export function BrandubhGame() {
                 ))}
               </div>
             </PlaySetupSection>
-            <LocalCpuHumanSeatPicker humanSeat={humanSeat} onHumanSeatChange={setHumanSeat} seatLabels={{ first: "攻め側（先手）", second: "守り側（後手）" }} />
+            <LocalCpuHumanSeatPicker
+              humanSeat={humanSeat}
+              onHumanSeatChange={setHumanSeat}
+              labels={{ first: "攻め側（先手）", second: "守り側（後手）" }}
+            />
           </>
         )}
         <button className="btn-primary btn-lg" type="button" onClick={startGame}>ゲーム開始</button>
