@@ -1,4 +1,12 @@
 import Image, { type StaticImageData } from "next/image";
+import miniShogiCover from "@/public/games/mini-shogi/catalog-cover.webp";
+import ludoCover from "@/public/games/ludo/catalog-cover.webp";
+import overheatChickenCover from "@/public/games/overheat-chicken/catalog-cover.webp";
+import kingAndSpyCover from "@/public/games/king-and-spy/catalog-cover.webp";
+import dejarikCover from "@/public/games/dejarik/catalog-cover.webp";
+import foxHoundsCover from "@/public/games/fox-hounds/catalog-cover.webp";
+import senkaiSenkiCover from "@/public/games/senkai-senki/catalog-cover.webp";
+import nebulaLinkCover from "@/public/games/nebula-link/catalog-cover.webp";
 import hexCover from "@/public/games/hex/catalog-cover.webp";
 import nimCover from "@/public/games/nim/catalog-cover.webp";
 import dotsAndBoxesCover from "@/public/games/dots-and-boxes/catalog-cover.webp";
@@ -11,13 +19,7 @@ import mancalaCover from "@/public/games/mancala/catalog-cover.webp";
 import reversiCover from "@/public/games/reversi/catalog-cover.webp";
 import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
 import type { ReactNode } from "react";
-import { DejarikBoardPreview } from "@/components/game-art/DejarikBoardPreview";
-import { LudoBoardPreview } from "@/components/game-art/LudoBoardPreview";
-import { NebulaLinkBoardPreview } from "@/components/game-art/NebulaLinkBoardPreview";
-import { OverheatChickenBoardPreview } from "@/components/game-art/OverheatChickenBoardPreview";
-import { SenkaiSenkiBoardPreview } from "@/components/game-art/SenkaiSenkiBoardPreview";
 import type { GameMeta } from "@/lib/games";
-import { kingAndSpyCardFaceSrc } from "@/lib/play/king-and-spy/card-art";
 
 type Props = { game: GameMeta };
 
@@ -41,92 +43,6 @@ function ArtFrame({
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-raised via-surface-raised/20 to-transparent"
       />
     </div>
-  );
-}
-
-function NebulaPreview() {
-  return <NebulaLinkBoardPreview />;
-}
-
-function SenkaiSenkiPreview() {
-  return <SenkaiSenkiBoardPreview />;
-}
-
-function DejarikPreview() {
-  return <DejarikBoardPreview />;
-}
-
-function OverheatChickenPreview() {
-  return <OverheatChickenBoardPreview />;
-}
-
-function FoxHoundsPreview() {
-  const colX = [4, 30, 60, 90, 116];
-  const rowY = [16, 60, 104];
-  const nodes = [
-    [colX[0], rowY[1]],
-    [colX[1], rowY[0]],
-    [colX[1], rowY[1]],
-    [colX[1], rowY[2]],
-    [colX[2], rowY[0]],
-    [colX[2], rowY[1]],
-    [colX[2], rowY[2]],
-    [colX[3], rowY[0]],
-    [colX[3], rowY[1]],
-    [colX[3], rowY[2]],
-    [colX[4], rowY[1]],
-  ];
-  const edges = [
-    [0, 2],
-    [0, 1],
-    [0, 3],
-    [10, 8],
-    [10, 7],
-    [10, 9],
-    [1, 2],
-    [2, 3],
-    [4, 5],
-    [5, 6],
-    [7, 8],
-    [8, 9],
-    [1, 4],
-    [4, 7],
-    [2, 5],
-    [5, 8],
-    [3, 6],
-    [6, 9],
-    [1, 5],
-    [3, 5],
-    [5, 7],
-    [5, 9],
-  ];
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#0f172a" />
-      {edges.map(([from, to], index) => {
-        const [x1, y1] = nodes[from];
-        const [x2, y2] = nodes[to];
-        return (
-          <line
-            key={index}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-            stroke="#64748b"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        );
-      })}
-      {nodes.map(([cx, cy], index) => (
-        <circle key={index} cx={cx} cy={cy} r="5" fill="#1e293b" stroke="#94a3b8" strokeWidth="1.5" />
-      ))}
-      {[0, 1, 3].map((index) => (
-        <circle key={`hound-${index}`} cx={nodes[index][0]} cy={nodes[index][1]} r="3.5" fill="#64748b" />
-      ))}
-      <circle cx={nodes[10][0]} cy={nodes[10][1]} r="4" fill="#f97316" />
-    </svg>
   );
 }
 
@@ -174,10 +90,6 @@ function ChineseCheckersPreview() {
       ))}
     </svg>
   );
-}
-
-function LudoPreview() {
-  return <LudoBoardPreview />;
 }
 
 function BackgammonPreview() {
@@ -321,65 +233,6 @@ function ShogiPreview() {
   );
 }
 
-function MiniShogiPreview() {
-  const pieceLabel: Record<string, string> = {
-    "0,0": "飛",
-    "0,1": "角",
-    "0,2": "銀",
-    "0,3": "金",
-    "0,4": "王",
-    "1,4": "歩",
-    "3,0": "歩",
-    "4,0": "玉",
-    "4,1": "金",
-    "4,2": "銀",
-    "4,3": "角",
-    "4,4": "飛",
-  };
-  const cell = 19;
-  const pad = 12;
-
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="10" fill="#92400e" />
-      {Array.from({ length: 25 }, (_, index) => {
-        const row = Math.floor(index / 5);
-        const col = index % 5;
-        const x = pad + col * cell;
-        const y = pad + row * cell;
-        const label = pieceLabel[`${row},${col}`];
-        return (
-          <g key={index}>
-            <rect
-              x={x}
-              y={y}
-              width={cell - 1}
-              height={cell - 1}
-              fill="#fde68a"
-              stroke="#b45309"
-              strokeWidth="0.5"
-            />
-            {label ? (
-              <text
-                x={x + cell / 2 - 0.5}
-                y={y + cell / 2 + 1}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize="6"
-                fill={row <= 1 ? "#1e293b" : "#7f1d1d"}
-                fontWeight="700"
-                transform={row >= 3 ? `rotate(180 ${x + cell / 2} ${y + cell / 2})` : undefined}
-              >
-                {label}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function KlondikePreview() {
   return (
     <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
@@ -453,41 +306,12 @@ function MahjongPreview() {
   );
 }
 
-function KingAndSpyPreview() {
-  return (
-    <div className="flex h-24 items-center justify-center gap-2">
-      {(["king", "spy"] as const).map((kind) => (
-        <div
-          key={kind}
-          className="relative h-full w-[4.5rem] overflow-hidden rounded-md shadow-lg shadow-black/50"
-        >
-          <Image
-            src={kingAndSpyCardFaceSrc(kind)}
-            alt=""
-            fill
-            sizes="72px"
-            className="object-cover"
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const PREVIEWS: Record<string, () => ReactNode> = {
-  "king-and-spy": KingAndSpyPreview,
-  "nebula-link": NebulaPreview,
-  "senkai-senki": SenkaiSenkiPreview,
-  "fox-hounds": FoxHoundsPreview,
-  dejarik: DejarikPreview,
-  "overheat-chicken": OverheatChickenPreview,
   dominoes: DominoPreview,
   "chinese-checkers": ChineseCheckersPreview,
-  ludo: LudoPreview,
   backgammon: BackgammonPreview,
   chess: ChessPreview,
   shogi: ShogiPreview,
-  "mini-shogi": MiniShogiPreview,
   klondike: KlondikePreview,
   spider: SpiderPreview,
   "mahjong-solitaire": MahjongPreview,
@@ -503,6 +327,14 @@ function bannerGradient(game: GameMeta): string {
 }
 
 const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
+  "mini-shogi": miniShogiCover,
+  "ludo": ludoCover,
+  "overheat-chicken": overheatChickenCover,
+  "king-and-spy": kingAndSpyCover,
+  "dejarik": dejarikCover,
+  "fox-hounds": foxHoundsCover,
+  "senkai-senki": senkaiSenkiCover,
+  "nebula-link": nebulaLinkCover,
   "hex": hexCover,
   "nim": nimCover,
   "dots-and-boxes": dotsAndBoxesCover,
