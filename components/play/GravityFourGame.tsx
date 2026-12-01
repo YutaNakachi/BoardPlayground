@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -20,6 +20,13 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  GRAVITY_FOUR_FX_CSS,
+  GravityFourWinLine,
+  findGravityFourLine,
+  gfFallMs,
+  useBoardJolt,
+} from "@/components/play/gravity-four/gravity-four-fx";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -200,6 +207,19 @@ export function GravityFourGame() {
   );
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  const landedIndex = lastPlaced.size === 1 ? [...lastPlaced][0]! : null;
+  const landedFallMs =
+    landedIndex === null ? 0 : gfFallMs(Math.floor(landedIndex / GF_COLS));
+  const boardRef = useRef<HTMLDivElement>(null);
+  // 石が着地する瞬間（落下の 68% 地点）に盤を揺らす
+  useBoardJolt(boardRef, landedIndex, Math.round(landedFallMs * 0.68));
+  const winLine = useMemo(
+    () =>
+      activeWinner === 0 || activeWinner === 1
+        ? findGravityFourLine(activeBoard, activeWinner)
+        : null,
+    [activeBoard, activeWinner]
+  );
   const [hoverCol, setHoverCol] = useState<number | null>(null);
   const ghostRow = hoverCol === null ? null : gfDropRow(activeBoard, hoverCol);
   const roomPlayers = isOnline ? online.players : [];
@@ -272,6 +292,7 @@ export function GravityFourGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
+      <style>{GRAVITY_FOUR_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
@@ -351,6 +372,7 @@ export function GravityFourGame() {
         </div>
 
         <div
+          ref={boardRef}
           data-board
           className={boardFrameClass("night", "grid gap-1 p-2 sm:gap-1.5 sm:p-2.5")}
           style={{ gridTemplateColumns: `repeat(${GF_COLS}, minmax(0, 1fr))` }}
@@ -360,12 +382,16 @@ export function GravityFourGame() {
               const index = gfIndex(row, col);
               const cell = activeBoard[index];
               const isLast = lastPlaced.has(index);
+              const winOrder = winLine ? winLine.indexOf(index) : -1;
               const showGhost =
                 cell === null && canInteract && hoverCol === col && ghostRow === row;
               return (
                 <div
                   key={`${row}-${col}`}
-                  className={`relative flex aspect-square min-h-9 items-center justify-center overflow-hidden rounded-full bg-indigo-950/80 shadow-[inset_0_3px_6px_rgba(0,0,0,0.55)] sm:min-h-11 ${
+                  data-cell={index}
+                  className={`relative flex aspect-square min-h-9 items-center justify-center rounded-full ${
+                    isLast || winOrder >= 0 ? "z-10 overflow-visible" : "overflow-hidden"
+                  } bg-indigo-950/80 shadow-[inset_0_3px_6px_rgba(0,0,0,0.55)] sm:min-h-11 ${
                     hoverCol === col && canInteract ? "bg-indigo-900/80" : ""
                   }`}
                   aria-label={
@@ -379,22 +405,53 @@ export function GravityFourGame() {
                   {cell === null ? (
                     showGhost ? (
                       <span
-                        className={`h-[80%] w-[80%] rounded-full opacity-40 ${playerPieceClasses(activeCurrent)}`}
+                        className={`gf-ghost h-[80%] w-[80%] rounded-full ring-2 ring-white/60 ${playerPieceClasses(activeCurrent)}`}
                         aria-hidden
                       />
                     ) : null
                   ) : (
-                    <span
-                      className={`relative h-[80%] w-[80%] rounded-full ${playerPieceClasses(cell)} ${
-                        isLast ? "animate-drop-in ring-2 ring-white/80 motion-reduce:animate-none" : ""
-                      }`}
-                      style={isLast ? ({ "--drop-rows": row + 1 } as CSSProperties) : undefined}
-                    />
+                    <>
+                      <span
+                        className={`relative h-[80%] w-[80%] rounded-full ${playerPieceClasses(cell)} ${
+                          isLast ? "gf-fall ring-2 ring-white/80" : ""
+                        }`}
+                        style={
+                          isLast
+                            ? ({
+                                "--drop-rows": row + 1,
+                                animationDuration: `${landedFallMs}ms`,
+                              } as CSSProperties)
+                            : undefined
+                        }
+                      />
+                      {isLast ? (
+                        <span
+                          className="gf-impact pointer-events-none absolute h-[80%] w-[80%] rounded-full border-2 border-white/80"
+                          style={{ animationDelay: `${Math.round(landedFallMs * 0.66)}ms` }}
+                          aria-hidden
+                        />
+                      ) : null}
+                      {winOrder >= 0 ? (
+                        <span
+                          className="gf-win pointer-events-none absolute h-[80%] w-[80%] rounded-full ring-2 ring-white/90"
+                          style={{ animationDelay: `${landedFallMs + winOrder * 90}ms` }}
+                          aria-hidden
+                        />
+                      ) : null}
+                    </>
                   )}
                 </div>
               );
             })
           )}
+          {winLine && (activeWinner === 0 || activeWinner === 1) ? (
+            <GravityFourWinLine
+              boardRef={boardRef}
+              line={winLine}
+              player={activeWinner}
+              delayMs={landedFallMs + 120}
+            />
+          ) : null}
         </div>
       </div>
     </div>
