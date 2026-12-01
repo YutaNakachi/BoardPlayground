@@ -1,8 +1,9 @@
 "use client";
 
 import {
-  setupPillClass,
-  setupPillDisabledClass,
+  SETUP_SEGMENT_GROUP_CLASS,
+  setupSegmentClass,
+  setupSegmentDisabledClass,
 } from "@/components/play/shared/PlaySetupCard";
 
 export type SetupLocalOnlineMode = "local" | "online";
@@ -30,12 +31,13 @@ export function PlayModeLocalOnlineTabs({
     !onlineStatusLoading && !onlineCapable && !onlineSupported;
 
   return (
-    <div>
-      <div className="flex justify-center gap-2">
+    <div className="flex flex-col items-center">
+      <div className={SETUP_SEGMENT_GROUP_CLASS}>
         <button
           type="button"
           onClick={() => onModeChange("local")}
-          className={setupPillClass(effectiveMode === "local")}
+          aria-pressed={effectiveMode === "local"}
+          className={setupSegmentClass(effectiveMode === "local")}
         >
           ローカル
         </button>
@@ -43,6 +45,7 @@ export function PlayModeLocalOnlineTabs({
           type="button"
           disabled={!onlineSupported}
           aria-disabled={!onlineSupported}
+          aria-pressed={effectiveMode === "online"}
           title={
             onlineCapable && !onlineSupported
               ? "オンライン機能は現在利用できません"
@@ -55,8 +58,8 @@ export function PlayModeLocalOnlineTabs({
           }}
           className={
             onlineSupported
-              ? setupPillClass(effectiveMode === "online")
-              : setupPillDisabledClass()
+              ? setupSegmentClass(effectiveMode === "online")
+              : setupSegmentDisabledClass()
           }
         >
           オンライン
