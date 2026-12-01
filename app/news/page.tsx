@@ -83,7 +83,6 @@ export default function NewsPage() {
                         className={LINK_CLASS}
                       >
                         {label}
-                        <span aria-hidden>↗</span>
                       </a>
                     ) : (
                       <Link href={item.href} className={LINK_CLASS}>
