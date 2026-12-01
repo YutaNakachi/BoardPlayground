@@ -15,6 +15,7 @@ import {
 } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
 import { RoomCodeInput } from "@/components/play/shared/RoomCodeInput";
+import { RoomInviteLink } from "@/components/play/shared/RoomInviteLink";
 import type { PlayMode } from "@/lib/online/types";
 import { isOnlineGame } from "@/lib/online/types";
 import { usePlayStats } from "@/components/PlayStatsProvider";
@@ -118,23 +119,26 @@ export function OnlineSetupPanel({
     const remaining = Math.max(0, targetCount - waiting.players.length);
     return (
       <PlaySetupCard
-        title="部屋を待機中"
-        description="参加者にこのコードを共有してください"
+        title={remaining > 0 ? "対戦相手を待っています" : "全員そろいました"}
+        description="部屋コードか招待リンクを対戦相手に送ってください"
       >
         <p className="font-mono text-3xl font-bold tracking-widest text-accent">
           {waiting.code}
         </p>
+        <RoomInviteLink gameSlug={gameSlug} code={waiting.code} />
         {waiting.extra}
         <ul className="space-y-2 text-sm text-slate-300">
           {waiting.players.map((p) => (
             <li key={p.seatIndex}>
-              席 {p.seatIndex + 1}: {p.displayName}
+              席{p.seatIndex + 1}：{p.displayName}
               {p.seatIndex === 0 ? "（ホスト）" : ""}
             </li>
           ))}
         </ul>
         <p className="text-sm text-slate-400">
-          目標人数: {targetCount}人（あと {remaining} 人）
+          {remaining > 0
+            ? `人数：${targetCount}人（あと${remaining}人）`
+            : `人数：${targetCount}人`}
         </p>
         {waiting.isHost && waiting.canStart ? (
           <button
@@ -234,7 +238,7 @@ export function OnlineSetupPanel({
                 />
               </label>
               <button type="submit" disabled={loading} className="btn-game w-full">
-                {loading ? "作成中…" : "部屋を作成"}
+                {loading ? "作成中…" : "部屋を作る"}
               </button>
             </form>
           ) : (
@@ -269,7 +273,7 @@ export function OnlineSetupPanel({
                 />
               </label>
               <button type="submit" disabled={loading} className="btn-game w-full">
-                {loading ? "参加中…" : "部屋に参加"}
+                {loading ? "入室中…" : "部屋に入る"}
               </button>
             </form>
           )}

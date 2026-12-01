@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { getRegisteredGameBySlug } from "@/lib/games";
 import { isValidPlayerId } from "@/lib/online/player-id";
 import { ROOM_PASSPHRASE_PLACEHOLDER } from "@/lib/online/room-auth";
@@ -10,14 +11,25 @@ import {
   validateGameOptions,
 } from "@/lib/online/game-options";
 import { gameAllowsVariablePlayerCount } from "@/lib/online/player-count";
-import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
+import { generatePlayerToken, hashPlayerToken } from "@/lib/online/player-token";
+import {
+  isMissingGameOptionsColumn,
+  isMissingHardeningMigration,
+  isUniqueViolation,
+  ONLINE_HARDENING_MIGRATION_HINT,
+} from "@/lib/online/room-schema";
 import { generateRoomCode } from "@/lib/online/room-code";
 import { isOnlineGame, type OnlineGameSlug } from "@/lib/online/types";
+
+const ROOM_CODE_ATTEMPTS = 6;
 
 export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "create");
+  if (limited) return limited;
 
   let body: {
     gameSlug?: string;
@@ -62,22 +74,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  let code = generateRoomCode();
-  let attempts = 0;
-
-  while (attempts < 5) {
-    const { data: existing } = await db
-      .from("rooms")
-      .select("id")
-      .eq("code", code)
-      .maybeSingle();
-    if (!existing) break;
-    code = generateRoomCode();
-    attempts++;
-  }
-
   const baseRoomInsert = {
-    code,
     game_slug: gameSlug,
     passphrase_hash: ROOM_PASSPHRASE_PLACEHOLDER,
     status: "waiting",
@@ -85,14 +82,31 @@ export async function POST(request: Request) {
     max_players: maxPlayers,
   };
 
-  let roomInsert = await db
-    .from("rooms")
-    .insert({ ...baseRoomInsert, game_options: validatedOptions })
-    .select("id, code")
-    .single();
-
-  if (roomInsert.error && isMissingGameOptionsColumn(roomInsert.error)) {
+  const insertRoom = async (code: string) => {
+    const withOptions = await db
+      .from("rooms")
+      .insert({ ...baseRoomInsert, code, game_options: validatedOptions })
+      .select("id, code")
+      .single();
+    if (!withOptions.error || !isMissingGameOptionsColumn(withOptions.error)) {
+      return { result: withOptions, optionsUnsupported: false };
+    }
     if (hasNonDefaultGameOptions(gameSlug as OnlineGameSlug, validatedOptions)) {
+      return { result: withOptions, optionsUnsupported: true };
+    }
+    const base = await db
+      .from("rooms")
+      .insert({ ...baseRoomInsert, code })
+      .select("id, code")
+      .single();
+    return { result: base, optionsUnsupported: false };
+  };
+
+  // 部屋コードは暗号学的乱数。一意制約に当たったら作り直す（事前 SELECT は競合に弱いので使わない）
+  let roomInsert: Awaited<ReturnType<typeof insertRoom>>["result"] | null = null;
+  for (let attempt = 0; attempt < ROOM_CODE_ATTEMPTS; attempt++) {
+    const { result, optionsUnsupported } = await insertRoom(generateRoomCode());
+    if (optionsUnsupported) {
       return NextResponse.json(
         {
           error:
@@ -101,11 +115,16 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
-    roomInsert = await db
-      .from("rooms")
-      .insert(baseRoomInsert)
-      .select("id, code")
-      .single();
+    roomInsert = result;
+    if (!isUniqueViolation(result.error)) break;
+  }
+
+  if (!roomInsert || isUniqueViolation(roomInsert.error)) {
+    console.error("[rooms/create] room code collisions");
+    return NextResponse.json(
+      { error: "部屋コードを用意できませんでした。もう一度お試しください" },
+      { status: 503 }
+    );
   }
 
   const { data: room, error: roomError } = roomInsert;
@@ -118,22 +137,33 @@ export async function POST(request: Request) {
     return apiError(API_ERROR.CREATE_ROOM_FAILED, 500);
   }
 
+  // 操作の認証用トークン。平文はこの応答でだけ返し、DB にはハッシュを保存する。
+  const playerToken = generatePlayerToken();
   const { error: playerError } = await db.from("room_players").insert({
     room_id: room.id,
     player_id: playerId,
     seat_index: 0,
     display_name: displayName.slice(0, 20),
+    token_hash: hashPlayerToken(playerToken),
   });
 
   if (playerError) {
+    console.error("[rooms/create] player", playerError.message);
     await db.from("rooms").delete().eq("id", room.id);
+    if (isMissingHardeningMigration(playerError)) {
+      return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
+    }
     return apiError(API_ERROR.JOIN_ROOM_FAILED, 500);
   }
 
-  return NextResponse.json({
-    roomId: room.id,
-    code: room.code,
-    playerId,
-    seatIndex: 0,
-  });
+  return NextResponse.json(
+    {
+      roomId: room.id,
+      code: room.code,
+      playerId,
+      playerToken,
+      seatIndex: 0,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

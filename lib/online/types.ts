@@ -2,10 +2,12 @@ export type PlayMode = "local" | "online" | "cpu";
 
 export type RoomStatus = "waiting" | "playing" | "finished";
 
+/** 席情報。他人の playerId は API から返さない（なりすまし防止）。 */
 export type RoomPlayer = {
-  playerId: string;
   seatIndex: number;
   displayName: string;
+  /** 呼び出し元（x-player-token の持ち主）の席なら true */
+  isMe?: boolean;
 };
 
 export type RoomInfo = {
@@ -15,7 +17,10 @@ export type RoomInfo = {
   status: RoomStatus;
   maxPlayers: number;
   players: RoomPlayer[];
-  hostPlayerId: string;
+  /** ホストの席番号（不明なら null） */
+  hostSeat: number | null;
+  /** 呼び出し元の席番号（トークンが無い・一致しないときは null） */
+  mySeat: number | null;
   gameOptions: Record<string, unknown>;
 };
 

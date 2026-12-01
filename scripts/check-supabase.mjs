@@ -61,13 +61,33 @@ if (anonKey) {
   const anon = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { error: anonRoomsError } = await anon.from("rooms").select("id").limit(1);
-  if (anonRoomsError) {
-    console.error(`[fail] anon rooms: ${anonRoomsError.message}`);
+  // Realtime postgres_changes 用に room_state だけは anon で読める必要がある
+  const { error: anonStateError } = await anon.from("room_state").select("room_id").limit(1);
+  if (anonStateError) {
+    console.error(`[fail] anon room_state: ${anonStateError.message}`);
     console.error("       Check 007_explicit_grants.sql and Realtime RLS policies");
     failed = true;
   } else {
-    console.log("[ok] anon select on rooms");
+    console.log("[ok] anon select on room_state");
+  }
+
+  // 010_online_hardening.sql 以降、rooms / room_players は API（service_role）経由のみ
+  for (const [table, column] of [["rooms", "id"], ["room_players", "room_id"]]) {
+    const { data: rows, error: anonError } = await anon.from(table).select(column).limit(1);
+    if (
+      anonError &&
+      (anonError.code === "42501" || /permission denied/i.test(anonError.message))
+    ) {
+      console.log(`[ok] anon denied on ${table} (expected)`);
+    } else if (!anonError && (!rows || rows.length === 0)) {
+      console.log(`[ok] anon sees no ${table} rows (RLS)`);
+    } else if (!anonError) {
+      console.warn(
+        `[warn] anon can read ${table} — apply 010_online_hardening.sql (player tokens / RLS)`
+      );
+    } else {
+      console.warn(`[warn] anon ${table}: ${anonError.message}`);
+    }
   }
 
   const { error: anonStatsError } = await anon

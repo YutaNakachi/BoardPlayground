@@ -1,42 +1,51 @@
 # 将来構想: 常設オンラインロビー
 
-**ステータス: 未実装（メモのみ）**  
-**記録日: 2026-09-22**
+**ステータス: 一部実装（再戦・再接続・在席表示・堅牢化まで）／ロビー化は未実装**  
+**記録日: 2026-09-22 / 更新: 2026-12-01**
 
 ## やりたいこと
 
 部屋を一度作ったら、明示的に退出するかブラウザを閉じるまで（閉じた後も再接続可能なら尚よし）、**同じメンバー同士で何度でもオンライン対戦を楽しめる**体験。
 
-- 今の「1部屋 = 1ゲームの1対局」から、**常設ロビー + 対局セッション**へ拡張するイメージ
+- 今の「1部屋 = 1ゲーム」から、**常設ロビー + 対局セッション**へ拡張するイメージ
 - ブラウザ（Web アプリ）だけで提供。ネイティブアプリは不要
 - サーバー側（Supabase + API）に部屋状態の正本を持つ（P2P 単体は採用しない）
 
-## 現状（2026-09 時点）
+## 現状（2026-12 時点）
 
 | 項目 | 現状 |
 |------|------|
-| 対応ゲーム | `reversi`, `tic-tac-toe`, `gomoku`, `checkers`（`lib/online/types.ts`） |
-| 部屋の寿命 | 作成から **24時間**（`rooms.expires_at`） |
+| 対応ゲーム | `ONLINE_GAME_SLUGS`（`lib/online/types.ts`）。手札秘匿は `king-and-spy`（`room_secrets`） |
+| 人数 | 2 人、または一部ゲームでホスト指定の 2〜4 人（`rooms.max_players`） |
+| 部屋の寿命 | 24 時間。参加・開始・着手のたびに **24 時間後まで延長**。期限切れは全 API で 410 |
+| 掃除 | `cleanup_expired_rooms()`（010）。定期実行は任意（下記） |
 | ゲーム | 部屋作成時に **slug 固定** |
-| 同期 | Supabase Realtime（`room_state`）+ ポーリング fallback |
-| プレイヤー ID | `localStorage`（`bp_player_id`） |
-| 退出 | 明示 API なし。DB 上は残る |
-| 再接続 | 部屋 ID の永続化・復帰フローなし |
-| 終了後 | `status: finished` になるが、再戦・ロビー復帰は未整備 |
+| 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime `postgres_changes`（`room_state`）は検証して適用、ブロードキャストは**再取得の合図だけ**。ポーリング fallback、タブ復帰・回線復帰で再取得 |
+| 認証 | 作成・参加時に**プレイヤートークン**を発行（本人にだけ返す。DB は SHA-256 のみ）。move / start / options は `x-player-token` で席を特定。GET は他人の `playerId` を返さず `hostSeat` / `mySeat` / `isMe` を返す |
+| DB 権限 | `rooms` / `room_players` は anon から読めない（010）。`room_state` だけ Realtime 用に anon SELECT |
+| 書き込み | 着手・開始は RPC（`room_commit_move` / `room_start_game`）で状態・手札・ステータスを 1 トランザクション。開始は「待機中・終局後のみ」の条件付き更新で二重開始なし |
+| レート制限 | create / join / move / start / options を IP ハッシュ単位で制限（`api_rate_limit_hit`） |
+| 再接続 | トークンを `localStorage`（`bp_room_tokens`、部屋単位・3 日）に保存。`?room=CODE` を開くと同じ席へ戻る（別タブ・リロード可）。**別ブラウザ・別端末からは同じ席に戻れない** |
+| 在席 | Realtime Presence。相手が 5 秒以上いないと TurnBanner に「相手の接続が切れています」 |
+| 招待 | 待機画面に招待リンク（`/play/{slug}?room=CODE`）のコピー・共有 |
+| 終了後 | 同じ部屋・同じゲームで再戦（ホストが開始）。別ゲームへの切り替えは未対応 |
+| 退出 | 明示 API なし。DB 上は残り、期限で消える |
 
-関連コード: `hooks/useOnlineRoom.ts`, `app/api/rooms/`, `supabase/migrations/002_rooms.sql`
+関連コード: `hooks/useOnlineRoom.ts`, `app/api/rooms/`, `lib/online/`, `supabase/migrations/002_rooms.sql`, `supabase/migrations/010_online_hardening.sql`
 
-## 実現可能性
+### 期限切れ部屋の定期削除（任意）
 
-**ブラウザだけで十分可能。** 既存の Supabase Realtime + API Route の上に、ロビー層を足す形が自然。
+pg_cron が有効なら Supabase SQL Editor で:
 
+```sql
+select cron.schedule('cleanup-expired-rooms', '17 * * * *', $$select public.cleanup_expired_rooms()$$);
 ```
-[ブラウザ] ←→ Realtime / REST ←→ [rooms / members / sessions]
-```
 
-## 設計の要点
+未設定でも動作には影響しない（期限切れ部屋は API が 410 を返すだけで、DB に残る）。
 
-### 1. ロビーと対局を分ける（推奨）
+## 設計の要点（残り）
+
+### 1. ロビーと対局を分ける
 
 ```
 Lobby（常設）
@@ -47,54 +56,40 @@ Lobby（常設）
 - 部屋は `lobby`、各対局は `session` として切り替え
 - 現状の `rooms.game_slug` 固定は、ロビー化時に見直しが必要
 
-### 2. 再接続
+### 2. 退出・ホスト移譲
 
-- `localStorage` に `roomId` + `playerId` を保存
-- 起動時に前の部屋へ復帰を試行（タブ更新・一時切断対策）
-- `playerId` は既存の `getOrCreatePlayerId()` を流用可能
+- 明示退出 API（席を空ける／対局中は投了扱いにするか要決定）
+- ホスト退出時のホスト移譲ルール
+- 待機中に切断したままの席を外す（Presence と組み合わせ）
 
-### 3. プレゼンス（在席）
+### 3. 別端末での再開
 
-- Realtime Presence または heartbeat で「今オンライン」を判定
-- ブラウザを閉じたメンバーはオフライン表示（DB 行は残して再参加可能にするかは要決定）
-- ゴーストメンバー対策として必須
+- 現状はトークンを持つブラウザだけが同じ席に戻れる（なりすまし防止のため）
+- 別端末で再開したい場合は「引き継ぎコード」など本人確認の仕組みが別途必要
 
-### 4. 部屋ライフサイクル
-
-- `expires_at` の自動延長（最終アクセスから N 時間）または明示退出で削除
-- 全員退出・ホスト退出時のホスト移譲ルール
-- 長時間放置部屋のクリーンアップ（cron / Supabase scheduled）
-
-### 5. 終了後フロー
-
-- 対局終了 → ロビーへ戻る
-- ホストがゲーム選択 → 参加者同意（または 2人なら即開始）→ 新セッション
-- 同一部屋コードで再戦・別ゲーム
-
-### 6. ブラウザ制約（許容する挙動）
+### 4. ブラウザ制約（許容する挙動）
 
 | 制約 | 対応方針 |
 |------|----------|
-| タブ閉じる | リアルタイム通知は止まる。復帰時に再接続 |
-| モバイルスリープ | WebSocket 切断あり → 再接続 + 状態再取得 |
+| タブ閉じる | リアルタイム通知は止まる。復帰時に再接続（実装済み） |
+| モバイルスリープ | WebSocket 切断あり → 復帰時に再取得（実装済み） |
 | 同時接続数 | Supabase Realtime の上限・料金を確認 |
-| 不正手 | サーバー側で合法手検証（現 `move` API と同方向） |
+| 不正手 | サーバー側で合法手検証（`move` API の `applyMove`） |
 
-## 実装フェーズ案（将来）
+## 実装フェーズ
 
-1. **再戦のみ** — 同一部屋・同一ゲームで `finished` → `waiting` → 再開始（最小変更）
-2. **再接続** — `roomId` 永続化、リロード後の復帰 UI
-3. **プレゼンス** — オンライン / オフライン表示、明示退出 API
-4. **ロビー化** — ゲーム選択・複数セッション、部屋 TTL の見直し
+1. ~~**再戦**~~ — 同一部屋・同一ゲームで終局 → 再開始（実装済み）
+2. ~~**再接続**~~ — トークン永続化、`?room=` からの復帰（実装済み）
+3. **プレゼンス** — 接続切れ表示は実装済み。待機画面の在席表示・明示退出 API は未実装
+4. **ロビー化** — ゲーム選択・複数セッション、部屋 TTL の見直し（未実装）
 
 ## やらないこと（この構想では）
 
 - WebRTC P2P 単体での同期
-- 手札非公開ゲームのオンライン（CPU 対戦メモと同様、ロビー整備後に別検討）
-- ユーザー登録・フレンドリスト（初期は部屋コード共有のまま）
+- ユーザー登録・フレンドリスト（初期は部屋コード・招待リンク共有のまま）
 
 ## 参照
 
 - オンライン対戦の現行 API: `app/api/rooms/`
 - クライアント hook: `hooks/useOnlineRoom.ts`
-- DB スキーマ: `supabase/migrations/002_rooms.sql`
+- DB スキーマ: `supabase/migrations/002_rooms.sql`, `supabase/migrations/010_online_hardening.sql`

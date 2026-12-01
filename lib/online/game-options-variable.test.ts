@@ -1,11 +1,14 @@
 import { mergeGameOptions, validateGameOptions } from "./game-options";
 
-function assert(cond: unknown, message: string) {
+function firstPlayerOf(options: unknown): unknown {
+  return (options as { firstPlayer?: unknown } | null)?.firstPlayer;
+}
+
+function assert(cond: boolean, message: string) {
   if (!cond) throw new Error(message);
 }
 
 const base = { playerCount: 4 as const };
-const firstPlayerOf = (o: unknown) => (o as { firstPlayer?: number } | null)?.firstPlayer;
 
 assert(
   firstPlayerOf(validateGameOptions("ludo", { ...base, firstPlayer: 2 })) === 2,

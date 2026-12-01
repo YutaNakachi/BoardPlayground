@@ -52,7 +52,19 @@ import {
   updateRoomGameOptions,
   type StartRoomParams,
 } from "@/lib/online/room-client";
-import { shouldApplyRemoteGameVersion } from "@/lib/online/sync-game-state";
+import {
+  parseRoomStateRow,
+  realtimeHintNeedsRefetch,
+  shouldApplyRemoteGameVersion,
+} from "@/lib/online/sync-game-state";
+import { createCoalescedRunner } from "@/lib/online/refresh-coalescer";
+import {
+  CONNECTION_LOST_GRACE_MS,
+  CONNECTION_LOST_NOTICE,
+  disconnectedSeats,
+  seatsFromPresenceState,
+  setOnlineConnectionNotice,
+} from "@/lib/online/connection-notice";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import {
   isOnlineGame,
@@ -67,12 +79,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 type OnlinePhase = "idle" | "waiting" | "playing" | "finished";
 
 const EMPTY_PLAYERS: RoomPlayer[] = [];
-
-type RoomStateBroadcast = {
-  state: GameState;
-  version: number;
-  currentPlayer: number | null;
-};
 
 export function useOnlineRoom(gameSlug: string) {
   const { registerPlayExit } = usePlayPage();
@@ -91,6 +97,11 @@ export function useOnlineRoom(gameSlug: string) {
   const [movePending, setMovePending] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [roomSyncReady, setRoomSyncReady] = useState(true);
+  /** Realtime Presence で接続中の席（null = まだ分からない / Realtime なし） */
+  const [presence, setPresence] = useState<{
+    roomId: string;
+    seats: number[];
+  } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const realtimeCleanupRef = useRef<(() => void) | undefined>(undefined);
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -99,6 +110,9 @@ export function useOnlineRoom(gameSlug: string) {
   const pendingMoveRef = useRef(false);
   const roomRef = useRef(room);
   const myPlayerIdRef = useRef("");
+  /** 操作用トークン（x-player-token）。state にせず、送信時だけ読む */
+  const playerTokenRef = useRef<string | null>(null);
+  const mySeatRef = useRef(-1);
   const optionsRevRef = useRef(0);
   const roomFetchSeqRef = useRef(0);
   const appliedRoomFetchSeqRef = useRef(0);
@@ -122,6 +136,10 @@ export function useOnlineRoom(gameSlug: string) {
     myPlayerIdRef.current = myPlayerId;
   }, [myPlayerId]);
 
+  useEffect(() => {
+    mySeatRef.current = mySeat;
+  }, [mySeat]);
+
   const clearConflictNotice = useCallback((appliedVersion: number) => {
     setMoveError((prev) =>
       noticeAfterAuthoritativeSync(
@@ -143,27 +161,18 @@ export function useOnlineRoom(gameSlug: string) {
     }
   }, []);
 
+  /**
+   * 相手へ「状態が進んだ」合図だけを送る。
+   * ブロードキャストは偽装できるため、受け手は中身を使わず API から取り直す。
+   */
   const broadcastGameState = useCallback(
-    (state: GameState, remoteVersion: number, remoteCurrentPlayer: number | null) => {
-      if (
-        roomRef.current &&
-        isOnlineSecretGame(roomRef.current.gameSlug)
-      ) {
-        const channel = channelRef.current;
-        if (!channel) return;
-        void channel.send({
-          type: "broadcast",
-          event: "room_state",
-          payload: { version: remoteVersion, secretTick: true },
-        });
-        return;
-      }
+    (_state: GameState, remoteVersion: number, _remoteCurrentPlayer: number | null) => {
       const channel = channelRef.current;
       if (!channel) return;
       void channel.send({
         type: "broadcast",
         event: "room_state",
-        payload: { state, version: remoteVersion, currentPlayer: remoteCurrentPlayer },
+        payload: { version: remoteVersion },
       });
     },
     []
@@ -178,6 +187,7 @@ export function useOnlineRoom(gameSlug: string) {
     realtimeCleanupRef.current = undefined;
     channelRef.current = null;
     pendingMoveRef.current = false;
+    setOnlineConnectionNotice(null);
   }, []);
 
   const applyRemoteGameState = useCallback(
@@ -259,20 +269,13 @@ export function useOnlineRoom(gameSlug: string) {
   );
 
   const refreshRoom = useCallback(
-    async (roomId: string, options?: { playerId?: string }) => {
-    const slugForFetch =
-      roomRef.current?.gameSlug ??
-      (typeof window !== "undefined" ? gameSlug : "");
-    const pid =
-      options?.playerId ?? (myPlayerId || getOrCreatePlayerId());
+    async (roomId: string) => {
     const revAtStart = optionsRevRef.current;
     const seq = ++roomFetchSeqRef.current;
     let data: Awaited<ReturnType<typeof fetchRoom>>;
     try {
-      data = await fetchRoom(
-        roomId,
-        isOnlineSecretGame(slugForFetch) ? pid : undefined
-      );
+      // トークンで自分の席が分かる（手札秘匿ゲームは自分の手札も返る）
+      data = await fetchRoom(roomId, playerTokenRef.current);
     } catch {
       return null;
     }
@@ -281,6 +284,10 @@ export function useOnlineRoom(gameSlug: string) {
       return null;
     }
     appliedRoomFetchSeqRef.current = seq;
+    if (data.room.mySeat != null && data.room.mySeat !== mySeatRef.current) {
+      mySeatRef.current = data.room.mySeat;
+      setMySeat(data.room.mySeat);
+    }
     setRoom((prev) => {
       const keepOptions =
         prev != null &&
@@ -314,7 +321,7 @@ export function useOnlineRoom(gameSlug: string) {
     setRoomSyncReady(true);
     return data;
   },
-    [applyRemoteGameState, gameSlug, myPlayerId]
+    [applyRemoteGameState]
   );
 
   const startPoll = useCallback(
@@ -341,46 +348,32 @@ export function useOnlineRoom(gameSlug: string) {
       }
 
       // room_state only: it is the sole table in supabase_realtime publication.
-      // Broadcast is the fast path; postgres_changes reconciles after DB replication.
-      const applyRow = (row: {
-        state: GameState;
-        version: number;
-        current_player: number | null;
-      }) => {
+      // Broadcast（誰でも送れる）は API を取り直す合図だけに使う。
+      // postgres_changes は DB 由来なので形を検証して適用する。
+      const hintRefresh = createCoalescedRunner(() => refreshRoom(roomId));
+      const applyRow = (raw: unknown) => {
+        const row = parseRoomStateRow(raw);
         if (
-          roomRef.current &&
-          isOnlineSecretGame(roomRef.current.gameSlug)
+          !row ||
+          (roomRef.current && isOnlineSecretGame(roomRef.current.gameSlug))
         ) {
-          void refreshRoom(roomId);
+          hintRefresh();
           return;
         }
-        applyRemoteGameState(row.state, row.version, row.current_player);
+        applyRemoteGameState(row.state, row.version, row.currentPlayer);
       };
 
       const channel = supabase
         .channel(`room-${roomId}`, {
           config: { broadcast: { ack: false, self: false } },
         })
-        .on("broadcast", { event: "room_options" }, ({ payload }) => {
-          const options = (payload as { gameOptions?: unknown }).gameOptions;
-          if (!options || typeof options !== "object") return;
-          optionsRevRef.current += 1;
-          setRoom((prev) =>
-            prev
-              ? { ...prev, gameOptions: options as Record<string, unknown> }
-              : prev
-          );
+        .on("broadcast", { event: "room_options" }, () => {
+          hintRefresh();
         })
         .on("broadcast", { event: "room_state" }, ({ payload }) => {
-          if (
-            roomRef.current &&
-            isOnlineSecretGame(roomRef.current.gameSlug)
-          ) {
-            void refreshRoom(roomId);
-            return;
+          if (realtimeHintNeedsRefetch(payload, versionRef.current)) {
+            hintRefresh();
           }
-          const row = payload as RoomStateBroadcast;
-          applyRemoteGameState(row.state, row.version, row.currentPlayer);
         })
         .on(
           "postgres_changes",
@@ -391,13 +384,7 @@ export function useOnlineRoom(gameSlug: string) {
             filter: `room_id=eq.${roomId}`,
           },
           (payload) => {
-            applyRow(
-              payload.new as {
-                state: GameState;
-                version: number;
-                current_player: number | null;
-              }
-            );
+            applyRow(payload.new);
           }
         )
         .on(
@@ -409,16 +396,21 @@ export function useOnlineRoom(gameSlug: string) {
             filter: `room_id=eq.${roomId}`,
           },
           (payload) => {
-            applyRow(
-              payload.new as {
-                state: GameState;
-                version: number;
-                current_player: number | null;
-              }
-            );
+            applyRow(payload.new);
           }
         )
-        .subscribe();
+        // Presence: 相手の接続切れを TurnBanner に出す（表示用のヒント。認証には使わない）
+        .on("presence", { event: "sync" }, () => {
+          setPresence({
+            roomId,
+            seats: seatsFromPresenceState(channel.presenceState()),
+          });
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED" && mySeatRef.current >= 0) {
+            void channel.track({ seat: mySeatRef.current });
+          }
+        });
 
       channelRef.current = channel;
 
@@ -464,6 +456,50 @@ export function useOnlineRoom(gameSlug: string) {
     };
   }, [phase, room?.id, gameSlug, startPoll]);
 
+  // 相手の接続切れ（Presence から一定時間消えた）を TurnBanner の notice に出す
+  const rosterSeatsKey = (room?.players ?? EMPTY_PLAYERS)
+    .map((p) => p.seatIndex)
+    .join(",");
+  // 別の部屋の Presence は使わない
+  const presentSeats =
+    presence && presence.roomId === room?.id ? presence.seats : null;
+  useEffect(() => {
+    if (phase !== "playing" || presentSeats == null || mySeat < 0) {
+      setOnlineConnectionNotice(null);
+      return;
+    }
+    const rosterSeats = rosterSeatsKey
+      ? rosterSeatsKey.split(",").map((s) => Number(s))
+      : [];
+    if (disconnectedSeats(rosterSeats, presentSeats, mySeat).length === 0) {
+      setOnlineConnectionNotice(null);
+      return;
+    }
+    const timer = setTimeout(
+      () => setOnlineConnectionNotice(CONNECTION_LOST_NOTICE),
+      CONNECTION_LOST_GRACE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [phase, presentSeats, mySeat, rosterSeatsKey]);
+
+  useEffect(() => () => setOnlineConnectionNotice(null), []);
+
+  // タブ復帰・回線復帰で即座に取り直す（スリープ中に Realtime を取りこぼしても追いつく）
+  useEffect(() => {
+    const roomId = room?.id;
+    if (!roomId) return;
+    const onWake = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshRoom(roomId).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("online", onWake);
+    return () => {
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("online", onWake);
+    };
+  }, [room?.id, refreshRoom]);
+
   const syncRoomUrl = useCallback(
     (code: string) => {
       const next = `/play/${gameSlug}?room=${encodeURIComponent(code)}`;
@@ -479,20 +515,23 @@ export function useOnlineRoom(gameSlug: string) {
     (
       roomId: string,
       playerId: string,
+      playerToken: string,
       seatIndex: number,
       roomInfo: RoomInfo,
       initialGameState?: RoomGameState | null
     ) => {
       clearRealtime();
       myPlayerIdRef.current = playerId;
+      playerTokenRef.current = playerToken;
       setMyPlayerId(playerId);
+      mySeatRef.current = seatIndex;
       setMySeat(seatIndex);
       setRoom(roomInfo);
       roomRef.current = roomInfo;
       setMoveError(null);
       conflictAtVersionRef.current = null;
       setAutoJoinFailureCode(null);
-      const me = roomInfo.players.find((p) => p.playerId === playerId);
+      const me = roomInfo.players.find((p) => p.seatIndex === seatIndex);
       savePendingJoin(roomInfo.code, me?.displayName ?? "プレイヤー", {
         roomId,
         playerId,
@@ -530,7 +569,7 @@ export function useOnlineRoom(gameSlug: string) {
         realtimeCleanupRef.current = cleanup;
       }
       syncRoomUrl(roomInfo.code);
-      void refreshRoom(roomId, { playerId });
+      void refreshRoom(roomId);
       return cleanup;
     },
     [applyRemoteGameState, clearRealtime, refreshRoom, subscribeRealtime, syncRoomUrl]
@@ -547,6 +586,8 @@ export function useOnlineRoom(gameSlug: string) {
     setCurrentPlayer(null);
     setMyPlayerId("");
     myPlayerIdRef.current = "";
+    playerTokenRef.current = null;
+    mySeatRef.current = -1;
     setMySeat(-1);
     setError(null);
     conflictAtVersionRef.current = null;
@@ -592,13 +633,11 @@ export function useOnlineRoom(gameSlug: string) {
           );
           return;
         }
-        const data = await fetchRoom(
-          result.roomId,
-          isOnlineSecretGame(result.gameSlug) ? result.playerId : undefined
-        );
+        const data = await fetchRoom(result.roomId, result.playerToken);
         setupRoom(
           result.roomId,
           result.playerId,
+          result.playerToken,
           result.seatIndex,
           data.room,
           data.gameState
@@ -683,10 +722,11 @@ export function useOnlineRoom(gameSlug: string) {
       setError(null);
       try {
         const result = await createRoom(gameSlug, displayName, gameOptions);
-        const data = await fetchRoom(result.roomId, result.playerId);
+        const data = await fetchRoom(result.roomId, result.playerToken);
         setupRoom(
           result.roomId,
           result.playerId,
+          result.playerToken,
           result.seatIndex,
           data.room,
           data.gameState
@@ -708,14 +748,15 @@ export function useOnlineRoom(gameSlug: string) {
     [completeJoinWithCode]
   );
 
+  /** 設定変更の合図だけを送る（受け手は API から取り直す） */
   const broadcastGameOptions = useCallback(
-    (gameOptions: Record<string, unknown>) => {
+    (_gameOptions: Record<string, unknown>) => {
       const channel = channelRef.current;
       if (!channel) return;
       void channel.send({
         type: "broadcast",
         event: "room_options",
-        payload: { gameOptions },
+        payload: {},
       });
     },
     []
@@ -726,8 +767,15 @@ export function useOnlineRoom(gameSlug: string) {
   const writeGameOptions = useCallback(
     async (partial: Record<string, unknown>) => {
       const current = roomRef.current;
-      const me = myPlayerIdRef.current;
-      if (!current || current.hostPlayerId !== me) return false;
+      const token = playerTokenRef.current;
+      if (
+        !current ||
+        !token ||
+        current.hostSeat == null ||
+        current.hostSeat !== mySeatRef.current
+      ) {
+        return false;
+      }
       setError(null);
       const slug = current.gameSlug as OnlineGameSlug;
       const merged = mergeGameOptions(slug, current.gameOptions, partial);
@@ -740,7 +788,7 @@ export function useOnlineRoom(gameSlug: string) {
         );
       }
       try {
-        const saved = await updateRoomGameOptions(current.id, me, partial);
+        const saved = await updateRoomGameOptions(current.id, token, partial);
         if (roomRef.current?.id !== current.id) return false;
         optionsRevRef.current += 1;
         roomRef.current = {
@@ -781,11 +829,12 @@ export function useOnlineRoom(gameSlug: string) {
 
   const handleStart = useCallback(
     async (params?: StartRoomParams) => {
-      if (!room) return;
+      const token = playerTokenRef.current;
+      if (!room || !token) return;
       setLoading(true);
       setError(null);
       try {
-        await startRoomGame(room.id, myPlayerId, params);
+        await startRoomGame(room.id, token, params);
         // 開始の応答より先に手が送られているときは、その待ちを消さない。
         if (!pendingMoveRef.current) {
           setMovePending(false);
@@ -815,7 +864,7 @@ export function useOnlineRoom(gameSlug: string) {
         setLoading(false);
       }
     },
-    [room, myPlayerId, refreshRoom, broadcastGameState]
+    [room, refreshRoom, broadcastGameState]
   );
 
   const handleRematch = useCallback(
@@ -877,7 +926,8 @@ export function useOnlineRoom(gameSlug: string) {
       expectedVersion: number,
       rollback: MoveRollback
     ) => {
-      if (!room) {
+      const token = playerTokenRef.current;
+      if (!room || !token) {
         pendingMoveRef.current = false;
         setMovePending(false);
         return Promise.resolve();
@@ -887,7 +937,7 @@ export function useOnlineRoom(gameSlug: string) {
       setMovePending(true);
       setMoveError(null);
 
-      return sendRoomMove(room.id, myPlayerId, move, expectedVersion)
+      return sendRoomMove(room.id, token, move, expectedVersion)
         .then((serverResult) => {
           applyServerMoveSuccess(
             serverResult.state as GameState,
@@ -972,7 +1022,6 @@ export function useOnlineRoom(gameSlug: string) {
     };
   }, [
     room,
-    myPlayerId,
     applyServerMoveSuccess,
     refreshRoom,
     broadcastGameState,
@@ -1061,7 +1110,7 @@ export function useOnlineRoom(gameSlug: string) {
     [room, mySeat, currentPlayer, phase, sendMovePipeline]
   );
 
-  const isHost = room?.hostPlayerId === myPlayerId;
+  const isHost = room?.hostSeat != null && mySeat >= 0 && room.hostSeat === mySeat;
   const isMyTurn = useMemo(() => {
     if (mySeat < 0) return false;
     if (room?.gameSlug && isOnlineSecretGame(room.gameSlug) && gameState) {

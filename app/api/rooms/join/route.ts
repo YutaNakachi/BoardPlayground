@@ -1,14 +1,39 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { isValidPlayerId } from "@/lib/online/player-id";
-import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
+import {
+  generatePlayerToken,
+  hashPlayerToken,
+  readPlayerTokenHeader,
+} from "@/lib/online/player-token";
+import {
+  isMissingGameOptionsColumn,
+  isMissingHardeningMigration,
+  isUniqueViolation,
+  ONLINE_HARDENING_MIGRATION_HINT,
+} from "@/lib/online/room-schema";
 import { nextFreeSeatIndex } from "@/lib/online/player-count";
+import { isRoomExpired, roomExpiredResponse } from "@/lib/online/room-member";
+import {
+  buildRoomView,
+  findRowByToken,
+  rosterFromQuery,
+  type RoomPlayerRow,
+} from "@/lib/online/room-read";
+
+/** 席の取り合い（一意制約違反）で再試行する回数 */
+const SEAT_RETRY = 4;
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
   const { db } = backend;
+
+  const limited = await enforceRoomRateLimit(db, request, "join");
+  if (limited) return limited;
 
   let body: {
     code?: string;
@@ -64,64 +89,140 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "部屋が見つかりません" }, { status: 404 });
   }
 
-  if (new Date(room.expires_at) < new Date()) {
-    return NextResponse.json({ error: "部屋の有効期限が切れています" }, { status: 410 });
+  if (isRoomExpired(room.expires_at)) {
+    return roomExpiredResponse();
   }
 
-  const { data: existingPlayers } = await db
-    .from("room_players")
-    .select("player_id, seat_index, display_name")
-    .eq("room_id", room.id)
-    .order("seat_index");
+  const loadPlayers = async () =>
+    db
+      .from("room_players")
+      .select("player_id, seat_index, display_name, token_hash")
+      .eq("room_id", room.id)
+      .order("seat_index");
 
-  const alreadyJoined = existingPlayers?.some((p) => p.player_id === playerId);
-  let seatIndex = existingPlayers?.find((p) => p.player_id === playerId)?.seat_index ?? -1;
+  const presentedToken = readPlayerTokenHeader(request);
+  let seatIndex = -1;
+  let playerToken: string | null = null;
 
-  if (!alreadyJoined) {
+  for (let attempt = 0; attempt < SEAT_RETRY && seatIndex < 0; attempt++) {
+    const { data: existingPlayers, error: playersError } = await loadPlayers();
+    if (playersError) {
+      console.error("[rooms/join] players", playersError.message);
+      if (isMissingHardeningMigration(playersError)) {
+        return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
+      }
+      return NextResponse.json({ error: "部屋情報の取得に失敗しました" }, { status: 500 });
+    }
+    const rows = (existingPlayers ?? []) as RoomPlayerRow[];
+
+    // 1) 同じブラウザの再入室: トークンで席を特定する
+    const byToken = findRowByToken(rows, presentedToken);
+    if (byToken) {
+      seatIndex = byToken.seat_index;
+      playerToken = presentedToken;
+      break;
+    }
+
+    // 2) playerId は一致するがトークンが無い・違う
+    const byPlayerId = rows.find((p) => p.player_id === playerId);
+    if (byPlayerId) {
+      if (byPlayerId.token_hash) {
+        return NextResponse.json(
+          {
+            error:
+              "この部屋には別のタブやブラウザで参加済みです。参加したときの画面から続けてください。",
+          },
+          { status: 403 }
+        );
+      }
+      // マイグレーション前に参加した席（token_hash なし）は、一度だけトークンを発行して引き継ぐ
+      const fresh = generatePlayerToken();
+      const { data: claimed, error: claimError } = await db
+        .from("room_players")
+        .update({ token_hash: hashPlayerToken(fresh) })
+        .eq("room_id", room.id)
+        .eq("player_id", playerId)
+        .is("token_hash", null)
+        .select("seat_index");
+      if (claimError) {
+        console.error("[rooms/join] claim", claimError.message);
+        return NextResponse.json({ error: "参加に失敗しました" }, { status: 500 });
+      }
+      if (!claimed || claimed.length === 0) {
+        continue;
+      }
+      seatIndex = byPlayerId.seat_index;
+      playerToken = fresh;
+      break;
+    }
+
+    // 3) 新規参加
     if (room.status !== "waiting") {
       return NextResponse.json({ error: "ゲームは既に開始されています" }, { status: 409 });
     }
     const maxPlayers = room.max_players ?? 2;
-    if ((existingPlayers?.length ?? 0) >= maxPlayers) {
+    const freeSeat = nextFreeSeatIndex(
+      rows.map((p) => p.seat_index),
+      maxPlayers
+    );
+    if (rows.length >= maxPlayers || freeSeat === null) {
       return NextResponse.json({ error: "部屋が満員です" }, { status: 409 });
     }
-    const taken = (existingPlayers ?? []).map((p) => p.seat_index);
-    const freeSeat = nextFreeSeatIndex(taken, maxPlayers);
-    if (freeSeat === null) {
-      return NextResponse.json({ error: "部屋が満員です" }, { status: 409 });
-    }
-    seatIndex = freeSeat;
+    const fresh = generatePlayerToken();
     const { error } = await db.from("room_players").insert({
       room_id: room.id,
       player_id: playerId,
-      seat_index: seatIndex,
+      seat_index: freeSeat,
       display_name: displayName.slice(0, 20),
+      token_hash: hashPlayerToken(fresh),
     });
     if (error) {
+      // 同時参加で席が埋まった: 名簿を取り直して次の席を試す
+      if (isUniqueViolation(error)) continue;
+      console.error("[rooms/join] insert", error.message);
+      if (isMissingHardeningMigration(error)) {
+        return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
+      }
       return NextResponse.json({ error: "参加に失敗しました" }, { status: 500 });
     }
+    seatIndex = freeSeat;
+    playerToken = fresh;
   }
 
-  const { data: players } = await db
-    .from("room_players")
-    .select("player_id, seat_index, display_name")
-    .eq("room_id", room.id)
-    .order("seat_index");
+  if (seatIndex < 0 || !playerToken) {
+    return NextResponse.json(
+      { error: "参加が混み合っています。もう一度お試しください" },
+      { status: 409 }
+    );
+  }
 
-  return NextResponse.json({
-    roomId: room.id,
-    code: room.code,
-    playerId,
-    seatIndex,
-    status: room.status,
-    gameSlug: room.game_slug,
-    hostPlayerId: room.host_player_id,
-    maxPlayers: room.max_players ?? 2,
-    gameOptions: (room.game_options as Record<string, unknown> | null) ?? {},
-    players: (players ?? []).map((p) => ({
-      playerId: p.player_id,
-      seatIndex: p.seat_index,
-      displayName: p.display_name,
-    })),
-  });
+  // 参加・再入室も活動とみなし、期限を延ばす（短くはしない）
+  const extendedExpiry = new Date(Date.now() + ROOM_TTL_MS).toISOString();
+  await db
+    .from("rooms")
+    .update({ expires_at: extendedExpiry })
+    .eq("id", room.id)
+    .lt("expires_at", extendedExpiry);
+
+  const { data: players } = await loadPlayers();
+  const rows = (players ?? []) as RoomPlayerRow[];
+  const roster = rosterFromQuery(rows, false, seatIndex) ?? [];
+  const view = buildRoomView(room, roster, rows, seatIndex);
+
+  return NextResponse.json(
+    {
+      roomId: room.id,
+      code: room.code,
+      playerId,
+      playerToken,
+      seatIndex,
+      status: room.status,
+      gameSlug: room.game_slug,
+      hostSeat: view.hostSeat,
+      maxPlayers: view.maxPlayers,
+      gameOptions: view.gameOptions,
+      players: roster,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
