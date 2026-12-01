@@ -26,6 +26,12 @@ export type SiteAnnouncement = {
  */
 export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
   {
+    id: "new-game-hasami-shogi",
+    body: "【新作】『はさみ将棋』リリース！相手の駒をはさんで取る9×9の対戦ゲーム。",
+    href: "/games/hasami-shogi",
+    startsAt: "2026-12-01",
+  },
+  {
     id: "official-note",
     body: "ボドパッ！の公式noteを開設しました",
     href: "https://note.com/bodopa",

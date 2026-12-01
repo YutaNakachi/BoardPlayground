@@ -325,7 +325,28 @@ function MahjongPreview() {
   );
 }
 
+function HasamiShogiPreview() {
+  return (
+    <svg viewBox="0 0 90 90" className="h-full w-auto">
+      <rect width="90" height="90" rx="2" className="fill-surface-overlay" />
+      {Array.from({ length: 8 }, (_, index) => {
+        const line = (index + 1) * 10;
+        return (
+          <path key={line} d={`M${line} 0 v90 M0 ${line} h90`} className="stroke-fg-subtle/50" strokeWidth=".5" />
+        );
+      })}
+      {Array.from({ length: 9 }, (_, index) => (
+        <g key={index}>
+          <rect x={index * 10 + 2} y="2" width="6" height="6" rx="1" className="fill-sky-400" />
+          <rect x={index * 10 + 2} y="82" width="6" height="6" rx="1" className="fill-accent" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 const PREVIEWS: Record<string, () => ReactNode> = {
+  "hasami-shogi": HasamiShogiPreview,
   dominoes: DominoPreview,
   "chinese-checkers": ChineseCheckersPreview,
   backgammon: BackgammonPreview,
