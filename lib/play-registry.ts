@@ -17,6 +17,7 @@ import { GravityFourGame } from "@/components/play/GravityFourGame";
 import { HexGame } from "@/components/play/HexGame";
 import { JiraiGlicoGame } from "@/components/play/JiraiGlicoGame";
 import { KingAndSpyGame } from "@/components/play/KingAndSpyGame";
+import { LimitedElementGame } from "@/components/play/LimitedElementGame";
 import { KlondikeGame } from "@/components/play/KlondikeGame";
 import { LudoGame } from "@/components/play/LudoGame";
 import { MahjongSolitaireGame } from "@/components/play/MahjongSolitaireGame";
@@ -56,6 +57,7 @@ export const playComponents: Record<string, ComponentType> = {
   "five-forms": FiveFormsGame,
   dejarik: DejarikGame,
   "king-and-spy": KingAndSpyGame,
+  "limited-element": LimitedElementGame,
   "overheat-chicken": OverheatChickenGame,
   "jirai-glico": JiraiGlicoGame,
   dominoes: DominoesGame,
