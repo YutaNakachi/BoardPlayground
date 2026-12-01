@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { CATEGORY_INDEX_PATH, categoryPath, getCategoryGames, getVisibleCategories } from "@/lib/categories";
 import { getAllGames, type GameMeta } from "@/lib/games";
+import { NEWS_PATH, getPublishedAnnouncements } from "@/lib/site-announcements";
 import {
   SHOW_ABOUT_PAGE,
   SITE_CONTACT_PATH,
@@ -21,6 +22,12 @@ function gameLastModified(game: GameMeta): Date {
 
 function latest(dates: readonly Date[]): Date {
   return dates.reduce((a, b) => (b > a ? b : a), dates[0] ?? BUILD_DATE);
+}
+
+/** お知らせ一覧は最新のお知らせの掲載開始日 */
+function newsLastModified(): Date {
+  const newest = getPublishedAnnouncements().find((item) => item.startsAt);
+  return newest?.startsAt ? new Date(`${newest.startsAt}T00:00:00+09:00`) : BUILD_DATE;
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -61,6 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: base, lastModified: BUILD_DATE, changeFrequency: "weekly", priority: 1 },
     { url: `${base}${SITE_RANKING_PATH}`, lastModified: BUILD_DATE, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}${NEWS_PATH}`, lastModified: newsLastModified(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${base}${SITE_GUIDE_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}${SITE_HELP_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}${SITE_TERMS_PATH}`, lastModified: BUILD_DATE, changeFrequency: "yearly", priority: 0.3 },
