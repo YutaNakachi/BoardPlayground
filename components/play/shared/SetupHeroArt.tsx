@@ -8,6 +8,7 @@ import { getGameBySlug } from "@/lib/games";
 /**
  * 準備画面の上部に出すカードアート（public/games/{slug}/catalog-cover.webp）。
  * 掲載中のゲームだけ。画像が無い・読み込めないときは何も出さない。
+ * 幅はカードいっぱいに広げ、高さは固定（aspect-ratio と max-h の併用だと幅が縮んで左に寄るため）。
  */
 export function SetupHeroArt() {
   const { gameSlug } = usePlayPage();
@@ -16,7 +17,7 @@ export function SetupHeroArt() {
   if (!game?.listed || failed) return null;
 
   return (
-    <div className="relative -mx-5 -mt-5 mb-5 aspect-[12/5] max-h-44 overflow-hidden sm:-mx-8 sm:-mt-8 sm:mb-6 sm:max-h-56" aria-hidden>
+    <div className="relative -mx-5 -mt-5 mb-5 h-36 self-stretch overflow-hidden sm:-mx-8 sm:-mt-8 sm:mb-6 sm:h-52" aria-hidden>
       <Image
         src={`/games/${game.slug}/catalog-cover.webp`}
         alt=""
