@@ -13,7 +13,7 @@ const FEATURES: readonly Feature[] = [
   {
     title: "無料・登録不要",
     body: "会員登録もアプリのインストールもいりません。ページを開いたらすぐに遊べます。",
-    link: { href: categoryPath("quick"), label: "10分以内で遊べるゲーム" },
+    link: { href: "/category", label: "カテゴリからゲームを探す" },
   },
   {
     title: "友だちとオンライン対戦",
@@ -28,7 +28,7 @@ const FEATURES: readonly Feature[] = [
   {
     title: "スマホでも遊べる",
     body: "スマホ・タブレット・パソコンのブラウザで動きます。1台を交代で使えば、その場にいるみんなで遊べます。",
-    link: { href: categoryPath("party"), label: "3人以上で遊べるゲーム" },
+    link: { href: "/help", label: "遊び方・よくある質問" },
   },
 ];
 
