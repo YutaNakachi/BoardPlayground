@@ -2,13 +2,20 @@
 
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
 import {
+  BOARD_ACTIONS_CLASS,
   PLAY_STACK_CLASS,
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
+import {
+  SoloHud,
+  formatElapsed,
+  useElapsedSeconds,
+} from "@/components/play/shared/SoloHud";
+import { MahjongTileArt, mahjongTileName } from "@/components/play/MahjongTileArt";
 import {
   initialMahjongSolitaire,
   mahjongFreeTiles,
@@ -27,11 +34,12 @@ type Phase = "idle" | "playing" | "game-over";
  * 上の層ほど左上へずらして、積み重なりが見えるようにする。
  */
 const TILE_W = 1;
-const TILE_H = 1.3;
+const TILE_H = 1.34;
 const LAYER_SHIFT = 0.2;
 const PAD = 0.45;
 const BOARD_W = 7 * TILE_W + PAD * 2;
 const BOARD_H = 4 * TILE_H + PAD * 2;
+const FADE_MS = 320;
 
 function tileStyle(tile: MahjongTile) {
   const x = (tile.col - 1) * TILE_W + PAD - tile.layer * LAYER_SHIFT;
@@ -47,43 +55,37 @@ function tileStyle(tile: MahjongTile) {
 
 /** 上の段ほど影を濃く・長くして、浮いて見えるようにする */
 const LAYER_SHADOW = [
-  "shadow-[2px_3px_4px_rgba(0,0,0,0.45)]",
+  "shadow-[2px_3px_4px_rgba(0,0,0,0.5)]",
   "shadow-[4px_6px_8px_rgba(0,0,0,0.6)]",
   "shadow-[6px_9px_12px_rgba(0,0,0,0.7)]",
 ];
-
-/** 牌の種類（竹・丸・字）ごとの色。同じ種類を見つけやすくする */
-const SUIT_STYLE: Record<string, string> = {
-  竹: "text-emerald-700",
-  丸: "text-sky-700",
-  字: "text-rose-700",
-};
-
-function TileFace({ type }: { type: string }) {
-  const suit = type.slice(0, 1);
-  const num = type.slice(1);
-  return (
-    <span className={`flex flex-col items-center leading-none ${SUIT_STYLE[suit] ?? "text-stone-900"}`}>
-      <span className="font-display text-lg font-extrabold sm:text-2xl">{num}</span>
-      <span className="mt-0.5 text-[10px] font-bold sm:text-xs">{suit}</span>
-    </span>
-  );
-}
 
 export function MahjongSolitaireGame() {
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<MahjongState>(initialMahjongSolitaire);
   const [selected, setSelected] = useState<string | null>(null);
+  const [fading, setFading] = useState<string[]>([]);
+  const [round, setRound] = useState(0);
+  const elapsed = useElapsedSeconds(phase === "playing", round);
 
   const startGame = useCallback(() => {
     recordLocalPlay();
     setState(initialMahjongSolitaire());
     setSelected(null);
+    setFading([]);
+    setRound((r) => r + 1);
     setPhase("playing");
   }, [recordLocalPlay]);
 
+  useEffect(() => {
+    if (!fading.length) return;
+    const id = window.setTimeout(() => setFading([]), FADE_MS);
+    return () => window.clearTimeout(id);
+  }, [fading]);
+
   const removed = useMemo(() => new Set(state.removed), [state.removed]);
+  const fadingSet = useMemo(() => new Set(fading), [fading]);
   const freeTiles = useMemo(() => mahjongFreeTiles(state), [state]);
   const freeIds = useMemo(() => new Set(freeTiles.map((t) => t.id)), [freeTiles]);
   const availablePairs = useMemo(() => {
@@ -112,6 +114,7 @@ export function MahjongSolitaireGame() {
         setSelected(id);
         return;
       }
+      setFading([selected, id]);
       setState(next);
       setSelected(null);
       if (mahjongWon(next)) {
@@ -134,7 +137,7 @@ export function MahjongSolitaireGame() {
     return (
       <PlaySetupCard
         title="麻雀ソリティア"
-        description="積まれた牌から、同じ種類の「自由な牌」を2枚ずつ取り除きます。すべて取り除けばクリア。配牌は必ず全部取り除ける並びになっています。"
+        description="積まれた牌から、同じ絵柄の「自由な牌」を2枚ずつ取り除きます。すべて取り除けばクリア。配牌は必ず全部取り除ける並びになっています。"
       >
         <button type="button" onClick={startGame} className="btn-game">
           ゲーム開始
@@ -146,6 +149,7 @@ export function MahjongSolitaireGame() {
   const isGameOver = phase === "game-over";
   const won = isGameOver && mahjongWon(state);
   const pairsLeft = (state.tiles.length - state.removed.length) / 2;
+  const selectedTile = selected ? state.tiles.find((t) => t.id === selected) : null;
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -158,53 +162,78 @@ export function MahjongSolitaireGame() {
           details={
             <p className="text-fg-muted">
               {won
-                ? "すべての牌を取り除きました。"
+                ? `${formatElapsed(elapsed)}ですべての牌を取り除きました。`
                 : `取れるペアがなくなりました（残り${pairsLeft}ペア）。取る順番を変えれば全部取り除けます。`}
             </p>
           }
         />
       )}
 
-      <p className="text-center text-sm text-fg-muted">
-        残り <span className="tabular-nums">{pairsLeft}</span>ペア · 取れるペア{" "}
-        <span className="tabular-nums">{availablePairs}</span>組
-      </p>
+      <SoloHud
+        stats={[
+          { label: "時間", value: formatElapsed(elapsed) },
+          { label: "残り", value: `${pairsLeft}ペア` },
+          { label: "取れる", value: `${availablePairs}組` },
+        ]}
+        notice={selectedTile ? `「${mahjongTileName(selectedTile.type)}」と同じ牌を選んでください` : undefined}
+      />
 
-      <div data-board className={boardFrameClass("wood", "w-full max-w-xl p-2 sm:p-4")}>
+      <div data-board className={boardFrameClass("night", "w-full max-w-xl p-2 sm:p-4")}>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(ellipse_at_50%_40%,rgba(255,255,255,0.12),transparent_65%)]"
+        />
         <div className="relative w-full" style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
           {state.tiles.map((tile) => {
-            if (removed.has(tile.id)) return null;
+            const isFading = fadingSet.has(tile.id);
+            if (removed.has(tile.id) && !isFading) return null;
             const free = freeIds.has(tile.id);
             const isSel = selected === tile.id;
             return (
               <button
                 key={tile.id}
                 type="button"
-                disabled={!free || isGameOver}
+                disabled={!free || isGameOver || isFading}
                 onClick={() => onTile(tile.id)}
-                aria-label={`${tile.type}${free ? "" : "（選べません）"}`}
+                aria-label={`${mahjongTileName(tile.type)}${free ? "" : "（選べません）"}`}
                 aria-pressed={isSel}
                 style={tileStyle(tile)}
-                className="absolute p-px focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-white"
+                className={`absolute p-px focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-white ${
+                  isFading ? "pointer-events-none animate-tile-out motion-reduce:animate-none" : ""
+                }`}
               >
                 <span
-                  className={`flex h-full w-full items-center justify-center rounded-md border-b-4 border-r-4 border-amber-900/70 bg-gradient-to-br from-amber-50 to-amber-100 ${LAYER_SHADOW[tile.layer] ?? LAYER_SHADOW[0]} transition motion-reduce:transition-none ${
+                  className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[14%/11%] border-b-[5px] border-r-[4px] border-emerald-700 bg-gradient-to-br from-white via-amber-50 to-amber-100 p-[8%] transition-[transform,filter] duration-150 motion-reduce:transition-none ${
+                    LAYER_SHADOW[tile.layer] ?? LAYER_SHADOW[0]
+                  } ${
                     isSel
-                      ? "-translate-y-0.5 ring-2 ring-amber-300 shadow-[0_0_14px_rgba(252,211,77,0.7)]"
+                      ? "-translate-y-1 ring-2 ring-amber-300 brightness-110"
                       : free
-                        ? "ring-1 ring-black/20 hover:brightness-105"
-                        : "brightness-[0.72] saturate-50"
+                        ? "ring-1 ring-black/25 hover:-translate-y-0.5 hover:brightness-105"
+                        : "ring-1 ring-black/25"
                   }`}
                 >
-                  <TileFace type={tile.type} />
+                  <MahjongTileArt type={tile.type} />
+                  {!free && !isFading && (
+                    <span aria-hidden className="absolute inset-0 bg-indigo-950/35" />
+                  )}
+                  {isSel && (
+                    <span aria-hidden className="absolute inset-0 bg-amber-300/20" />
+                  )}
                 </span>
               </button>
             );
           })}
         </div>
       </div>
+
+      <div className={BOARD_ACTIONS_CLASS}>
+        <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
+          配り直す
+        </button>
+      </div>
       <p className="text-center text-xs text-fg-subtle">
-        明るい牌が選べる牌です。同じ種類の2枚を続けてタップすると取り除きます。
+        暗くなっていない牌が選べる牌です。同じ絵柄の2枚を続けてタップすると取り除きます。
       </p>
     </div>
   );

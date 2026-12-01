@@ -20,6 +20,9 @@ import reversiCover from "@/public/games/reversi/catalog-cover.webp";
 import slidePuzzleCover from "@/public/games/slide-puzzle/catalog-cover.webp";
 import hasamiShogiCover from "@/public/games/hasami-shogi/catalog-cover.webp";
 import brandubhCover from "@/public/games/brandubh/catalog-cover.webp";
+import klondikeCover from "@/public/games/klondike/catalog-cover.webp";
+import spiderCover from "@/public/games/spider/catalog-cover.webp";
+import mahjongSolitaireCover from "@/public/games/mahjong-solitaire/catalog-cover.webp";
 import type { ReactNode } from "react";
 import type { GameMeta } from "@/lib/games";
 
@@ -254,79 +257,6 @@ function ShogiPreview() {
   );
 }
 
-function KlondikePreview() {
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="12" fill="#1e3a5f" />
-      {[0, 1, 2, 3].map((col) => (
-        <rect
-          key={col}
-          x={16 + col * 22}
-          y={50}
-          width="18"
-          height="26"
-          rx="3"
-          fill={col === 0 ? "#f8fafc" : "#334155"}
-          stroke="#94a3b8"
-        />
-      ))}
-      <rect x="82" y="20" width="18" height="26" rx="3" fill="#f8fafc" stroke="#94a3b8" />
-    </svg>
-  );
-}
-
-function SpiderPreview() {
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="12" fill="#134e4a" />
-      {Array.from({ length: 8 }, (_, col) => (
-        <g key={col}>
-          {[0, 1, 2].map((row) => (
-            <rect
-              key={row}
-              x={10 + col * 13}
-              y={30 + row * 10}
-              width="11"
-              height="16"
-              rx="2"
-              fill={row === 2 ? "#f8fafc" : "#334155"}
-              stroke="#5eead4"
-              strokeWidth="0.5"
-            />
-          ))}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function MahjongPreview() {
-  return (
-    <svg viewBox="0 0 120 120" className="h-full w-full max-h-24 max-w-24 drop-shadow-lg">
-      <rect width="120" height="120" rx="12" fill="#0f172a" />
-      {[
-        [30, 40],
-        [50, 35],
-        [70, 40],
-        [40, 60],
-        [60, 65],
-      ].map(([x, y], index) => (
-        <rect
-          key={index}
-          x={x}
-          y={y}
-          width="18"
-          height="24"
-          rx="3"
-          fill="#f8fafc"
-          stroke="#94a3b8"
-          transform={`rotate(${index % 2 === 0 ? -8 : 8} ${x + 9} ${y + 12})`}
-        />
-      ))}
-    </svg>
-  );
-}
-
 function HasamiShogiPreview() {
   return (
     <svg viewBox="0 0 90 90" className="h-full w-auto">
@@ -355,9 +285,6 @@ const PREVIEWS: Record<string, () => ReactNode> = {
   brandubh: BrandubhPreview,
   chess: ChessPreview,
   shogi: ShogiPreview,
-  klondike: KlondikePreview,
-  spider: SpiderPreview,
-  "mahjong-solitaire": MahjongPreview,
 };
 
 function bannerGradient(game: GameMeta): string {
@@ -391,6 +318,9 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "slide-puzzle": slidePuzzleCover,
   "hasami-shogi": hasamiShogiCover,
   brandubh: brandubhCover,
+  klondike: klondikeCover,
+  spider: spiderCover,
+  "mahjong-solitaire": mahjongSolitaireCover,
 };
 
 export function GameCardArt({ game }: Props) {
