@@ -7,11 +7,22 @@ import { PlayModeLocalMatchTabs, type LocalMatchSetupKind } from "@/components/p
 import { PlaySetupCard, PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  boardFrameClass,
+  CELL_FOCUS_CLASS,
+  CELL_HOVER_CLASS,
+  LAST_MOVE_RING_CLASS,
+  LEGAL_CELL_RING_CLASS,
+  LEGAL_DOT_CLASS,
+  PIECE_IN_CLASS,
+  SELECTED_RING_CLASS,
+} from "@/components/play/shared/board-ui";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
-import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
 import { chooseMove } from "@/lib/play/hasami-shogi/ai";
-import { LIMIT, SIZE, applyHasamiShogiMove, hasamiShogiMoves, initialHasamiShogi } from "@/lib/play/hasami-shogi";
+import { LIMIT, SIZE, applyHasamiShogiMove, hasamiShogiMoves, initialHasamiShogi, type Move } from "@/lib/play/hasami-shogi";
+
+const PIECE_SHAPE = "[clip-path:polygon(50%_0,84%_14%,100%_100%,0_100%,16%_14%)]";
 
 const LABELS = ["先手", "後手"];
 const REASONS = {
@@ -22,7 +33,10 @@ const REASONS = {
 
 export function HasamiShogiGame() {
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
-  const [state, setState] = useState(initialHasamiShogi);
+  const [{ state, lastMove }, setPosition] = useState(() => ({
+    state: initialHasamiShogi(),
+    lastMove: null as Move | null,
+  }));
   const [started, setStarted] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
@@ -41,8 +55,12 @@ export function HasamiShogiGame() {
   usePlaySetupNavigation(!started, backToSetup);
 
   const stateRef = useStateRef(state);
-  const applyCpuMove = useCallback((snapshot: typeof state, move: Parameters<typeof applyHasamiShogiMove>[1]) => {
-    setState((current) => current === snapshot ? applyHasamiShogiMove(snapshot, move) : current);
+  const applyMove = useCallback((snapshot: typeof state, move: Move) => {
+    setPosition((position) => {
+      if (position.state !== snapshot) return position;
+      const next = applyHasamiShogiMove(snapshot, move);
+      return next === snapshot ? position : { state: next, lastMove: move };
+    });
   }, []);
   useCpuTurnScheduler({
     enabled: cpuThinking,
@@ -50,13 +68,13 @@ export function HasamiShogiGame() {
     state,
     stateRef,
     chooseMove,
-    applyMove: applyCpuMove,
+    applyMove,
   });
 
   function startGame() {
     recordLocalPlay();
     prepareLocalStart(setupKind);
-    setState(initialHasamiShogi());
+    setPosition({ state: initialHasamiShogi(), lastMove: null });
     setSelected(null);
     setStarted(true);
   }
@@ -68,7 +86,7 @@ export function HasamiShogiGame() {
   function selectCell(index: number) {
     if (state.result || !humanTurn) return;
     if (selected !== null && targets.has(index)) {
-      setState(applyHasamiShogiMove(state, { from: selected, to: index }));
+      applyMove(state, { from: selected, to: index });
       setSelected(null);
     } else if (state.board[index] === state.current) {
       setSelected(selected === index ? null : index);
@@ -128,38 +146,44 @@ export function HasamiShogiGame() {
         />
       )}
       <p className="text-sm text-fg-muted">先手：歩　後手：と</p>
-      <div className="overflow-x-auto rounded-lg border border-surface-border" role="group" aria-label="盤面">
-        <div className="grid min-w-[396px] grid-cols-9">
-          {state.board.map((piece, index) => {
-            const target = targets.has(index);
-            const row = Math.floor(index / SIZE);
-            const col = index % SIZE;
-            const player = piece;
-            const style = player === null ? null : getPlayerTurnStyle(player);
-            const mark = piece === null ? "" : piece === 0 ? "歩" : "と";
-            const label = player === null ? "空き" : LABELS[player];
-            return (
-              <button
-                key={index}
-                type="button"
-                disabled={result !== null || !humanTurn}
-                aria-pressed={selected === index}
-                aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}`}
-                onClick={() => selectCell(index)}
-                className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border border-surface-border focus-visible:z-10 ${
-                  selected === index ? "bg-accent/25 ring-2 ring-inset ring-accent" :
-                  target ? "bg-accent/15" : (row + col) % 2 === 0 ? "bg-surface" : "bg-surface-raised"
-                }`}
-              >
-                {target ? <span aria-hidden className="absolute h-2 w-2 rounded-full bg-accent" /> : null}
-                {mark && (
-                  <span aria-hidden className={style ? `z-0 grid h-3/4 w-3/4 place-items-center rounded-md border font-bold ${style.sectionBorder} ${style.surface} ${style.label}` : "text-fg-subtle"}>
-                    {mark}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
+        <div className="overflow-x-auto p-1" role="group" aria-label="盤面">
+          <div className="grid min-w-[396px] grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
+            {state.board.map((piece, index) => {
+              const target = targets.has(index);
+              const row = Math.floor(index / SIZE);
+              const col = index % SIZE;
+              const isSelected = selected === index;
+              const justMoved = lastMove?.to === index;
+              const isLast = justMoved || lastMove?.from === index;
+              const highlight = isSelected ? SELECTED_RING_CLASS : target ? LEGAL_CELL_RING_CLASS : isLast ? LAST_MOVE_RING_CLASS : "";
+              const label = piece === null ? "空き" : `${LABELS[piece]}の${piece === 0 ? "歩" : "と"}`;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={result !== null || !humanTurn}
+                  aria-pressed={isSelected}
+                  aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}${isLast ? "、直前の一手" : ""}`}
+                  onClick={() => selectCell(index)}
+                  className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight} ${target ? "hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""}`}
+                >
+                  {piece !== null ? (
+                    <span aria-hidden className={`pointer-events-none relative h-[78%] w-[72%] drop-shadow-sm ${justMoved ? PIECE_IN_CLASS : ""}`}>
+                      <span className={`absolute inset-0 grid place-items-center bg-board-line ${PIECE_SHAPE} ${piece === 1 ? "rotate-180" : ""}`}>
+                        <span className={`absolute inset-px bg-gradient-to-br from-board-kaya-hi to-board-kaya-hi-dark ${PIECE_SHAPE}`} />
+                        <span className="relative translate-y-[12%] font-serif text-base font-bold leading-none text-board-ink sm:text-xl">
+                          {piece === 0 ? "歩" : "と"}
+                        </span>
+                      </span>
+                    </span>
+                  ) : target ? (
+                    <span aria-hidden className={`${LEGAL_DOT_CLASS} size-[20%]`} />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
       <p className="text-center text-xs text-fg-muted min-[450px]:hidden">盤面は横にスクロールできます。</p>
