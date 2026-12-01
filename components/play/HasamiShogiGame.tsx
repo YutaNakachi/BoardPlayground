@@ -2,11 +2,15 @@
 
 import { useCallback, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
-import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
+import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import { PlayModeLocalMatchTabs, type LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import { PlaySetupCard, PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
+import { useCpuTurnScheduler, useLocalCpuMatch, useStateRef } from "@/hooks/useLocalCpuMatch";
+import { chooseMove } from "@/lib/play/hasami-shogi/ai";
 import { LIMIT, SIZE, applyHasamiShogiMove, hasamiShogiMoves, initialHasamiShogi } from "@/lib/play/hasami-shogi";
 
 const LABELS = ["先手", "後手"];
@@ -17,15 +21,41 @@ const REASONS = {
 };
 
 export function HasamiShogiGame() {
-  const { recordLocalPlay } = usePlayPage();
+  const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
   const [state, setState] = useState(initialHasamiShogi);
   const [started, setStarted] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
-  const backToSetup = useCallback(() => setStarted(false), []);
+  const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
+  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, setHumanSeat, humanTurn, isCpuMatch, prepareLocalStart } = useLocalCpuMatch({
+    mode: playMode.mode,
+    setPlayMode,
+    isOnline: false,
+    localActive: started,
+    gameOver: state.result !== null,
+    turnPlayer: state.current,
+  });
+  const backToSetup = useCallback(() => {
+    setStarted(false);
+    setPlayMode({ mode: "local" });
+  }, [setPlayMode]);
   usePlaySetupNavigation(!started, backToSetup);
+
+  const stateRef = useStateRef(state);
+  const applyCpuMove = useCallback((snapshot: typeof state, move: Parameters<typeof applyHasamiShogiMove>[1]) => {
+    setState((current) => current === snapshot ? applyHasamiShogiMove(snapshot, move) : current);
+  }, []);
+  useCpuTurnScheduler({
+    enabled: cpuThinking,
+    difficulty: cpuDifficulty,
+    state,
+    stateRef,
+    chooseMove,
+    applyMove: applyCpuMove,
+  });
 
   function startGame() {
     recordLocalPlay();
+    prepareLocalStart(setupKind);
     setState(initialHasamiShogi());
     setSelected(null);
     setStarted(true);
@@ -36,6 +66,7 @@ export function HasamiShogiGame() {
   );
 
   function selectCell(index: number) {
+    if (state.result || !humanTurn) return;
     if (selected !== null && targets.has(index)) {
       setState(applyHasamiShogiMove(state, { from: selected, to: index }));
       setSelected(null);
@@ -47,19 +78,42 @@ export function HasamiShogiGame() {
   if (!started) {
     return (
       <PlaySetupCard title="はさみ将棋" description="駒を縦横に滑らせ、相手の列を両端からはさむ2人用の伝統ゲーム。">
+        <PlayModeLocalMatchTabs kind={setupKind} onKindChange={setSetupKind} cpuSupported />
+        {setupKind === "cpu" && (
+          <>
+            <PlaySetupSection label="CPUの強さ">
+              <div className="flex justify-center gap-2">
+                {([["easy", "弱"], ["normal", "普通"]] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={cpuDifficulty === value}
+                    className={setupPillClass(cpuDifficulty === value)}
+                    onClick={() => setCpuDifficulty(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </PlaySetupSection>
+            <LocalCpuHumanSeatPicker humanSeat={humanSeat} onHumanSeatChange={setHumanSeat} />
+          </>
+        )}
         <button className="btn-primary btn-lg" type="button" onClick={startGame}>ゲーム開始</button>
       </PlaySetupCard>
     );
   }
 
   const { current, result } = state;
+  const playerLabel = (player: 0 | 1) =>
+    isCpuMatch ? `${player === humanSeat ? "あなた" : "CPU"}（${LABELS[player]}）` : LABELS[player];
   return (
     <div className="mx-auto max-w-lg space-y-3">
       {result ? (
         <ResultPanel
           variant="inline"
           winners={result.winner === null ? [] : [result.winner]}
-          winnersLabel={result.winner === null ? undefined : LABELS[result.winner]}
+          winnersLabel={result.winner === null ? undefined : playerLabel(result.winner)}
           draw={result.winner === null}
           details={<p className="text-fg-muted">{REASONS[result.reason]}</p>}
           onReplay={startGame}
@@ -68,9 +122,9 @@ export function HasamiShogiGame() {
         <TurnBanner
           compact
           playerIndex={current}
-          playerLabel={LABELS[current]}
+          playerLabel={playerLabel(current)}
           stats={`${state.ply}/${LIMIT}手・取り ${state.captured[0]}対${state.captured[1]}`}
-          action={selected === null ? "駒を選択" : "移動先を選択"}
+          action={cpuThinking ? "思考中…" : selected === null ? "駒を選択" : "移動先を選択"}
         />
       )}
       <p className="text-sm text-fg-muted">先手：歩　後手：と</p>
@@ -88,7 +142,7 @@ export function HasamiShogiGame() {
               <button
                 key={index}
                 type="button"
-                disabled={result !== null}
+                disabled={result !== null || !humanTurn}
                 aria-pressed={selected === index}
                 aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}`}
                 onClick={() => selectCell(index)}

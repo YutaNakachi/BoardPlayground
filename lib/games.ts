@@ -677,7 +677,7 @@ const games: GameMeta[] = [
     playersMax: 2,
     durationMinutes: 10,
     complexity: "easy",
-    cpu: false,
+    cpu: true,
     team: false,
     tags: ["ボード", "コマ取り"],
     rulesSummary: [
