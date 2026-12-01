@@ -28,6 +28,11 @@ function fixedRng(values: number[]): () => number {
   };
 }
 
+/** Fisher-Yates(16) が 15 回 + 開始側コイン 1 回 */
+function dealRng(aStarts: boolean): () => number {
+  return fixedRng([...Array(15).fill(0), aStarts ? 0.1 : 0.9]);
+}
+
 function boardWith(
   pieces: { index: number; player: 0 | 1; kind: "master" | "student" }[],
   rest: Partial<FiveFormsState> = {}
@@ -57,17 +62,36 @@ for (const card of FORM_CARDS) {
   }
 }
 
-const deal = dealFiveForms(fixedRng(Array(40).fill(0)));
+const deal = dealFiveForms(dealRng(true));
 assert.equal(deal.hands[0].length, 2);
 assert.equal(deal.hands[1].length, 2);
 assert.ok(deal.shared);
 assert.equal(new Set([...deal.hands[0], ...deal.hands[1], deal.shared]).size, 5);
 assert.equal(deal.starter, 0);
 
+// 開始側コインがどちらでも、開始席は下側の先手(0)。手札ペアだけ入れ替わる
+const dealA = dealFiveForms(dealRng(true));
+const dealB = dealFiveForms(dealRng(false));
+assert.equal(dealA.starter, 0);
+assert.equal(dealB.starter, 0);
+assert.equal(dealA.shared, dealB.shared);
+assert.deepEqual(dealA.hands[0], dealB.hands[1]);
+assert.deepEqual(dealA.hands[1], dealB.hands[0]);
+for (let n = 0; n < 20; n++) {
+  const randomDeal = dealFiveForms();
+  assert.equal(randomDeal.starter, 0);
+  const started = initialFiveForms(randomDeal);
+  assert.equal(started.current, 0);
+  assert.equal(started.starter, 0);
+  assert.equal(started.board[SENTE_TEMPLE]?.player, 0);
+  assert.equal(started.board[GOTE_TEMPLE]?.player, 1);
+}
+
+// deal.starter が 1 でも初期化では先手(0)から開始する
 const opening = initialFiveForms({
   hands: [["thrust", "storm"], ["leap", "bound"]],
   shared: "cross",
-  starter: 0,
+  starter: 1,
 });
 assert.equal(opening.board.length, SIZE * SIZE);
 assert.equal(opening.current, 0);

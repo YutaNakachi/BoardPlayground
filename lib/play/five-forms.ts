@@ -58,7 +58,7 @@ export type FiveFormsState = {
   hands: [FormCardId[], FormCardId[]];
   shared: FormCardId;
   current: Player;
-  /** 今局の先手席（表示用。盤の下側が常に先手=0） */
+  /** 今局の開始席。常に下側の先手=0（配札後に開始側を先手へ割り当てる） */
   starter: Player;
   ply: number;
   result: FiveFormsResult | null;
@@ -288,16 +288,23 @@ export type DealResult = {
   starter: Player;
 };
 
-/** 16枚から5枚を配り、先手をランダム決定（テスト用に rng 差し替え可） */
+/**
+ * 16枚から5枚を配る（テスト用に rng 差し替え可）。
+ * 開始側の手札を下側の先手(0)へ割り当て、後手(1)は上側。初手は常に先手。
+ */
 export function dealFiveForms(rng: () => number = Math.random): DealResult {
   const pool = FORM_CARDS.map((card) => card.id);
   shuffleInPlace(pool, rng);
   const picked = pool.slice(0, 5) as FormCardId[];
-  const starter: Player = rng() < 0.5 ? 0 : 1;
+  const handA: FormCardId[] = [picked[0]!, picked[1]!];
+  const handB: FormCardId[] = [picked[2]!, picked[3]!];
+  const shared = picked[4]!;
+  // どちらの手番ペアが開始側かを決め、開始側を先手席(0)へ固定する
+  const aStarts = rng() < 0.5;
   return {
-    hands: [[picked[0]!, picked[1]!], [picked[2]!, picked[3]!]],
-    shared: picked[4]!,
-    starter,
+    hands: aStarts ? [handA, handB] : [handB, handA],
+    shared,
+    starter: 0,
   };
 }
 
@@ -307,6 +314,8 @@ export function initialFiveForms(
   const board = emptyBoard();
   placeHomeRow(board, 0);
   placeHomeRow(board, 1);
+  // 開始側は常に下側の先手。deal.starter は互換のため残すが 0 固定
+  const starter: Player = 0;
   return {
     board,
     hands: [
@@ -314,8 +323,8 @@ export function initialFiveForms(
       [...deal.hands[1]],
     ],
     shared: deal.shared,
-    current: deal.starter,
-    starter: deal.starter,
+    current: starter,
+    starter,
     ply: 0,
     result: null,
   };

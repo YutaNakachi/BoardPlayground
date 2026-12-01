@@ -211,8 +211,8 @@ export function FiveFormsGame() {
       >
         <PlayModeLocalMatchTabs kind={setupKind} onKindChange={setSetupKind} cpuSupported />
         <PlaySetupSection label="今局の先手">
-          <p className="text-sm font-semibold text-fg">{LABELS[dealPreview.starter]}から開始</p>
-          <p className="text-xs text-fg-subtle">先手はランダムに決まります（下側が先手席）</p>
+          <p className="text-sm font-semibold text-fg">先手（下側）から開始</p>
+          <p className="text-xs text-fg-subtle">配札後、開始側を下側の先手席に割り当てます</p>
         </PlaySetupSection>
         {setupKind === "cpu" && (
           <>
