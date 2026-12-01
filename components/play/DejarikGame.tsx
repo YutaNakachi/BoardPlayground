@@ -598,6 +598,7 @@ export function DejarikGame() {
           highlightPlayer={turnPlayer}
           selectedPieceId={canInteract ? actingPieceId : null}
           onPointerDown={onBoardPointer}
+          fx
         />
         <p className="mt-2 text-center text-xs text-fg-subtle">
           クリーチャーは常に盤の中心を向きます。
