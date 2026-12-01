@@ -113,6 +113,17 @@ const config: Config = {
           "75%": { transform: "translateY(4%)" },
           "100%": { transform: "translateY(0)" },
         },
+        /** ソリティアのカードが置かれたとき（移動・めくり） */
+        cardLand: {
+          "0%": { transform: "translateY(-10px) scale(1.04)", opacity: "0.4" },
+          "100%": { transform: "translateY(0) scale(1)", opacity: "1" },
+        },
+        /** 麻雀ソリティアの牌が消えるとき */
+        tileOut: {
+          "0%": { transform: "scale(1)", opacity: "1", filter: "brightness(1)" },
+          "40%": { transform: "scale(1.12)", opacity: "1", filter: "brightness(1.4)" },
+          "100%": { transform: "scale(0.6) translateY(-12px)", opacity: "0", filter: "brightness(1.6)" },
+        },
         /** 最終手マーカーの呼吸 */
         lastMove: {
           "0%, 100%": { opacity: "0.55" },
@@ -127,6 +138,8 @@ const config: Config = {
         sparkle: "sparkle 1.8s ease-in-out infinite",
         "turn-swap": "turnSwap 280ms ease-out both",
         "last-move": "lastMove 1.6s ease-in-out infinite",
+        "card-land": "cardLand 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        "tile-out": "tileOut 320ms ease-out both",
         "drop-in": "dropIn 320ms cubic-bezier(0.5, 0, 0.75, 0) both",
       },
     },

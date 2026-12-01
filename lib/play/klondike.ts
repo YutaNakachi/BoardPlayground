@@ -196,3 +196,29 @@ export function sendToFoundationKlondike(
   if (moving.length !== 1) return null;
   return applyKlondikeMove(state, source, { kind: "foundation", suit: moving[0].card.suit });
 }
+
+/** 山札・捨て札が空で、場札がすべて表向きなら、あとは組札へ送るだけで必ず完成する */
+export function klondikeCanAutoComplete(state: KlondikeState): boolean {
+  if (klondikeWon(state)) return false;
+  if (state.stock.length || state.waste.length) return false;
+  return state.tableau.every((col) => col.every((c) => c.faceUp));
+}
+
+/** 組札へ置ける場札を1枚だけ送る（自動仕上げの1コマ）。送れなければ null */
+export function autoCompleteStepKlondike(state: KlondikeState): KlondikeState | null {
+  // 小さい数字から送ると、ほかの列のカードを塞がない
+  let best: { col: number; value: number } | null = null;
+  for (let col = 0; col < 7; col++) {
+    const column = state.tableau[col];
+    if (!column.length) continue;
+    const card = column[column.length - 1].card;
+    const pile = state.foundations[card.suit];
+    const top = pile.length ? pile[pile.length - 1] : null;
+    if (!canPlaceKlondikeFoundation(top, card)) continue;
+    const value = rankValue(card.rank);
+    if (!best || value < best.value) best = { col, value };
+  }
+  if (!best) return null;
+  const column = state.tableau[best.col];
+  return sendToFoundationKlondike(state, { kind: "tableau", col: best.col, from: column.length - 1 });
+}

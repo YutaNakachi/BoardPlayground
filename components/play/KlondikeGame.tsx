@@ -2,7 +2,7 @@
 
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { PlaySetupCard } from "@/components/play/shared/PlaySetupCard";
 import {
@@ -14,14 +14,22 @@ import {
   CardBack,
   CardFace,
   CardSlot,
+  FeltSheen,
   fanMarginTop,
 } from "@/components/play/shared/PlayingCardView";
+import {
+  SoloHud,
+  formatElapsed,
+  useElapsedSeconds,
+} from "@/components/play/shared/SoloHud";
 import { SUIT_SYMBOL, type Suit } from "@/lib/play/cards";
 import {
   applyKlondikeMove,
+  autoCompleteStepKlondike,
   autoFoundationKlondike,
   drawKlondike,
   initialKlondike,
+  klondikeCanAutoComplete,
   klondikeWon,
   sendToFoundationKlondike,
   type KlondikeSource,
@@ -36,8 +44,12 @@ type Selection = KlondikeSource | null;
 const SUITS: Suit[] = ["spade", "heart", "diamond", "club"];
 
 /** 重ねたカードの見える幅（カード幅に対する比率）。表は数字が読める幅、裏は詰める */
-const FAN_UP = 0.3;
+const FAN_UP = 0.32;
 const FAN_DOWN = 0.12;
+const AUTO_STEP_MS = 110;
+
+const SLOT_BUTTON =
+  "block rounded-[9%/6.5%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
 function sameSource(a: Selection, b: KlondikeSource): boolean {
   if (!a || a.kind !== b.kind) return false;
@@ -55,14 +67,29 @@ export function KlondikeGame() {
   const [state, setState] = useState<KlondikeState>(initialKlondike);
   const [history, setHistory] = useState<KlondikeState[]>([]);
   const [selected, setSelected] = useState<Selection>(null);
+  const [round, setRound] = useState(0);
+  const [autoRunning, setAutoRunning] = useState(false);
+  const elapsed = useElapsedSeconds(phase === "playing", round);
 
   const startGame = useCallback(() => {
     recordLocalPlay();
     setState(autoFoundationKlondike(initialKlondike()));
     setHistory([]);
     setSelected(null);
+    setAutoRunning(false);
+    setRound((r) => r + 1);
     setPhase("playing");
   }, [recordLocalPlay]);
+
+  const finish = useCallback((next: KlondikeState) => {
+    if (klondikeWon(next)) {
+      playSfx("sparkle");
+      setAutoRunning(false);
+      setPhase("game-over");
+      return true;
+    }
+    return false;
+  }, []);
 
   const commit = useCallback(
     (next: KlondikeState) => {
@@ -71,31 +98,43 @@ export function KlondikeGame() {
       setHistory((h) => [...h, state]);
       setState(auto);
       setSelected(null);
-      if (klondikeWon(auto)) {
-        playSfx("sparkle");
-        setPhase("game-over");
-      } else {
+      if (!finish(auto)) {
         playSfx(foundationCount(auto) > before ? "sparkle" : "card-pick", { volume: 0.8 });
       }
     },
-    [state]
+    [state, finish]
   );
+
+  // 自動仕上げ：1枚ずつ組札へ送る
+  useEffect(() => {
+    if (!autoRunning || phase !== "playing") return;
+    const id = window.setTimeout(() => {
+      const next = autoCompleteStepKlondike(state);
+      if (!next) {
+        setAutoRunning(false);
+        return;
+      }
+      setState(next);
+      if (!finish(next)) playSfx("card-pick", { volume: 0.5 });
+    }, AUTO_STEP_MS);
+    return () => window.clearTimeout(id);
+  }, [autoRunning, phase, state, finish]);
 
   const tryMove = useCallback(
     (target: KlondikeTarget): boolean => {
-      if (!selected || phase !== "playing") return false;
+      if (!selected || phase !== "playing" || autoRunning) return false;
       const next = applyKlondikeMove(state, selected, target);
       if (!next) return false;
       commit(next);
       return true;
     },
-    [selected, phase, state, commit]
+    [selected, phase, autoRunning, state, commit]
   );
 
   /** カードをタップ：選択 → 移動先、同じカードをもう一度で組札へ */
   const onSource = useCallback(
     (source: KlondikeSource, asTarget?: KlondikeTarget) => {
-      if (phase !== "playing") return;
+      if (phase !== "playing" || autoRunning) return;
       if (selected && sameSource(selected, source)) {
         const sent = sendToFoundationKlondike(state, source);
         if (sent) commit(sent);
@@ -106,26 +145,27 @@ export function KlondikeGame() {
       playSfx("select", { volume: 0.6 });
       setSelected(source);
     },
-    [phase, selected, state, commit, tryMove]
+    [phase, autoRunning, selected, state, commit, tryMove]
   );
 
   const onDraw = useCallback(() => {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || autoRunning) return;
     if (!state.stock.length && !state.waste.length) return;
     setHistory((h) => [...h, state]);
     setState(autoFoundationKlondike(drawKlondike(state)));
     setSelected(null);
     playSfx("flip", { volume: 0.7 });
-  }, [phase, state]);
+  }, [phase, autoRunning, state]);
 
   const undo = useCallback(() => {
-    if (!history.length || phase !== "playing") return;
+    if (!history.length || phase !== "playing" || autoRunning) return;
     setState(history[history.length - 1]);
     setHistory((h) => h.slice(0, -1));
     setSelected(null);
-  }, [history, phase]);
+  }, [history, phase, autoRunning]);
 
   const wasteTop = state.waste.length ? state.waste[state.waste.length - 1] : null;
+  const wasteUnder = state.waste.length > 1 ? state.waste[state.waste.length - 2] : null;
 
   const highlights = useMemo(() => {
     if (!selected) return new Set<string>();
@@ -158,6 +198,8 @@ export function KlondikeGame() {
   const isGameOver = phase === "game-over";
   const stockEmpty = state.stock.length === 0;
   const canRecycle = stockEmpty && state.waste.length > 0;
+  const canAutoComplete = !isGameOver && !autoRunning && klondikeCanAutoComplete(state);
+  const done = foundationCount(state);
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -166,22 +208,31 @@ export function KlondikeGame() {
           variant="inline"
           solo
           winners={[0]}
-          onReplay={() => setPhase("idle")}
-          details={<p className="text-fg-muted">4つの組札をすべて完成させました。</p>}
+          onReplay={startGame}
+          details={
+            <p className="text-fg-muted">
+              {formatElapsed(elapsed)}・{history.length}手で4つの組札をすべて完成させました。
+            </p>
+          }
         />
       )}
 
-      <p className="text-center text-sm text-fg-muted">
-        組札 <span className="tabular-nums">{foundationCount(state)}</span>/52 · 山札{" "}
-        <span className="tabular-nums">{state.stock.length}</span>枚
-      </p>
+      <SoloHud
+        stats={[
+          { label: "時間", value: formatElapsed(elapsed) },
+          { label: "手数", value: String(history.length) },
+          { label: "組札", value: `${done}/52` },
+        ]}
+        notice={canAutoComplete ? "すべて表になりました。「自動で仕上げる」でクリアできます" : undefined}
+      />
 
       <div data-board className={boardFrameClass("felt", "w-full max-w-2xl p-2 sm:p-4")}>
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        <FeltSheen />
+        <div className="relative grid grid-cols-7 gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onDraw}
-            disabled={isGameOver || (stockEmpty && !canRecycle)}
+            disabled={isGameOver || autoRunning || (stockEmpty && !canRecycle)}
             aria-label={
               stockEmpty
                 ? canRecycle
@@ -189,23 +240,42 @@ export function KlondikeGame() {
                   : "山札なし"
                 : `山札をめくる（残り${state.stock.length}枚）`
             }
-            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+            className={`${SLOT_BUTTON} relative`}
           >
             {stockEmpty ? (
               <CardSlot label={canRecycle ? "↻" : ""} />
             ) : (
-              <CardBack />
+              <>
+                {state.stock.length > 1 && (
+                  <span className="absolute inset-0 translate-x-[4%] translate-y-[3%]">
+                    <CardBack />
+                  </span>
+                )}
+                <span className="relative block">
+                  <CardBack />
+                </span>
+                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-1.5 text-[10px] font-bold tabular-nums text-white sm:text-xs">
+                  {state.stock.length}
+                </span>
+              </>
             )}
           </button>
           <button
             type="button"
-            disabled={!wasteTop || isGameOver}
+            disabled={!wasteTop || isGameOver || autoRunning}
             onClick={() => onSource({ kind: "waste" })}
-            aria-label={wasteTop ? "捨て札" : "捨て札なし"}
-            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+            aria-label={wasteTop ? `捨て札 ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}` : "捨て札なし"}
+            className={`${SLOT_BUTTON} relative`}
           >
+            {wasteUnder && (
+              <span className="absolute inset-0 -translate-x-[6%] -rotate-3 opacity-80">
+                <CardFace card={wasteUnder} animate={false} />
+              </span>
+            )}
             {wasteTop ? (
-              <CardFace card={wasteTop} selected={selected?.kind === "waste"} />
+              <span className="relative block">
+                <CardFace key={wasteTop.id} card={wasteTop} selected={selected?.kind === "waste"} />
+              </span>
             ) : (
               <CardSlot />
             )}
@@ -218,13 +288,13 @@ export function KlondikeGame() {
               <button
                 key={suit}
                 type="button"
-                disabled={isGameOver}
+                disabled={isGameOver || autoRunning}
                 onClick={() => tryMove({ kind: "foundation", suit })}
                 aria-label={`組札 ${SUIT_SYMBOL[suit]}（${pile.length}枚）`}
-                className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                className={SLOT_BUTTON}
               >
                 {top ? (
-                  <CardFace card={top} target={highlights.has(`f-${suit}`)} />
+                  <CardFace key={top.id} card={top} target={highlights.has(`f-${suit}`)} />
                 ) : (
                   <CardSlot label={SUIT_SYMBOL[suit]} target={highlights.has(`f-${suit}`)} />
                 )}
@@ -233,7 +303,7 @@ export function KlondikeGame() {
           })}
         </div>
 
-        <div className="mt-3 grid min-h-48 grid-cols-7 gap-1 sm:mt-4 sm:gap-2">
+        <div className="relative mt-3 grid min-h-48 grid-cols-7 gap-1 sm:mt-5 sm:gap-2">
           {state.tableau.map((col, colIdx) => {
             const target = highlights.has(`t-${colIdx}`);
             if (col.length === 0) {
@@ -241,10 +311,10 @@ export function KlondikeGame() {
                 <button
                   key={colIdx}
                   type="button"
-                  disabled={isGameOver}
+                  disabled={isGameOver || autoRunning}
                   onClick={() => tryMove({ kind: "tableau", col: colIdx })}
                   aria-label={`${colIdx + 1}列目（空き）`}
-                  className="block self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                  className={`${SLOT_BUTTON} self-start`}
                 >
                   <CardSlot label="K" target={target} />
                 </button>
@@ -256,15 +326,13 @@ export function KlondikeGame() {
                   const prevUp = rowIdx > 0 && col[rowIdx - 1].faceUp;
                   const source: KlondikeSource = { kind: "tableau", col: colIdx, from: rowIdx };
                   const isSel =
-                    selected?.kind === "tableau" &&
-                    selected.col === colIdx &&
-                    rowIdx >= selected.from;
+                    selected?.kind === "tableau" && selected.col === colIdx && rowIdx >= selected.from;
                   const isLast = rowIdx === col.length - 1;
                   return (
                     <button
                       key={cell.card.id}
                       type="button"
-                      disabled={isGameOver || (!cell.faceUp && !selected)}
+                      disabled={isGameOver || autoRunning || (!cell.faceUp && !selected)}
                       onClick={() => {
                         if (!cell.faceUp) {
                           tryMove({ kind: "tableau", col: colIdx });
@@ -278,7 +346,7 @@ export function KlondikeGame() {
                           : `${colIdx + 1}列目 裏向き`
                       }
                       style={rowIdx > 0 ? { marginTop: fanMarginTop(prevUp ? FAN_UP : FAN_DOWN) } : undefined}
-                      className="relative block rounded-md focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:rounded-lg"
+                      className={`${SLOT_BUTTON} relative focus-visible:z-10`}
                     >
                       {cell.faceUp ? (
                         <CardFace card={cell.card} selected={isSel} target={target && isLast} />
@@ -295,10 +363,23 @@ export function KlondikeGame() {
       </div>
 
       <div className={BOARD_ACTIONS_CLASS}>
+        {canAutoComplete && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(null);
+              setHistory((h) => [...h, state]);
+              setAutoRunning(true);
+            }}
+            className="btn-primary btn-md min-h-11"
+          >
+            自動で仕上げる
+          </button>
+        )}
         <button
           type="button"
           onClick={undo}
-          disabled={!history.length || isGameOver}
+          disabled={!history.length || isGameOver || autoRunning}
           className="btn-secondary btn-md min-h-11 disabled:opacity-40"
         >
           1手戻す
