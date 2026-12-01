@@ -190,7 +190,10 @@ export function ReversiGame() {
       }
       if (localPhase !== "playing") return;
       const nextBoard = playReversiMove(board, index, current);
-      if (!nextBoard) return;
+      if (!nextBoard) {
+        playSfx("error", { volume: 0.7 });
+        return;
+      }
       const nextPlayer = reversiNextPlayer(nextBoard, current);
       setBoard(nextBoard);
       if (nextPlayer === null) {

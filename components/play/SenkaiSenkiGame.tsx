@@ -471,6 +471,7 @@ export function SenkaiSenkiGame() {
           piece.id !== state.lockedAfterRotate
         ) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
+          playSfx("error");
           return;
         }
         if (selectedId !== state.lockedAfterRotate) {
@@ -491,6 +492,7 @@ export function SenkaiSenkiGame() {
       if (actingId !== null && piece && piece.id === actingId) {
         if (state.lockedAfterRotate === actingId) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
+          playSfx("error");
           return;
         }
         setSelectedId(null);
@@ -502,6 +504,7 @@ export function SenkaiSenkiGame() {
       if (moveTargets.includes(index)) {
         if (!apply(actingId, { kind: "move", to: index })) {
           setNotice("その移動はできません。");
+          playSfx("error");
         }
         return;
       }
@@ -509,6 +512,7 @@ export function SenkaiSenkiGame() {
       if (shootIdx === index && shootIdx !== null) {
         if (!apply(actingId, { kind: "shoot" })) {
           setNotice("射撃できません。");
+          playSfx("error");
         }
         return;
       }
@@ -524,6 +528,7 @@ export function SenkaiSenkiGame() {
       }
 
       setNotice("そこには移動・射撃できません。");
+      playSfx("error");
     },
     [
       phase,
@@ -546,10 +551,12 @@ export function SenkaiSenkiGame() {
       if (selectedId === null) return;
       if (!rotateOptions.includes(facing)) {
         setNotice("その向きには旋回できません。");
+        playSfx("error");
         return;
       }
       if (!apply(selectedId, { kind: "rotate", facing })) {
         setNotice("旋回できません。");
+        playSfx("error");
       }
     },
     [selectedId, rotateOptions, apply, humanTurn]

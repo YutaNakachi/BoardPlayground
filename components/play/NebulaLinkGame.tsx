@@ -359,6 +359,7 @@ export function NebulaLinkGame() {
       const next = applyNebulaPlace(game, placement);
       if (!next) {
         setNotice("ここには置けません。");
+        playSfx("error");
         return false;
       }
       setNotice(null);
