@@ -22,6 +22,11 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  REVERSI_FX_CSS,
+  ReversiScoreCountUp,
+  useReversiFx,
+} from "@/components/play/reversi/reversi-fx";
 import { playerPieceClasses } from "@/lib/player-colors";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -209,6 +214,7 @@ export function ReversiGame() {
   }, [activePhase, counts]);
 
   const lastPlaced = useLastPlaced(activeBoard, isEmptyCell);
+  const fx = useReversiFx(activeBoard);
   const roomPlayers = isOnline ? online.players : [];
   const displayPassNotice = localizePlayerNotice(activePassNotice, roomPlayers);
 
@@ -280,11 +286,21 @@ export function ReversiGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
+      <style>{REVERSI_FX_CSS}</style>
       {isGameOver && winners && (
         <ResultPanel
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
+          details={
+            <ReversiScoreCountUp
+              counts={counts}
+              labels={[
+                formatSeatLabel(roomPlayers, 0),
+                formatSeatLabel(roomPlayers, 1),
+              ]}
+            />
+          }
           winnersLabel={
             isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
           }
@@ -302,6 +318,7 @@ export function ReversiGame() {
       )}
 
       {!isGameOver && (
+      <div className="relative">
       <TurnBanner
         playerIndex={activeCurrent}
         playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
@@ -316,6 +333,15 @@ export function ReversiGame() {
         }
         notice={displayPassNotice ?? undefined}
       />
+      {/* パスが出た手で、バナーの縁を一度だけ光らせる */}
+      {displayPassNotice ? (
+        <span
+          key={`pass-${fx.seq}`}
+          className="rv-pass-pulse pointer-events-none absolute inset-0 rounded-2xl"
+          aria-hidden
+        />
+      ) : null}
+      </div>
       )}
 
       <div
@@ -326,13 +352,16 @@ export function ReversiGame() {
           {activeBoard.map((cell, index) => {
             const canPlace = canInteract && legal.includes(index);
             const isLast = lastPlaced.has(index);
+            const isDropped = fx.placed === index;
+            const flipDelay = fx.flips.get(index);
+            const isFlipping = flipDelay !== undefined && cell !== null;
             return (
               <button
                 key={index}
                 type="button"
                 disabled={!canPlace}
                 onClick={() => place(index)}
-                className={`group relative flex aspect-square min-h-9 items-center justify-center bg-gradient-to-br from-emerald-700/90 to-emerald-800/90 sm:min-h-11 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
+                className={`group relative flex aspect-square min-h-9 [perspective:420px] items-center justify-center bg-gradient-to-br from-emerald-700/90 to-emerald-800/90 sm:min-h-11 ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${
                   canPlace ? "cursor-pointer hover:from-emerald-600 hover:to-emerald-700" : ""
                 }`}
                 aria-label={
@@ -357,14 +386,55 @@ export function ReversiGame() {
                     </>
                   ) : null
                 ) : (
+                  <>
+                  {isDropped ? (
+                    <>
+                      {/* 落ちてくる石の影と、着地の波紋 */}
+                      <span
+                        key={`shadow-${fx.seq}`}
+                        className="rv-shadow pointer-events-none absolute h-[74%] w-[74%] translate-y-[6%] rounded-full bg-black/45 blur-[2px]"
+                        aria-hidden
+                      />
+                      <span
+                        key={`ripple-${fx.seq}`}
+                        className="rv-ripple pointer-events-none absolute h-[74%] w-[74%] rounded-full border-2 border-white/70"
+                        aria-hidden
+                      />
+                    </>
+                  ) : null}
                   <span
-                    key={cell}
-                    className={`relative h-[74%] w-[74%] rounded-full ${PIECE_IN_CLASS} ${playerPieceClasses(cell)}`}
+                    key={
+                      isDropped
+                        ? `drop-${fx.seq}`
+                        : isFlipping
+                          ? `flip-${fx.seq}-${cell}`
+                          : `stone-${cell}`
+                    }
+                    className={`relative h-[74%] w-[74%] rounded-full ${
+                      isDropped ? "rv-drop" : isFlipping ? "rv-flip" : PIECE_IN_CLASS
+                    } ${playerPieceClasses(cell)}`}
+                    style={isFlipping ? { animationDelay: `${flipDelay}ms` } : undefined}
                   >
+                    {isFlipping ? (
+                      <>
+                        {/* 裏返る前の色（半回転で消える） */}
+                        <span
+                          className={`rv-old-face absolute inset-0 rounded-full ${playerPieceClasses(cell === 0 ? 1 : 0)}`}
+                          style={{ animationDelay: `${flipDelay}ms` }}
+                          aria-hidden
+                        />
+                        <span
+                          className="rv-flip-glint pointer-events-none absolute inset-0 rounded-full bg-white/70 blur-[1px]"
+                          style={{ animationDelay: `${flipDelay}ms` }}
+                          aria-hidden
+                        />
+                      </>
+                    ) : null}
                     {isLast ? (
                       <span className="absolute left-1/2 top-1/2 h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/85 shadow animate-last-move motion-reduce:animate-none" />
                     ) : null}
                   </span>
+                  </>
                 )}
               </button>
             );
