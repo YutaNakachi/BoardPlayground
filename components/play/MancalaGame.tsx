@@ -704,7 +704,7 @@ function Store({
   const style = getPlayerTurnStyle(playerIndex);
   return (
     <div
-      className={`row-span-2 flex min-h-28 flex-col items-center justify-between gap-1 rounded-full border bg-[#2a160a]/70 px-1 py-3 text-lg font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-32 ${
+      className={`row-span-2 flex min-h-28 flex-col items-center justify-between gap-1 rounded-full border bg-board-ink/70 px-1 py-3 text-lg font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-32 ${
         pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
       } ${active ? style.sectionBorder : "border-black/30"}`}
     >
@@ -739,11 +739,11 @@ function PitButton({
       disabled={!playable}
       onClick={onClick}
       aria-label={`${label} ${count}個`}
-      className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-full border bg-[#2a160a]/70 text-base font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-20 ${CELL_FOCUS_CLASS} ${
+      className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-full border bg-board-ink/70 text-base font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-20 ${CELL_FOCUS_CLASS} ${
         pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
       } ${
         playable
-          ? `${style.sectionBorder} text-white hover:-translate-y-0.5 hover:bg-[#3b210e]/80 hover:shadow-[inset_0_4px_10px_rgba(0,0,0,0.6),0_0_14px_rgba(255,255,255,0.12)] motion-reduce:hover:translate-y-0`
+          ? `${style.sectionBorder} text-white hover:-translate-y-0.5 hover:bg-board-wood-dark/80 hover:shadow-[inset_0_4px_10px_rgba(0,0,0,0.6),0_0_14px_rgba(255,255,255,0.12)] motion-reduce:hover:translate-y-0`
           : `border-black/30 text-amber-100/70`
       } disabled:cursor-default`}
     >
@@ -764,7 +764,7 @@ function Seeds({ count, max }: { count: number; max: number }) {
       {Array.from({ length: shown }, (_, i) => (
         <span
           key={i}
-          className="h-1.5 w-1.5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff7ed_0%,#fbbf24_55%,#92400e_100%)] shadow-[0_1px_1px_rgba(0,0,0,0.5)] sm:h-2 sm:w-2"
+          className="h-1.5 w-1.5 rounded-full bg-board-seed shadow-[0_1px_1px_rgba(0,0,0,0.5)] sm:h-2 sm:w-2"
         />
       ))}
     </span>

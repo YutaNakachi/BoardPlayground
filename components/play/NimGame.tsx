@@ -315,7 +315,7 @@ export function NimGame() {
                 {Array.from({ length: count }, (_, i) => (
                   <span
                     key={i}
-                    className={`inline-block h-4 w-4 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f8fafc_0%,#94a3b8_55%,#334155_100%)] shadow-[0_2px_3px_rgba(0,0,0,0.5)] transition-opacity motion-reduce:transition-none sm:h-5 sm:w-5 ${
+                    className={`inline-block h-4 w-4 rounded-full bg-board-stone shadow-[0_2px_3px_rgba(0,0,0,0.5)] transition-opacity motion-reduce:transition-none sm:h-5 sm:w-5 ${
                       i >= count - removing ? "opacity-25 ring-2 ring-red-400/70" : ""
                     }`}
                     aria-hidden
