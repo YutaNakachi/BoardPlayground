@@ -25,6 +25,12 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { useLastPlaced } from "@/components/play/shared/useLastPlaced";
+import {
+  HandPulse,
+  MiniShogiFxLayer,
+  isMiniShogiFxTarget,
+  useMiniShogiFx,
+} from "@/components/play/mini-shogi/MiniShogiFx";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -96,24 +102,28 @@ function HandPanel({
   isCurrent,
   dropPiece,
   onHandPiece,
+  pulse,
 }: {
   playerIndex: number;
   hand: Record<Droppable, number>;
   isCurrent: boolean;
   dropPiece: Droppable | null;
   onHandPiece: (piece: Droppable) => void;
+  /** 駒が入った瞬間に枠を光らせる（演出用のキー） */
+  pulse: number;
 }) {
   const droppables = (Object.keys(hand) as Droppable[]).filter((p) => hand[p] > 0);
   const style = getPlayerTurnStyle(playerIndex);
 
   return (
     <section
-      className={`mx-auto max-w-sm rounded-xl border px-3 py-2 transition-colors motion-reduce:transition-none ${
+      className={`relative mx-auto max-w-sm rounded-xl border px-3 py-2 transition-colors motion-reduce:transition-none ${
         isCurrent
           ? `${style.sectionBorder} ${style.sectionBg}`
           : "border-surface-border bg-surface-raised/80 opacity-80"
       }`}
     >
+      <HandPulse pulse={pulse} player={playerIndex as 0 | 1} />
       <h3 className="mb-2 text-sm font-medium text-fg-muted">
         持ち駒（{PLAYER_LABELS[playerIndex]}）
       </h3>
@@ -395,6 +405,10 @@ export function MiniShogiGame() {
     [boardState.board]
   );
   const lastPlaced = useLastPlaced(ownerCells, isEmptyCell);
+  const { fx, finale, handPulse } = useMiniShogiFx(
+    boardState.board,
+    activePhase === "game-over" ? activeWinner as 0 | 1 | null : null
+  );
   const roomPlayers = isOnline ? online.players : [];
 
   const { reset: resetOnline } = online;
@@ -534,14 +548,17 @@ export function MiniShogiGame() {
         isCurrent={current === 1 && !isGameOver && canInteract}
         dropPiece={dropPiece}
         onHandPiece={onHandPiece}
+        pulse={handPulse[1]}
       />
 
       <div data-board className={boardFrameClass("wood", "max-w-xs p-1.5 sm:max-w-sm sm:p-2")}>
+      <div className="relative">
       <div className="grid grid-cols-5 overflow-hidden rounded-md border-l border-t border-board-line/70">
         {boardState.board.map((piece, index) => {
           const isDest = destinations.some((m) => m.to === index);
           const isFrom = selected === index;
           const isLast = lastPlaced.has(index);
+          const animating = isMiniShogiFxTarget(fx, index);
           return (
             <button
               key={index}
@@ -564,7 +581,7 @@ export function MiniShogiGame() {
             >
               {piece ? (
                 <span
-                  className={`inline-flex ${PIECE_TRANSITION_CLASS} ${isLast ? PIECE_IN_CLASS : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""}`}
+                  className={`inline-flex ${PIECE_TRANSITION_CLASS} ${isLast && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""} ${isFrom ? "-translate-y-0.5 scale-110" : ""}`}
                 >
                   <ShogiPieceTile
                     label={miniShogiPieceLabel(piece)}
@@ -579,6 +596,8 @@ export function MiniShogiGame() {
           );
         })}
       </div>
+      <MiniShogiFxLayer fx={fx} finale={finale} />
+      </div>
       </div>
 
       <HandPanel
@@ -587,6 +606,7 @@ export function MiniShogiGame() {
         isCurrent={current === 0 && !isGameOver && canInteract}
         dropPiece={dropPiece}
         onHandPiece={onHandPiece}
+        pulse={handPulse[0]}
       />
 
       {pendingPromotion && (
