@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
+import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
+import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { formatResultWinnersLabel } from "@/lib/play/result-winners";
 
 type Props = {
@@ -46,58 +48,159 @@ export function ResultPanel({
   const inline = variant === "inline";
   const winnerLine =
     winnersLabel ?? formatResultWinnersLabel(winners, playMode);
+  const singleWinner = !solo && !draw && winners.length === 1 ? winners[0]! : null;
+  const style = singleWinner !== null ? getPlayerTurnStyle(singleWinner) : null;
+  const humanLost =
+    singleWinner !== null &&
+    playMode.mode === "cpu" &&
+    playMode.humanSeat !== undefined &&
+    playMode.humanSeat >= 0 &&
+    singleWinner !== playMode.humanSeat;
 
   return (
     <div
-      className={
+      className={`relative overflow-hidden text-center animate-rise-in motion-reduce:animate-none ${
         inline
-          ? "rounded-xl border border-surface-border bg-surface-raised p-4 text-center sm:p-5"
-          : "rounded-2xl border border-surface-border bg-surface-raised p-6 text-center sm:p-8"
-      }
+          ? "rounded-2xl border p-4 sm:p-5"
+          : "rounded-2xl border p-6 sm:p-8"
+      } ${
+        style
+          ? `${style.border} bg-surface-raised ${style.glow}`
+          : "border-surface-border bg-surface-raised"
+      }`}
     >
-      <h2 className={inline ? "text-lg font-bold" : "text-2xl font-bold"}>
-        ゲーム終了
-      </h2>
-      {!solo ? (
-        <p className={inline ? "mt-2 text-base" : "mt-4 text-lg"}>
-          {draw ? "引き分け" : `勝者：${winnerLine}`}
-        </p>
-      ) : null}
-      {details ? <div className={inline ? "mt-2" : "mt-4"}>{details}</div> : null}
-      {replayExtra ? <div className={inline ? "mt-4" : "mt-6"}>{replayExtra}</div> : null}
-      {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{replayError}</p> : null}
-      {!replayLoading && replayHint ? (
-        <p className={inline ? "mt-4 text-sm text-fg-muted" : "mt-8 text-sm text-fg-muted"} role="status">
-          {replayHint}
-        </p>
-      ) : null}
-      {replayLoading ? (
-        <p
-          className={
-            inline
-              ? "mt-4 text-sm font-medium text-slate-200"
-              : "mt-8 text-sm font-medium text-slate-200"
-          }
-          role="status"
-          aria-live="polite"
-        >
-          {replayLoadingLabel}
-        </p>
-      ) : null}
-      {!replayLoading && onReplay ? (
-        <button
-          type="button"
-          onClick={onReplay}
-          className={inline ? "btn-game mt-4" : "btn-game mt-8"}
-        >
-          {replayLabel}
-        </button>
-      ) : null}
-      {!replayLoading && onLeave ? (
-        <div className="mt-3">
-          <button type="button" onClick={onLeave} className="btn-secondary btn-sm">部屋を退出</button>
+      {/* 勝者色のにじみ（上から） */}
+      <div
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-b ${
+          style ? style.bannerGradient : "from-white/[0.06] via-transparent to-transparent"
+        }`}
+        aria-hidden
+      />
+      {style && !humanLost ? <ResultSparkles /> : null}
+      <div className="relative">
+        <div className="flex items-center justify-center gap-3">
+          {singleWinner !== null ? (
+            <PlayerAvatar
+              playerIndex={singleWinner}
+              label={winnerLine}
+              size={inline ? "md" : "lg"}
+            />
+          ) : (
+            <ResultEmblem kind={solo ? "solo" : "draw"} large={!inline} />
+          )}
+          <div className="text-left">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-fg-muted">
+              ゲーム終了
+            </h2>
+            {!solo ? (
+              draw ? (
+                <p className={`font-display font-extrabold text-white ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
+                  引き分け
+                </p>
+              ) : (
+                <p className={`font-display font-extrabold ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
+                  <span className="sr-only">勝者：</span>
+                  <span aria-hidden className="mr-1.5 align-middle text-xs font-semibold text-fg-muted">勝者</span>
+                  <span className={style ? style.label : "text-white"}>{winnerLine}</span>
+                  {singleWinner !== null && !humanLost ? (
+                    <TrophyIcon className="ml-1.5 inline-block h-5 w-5 align-[-2px] text-amber-300 animate-trophy-bob motion-reduce:animate-none sm:h-6 sm:w-6" />
+                  ) : null}
+                </p>
+              )
+            ) : (
+              <p className={`font-display font-extrabold text-white ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
+                おつかれさま！
+              </p>
+            )}
+          </div>
         </div>
-      ) : null}
+        {details ? <div className={`text-sm text-slate-200 ${inline ? "mt-3" : "mt-4"}`}>{details}</div> : null}
+        {replayExtra ? <div className={inline ? "mt-4" : "mt-6"}>{replayExtra}</div> : null}
+        {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{replayError}</p> : null}
+        {!replayLoading && replayHint ? (
+          <p className={inline ? "mt-4 text-sm text-fg-muted" : "mt-6 text-sm text-fg-muted"} role="status">
+            {replayHint}
+          </p>
+        ) : null}
+        {replayLoading ? (
+          <p
+            className={
+              inline
+                ? "mt-4 text-sm font-medium text-slate-200"
+                : "mt-6 text-sm font-medium text-slate-200"
+            }
+            role="status"
+            aria-live="polite"
+          >
+            {replayLoadingLabel}
+          </p>
+        ) : null}
+        {(!replayLoading && onReplay) || (!replayLoading && onLeave) ? (
+          <div className={`flex flex-wrap items-center justify-center gap-2 ${inline ? "mt-4" : "mt-6"}`}>
+            {!replayLoading && onReplay ? (
+              <button type="button" onClick={onReplay} className="btn-game">
+                <ReplayIcon />
+                {replayLabel}
+              </button>
+            ) : null}
+            {!replayLoading && onLeave ? (
+              <button type="button" onClick={onLeave} className="btn-secondary btn-sm">部屋を退出</button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function TrophyIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.35A5 5 0 0 1 13 14.9V17h3v3H8v-3h3v-2.1A5 5 0 0 1 8.35 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1.2 1.83A5 5 0 0 1 7 9V7Zm10 0v2c0 .28-.02.56-.07.83A2 2 0 0 0 18 8V7h-1Z" />
+    </svg>
+  );
+}
+
+function ReplayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
+
+function ResultEmblem({ kind, large }: { kind: "draw" | "solo"; large: boolean }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-surface-overlay font-display font-extrabold text-fg ring-2 ring-white/15 ${
+        large ? "h-14 w-14 text-xl" : "h-10 w-10 text-base"
+      }`}
+      aria-hidden
+    >
+      {kind === "draw" ? "＝" : "★"}
+    </span>
+  );
+}
+
+/** 勝者パネルのきらめき（装飾。動きを減らす設定では静止） */
+function ResultSparkles() {
+  const dots = [
+    { left: "8%", top: "18%", delay: "0ms", size: "h-1.5 w-1.5" },
+    { left: "22%", top: "70%", delay: "500ms", size: "h-1 w-1" },
+    { left: "78%", top: "22%", delay: "250ms", size: "h-2 w-2" },
+    { left: "90%", top: "64%", delay: "900ms", size: "h-1 w-1" },
+    { left: "60%", top: "10%", delay: "1200ms", size: "h-1 w-1" },
+  ];
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {dots.map((d, i) => (
+        <span
+          key={i}
+          className={`absolute rounded-full bg-amber-200 shadow-[0_0_8px_rgba(253,230,138,0.9)] animate-sparkle motion-reduce:animate-none motion-reduce:opacity-60 ${d.size}`}
+          style={{ left: d.left, top: d.top, animationDelay: d.delay }}
+        />
+      ))}
     </div>
   );
 }
