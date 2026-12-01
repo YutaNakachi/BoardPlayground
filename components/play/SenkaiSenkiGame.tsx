@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
@@ -26,6 +33,20 @@ import {
   boardFrameClass,
 } from "@/components/play/shared/board-ui";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
+import {
+  CommandWreck,
+  FINALE_CLEAR_MS,
+  FX_CLEAR_MS,
+  SENKAI_FX_CSS,
+  SenkaiFxOverlay,
+  actorWrapperStyle,
+  buildSenkaiFx,
+  impactDelay,
+  measureBoard,
+  turnStyle,
+  usePrefersReducedMotion,
+  type SenkaiFx,
+} from "@/components/play/senkai-senki/SenkaiFx";
 import { chooseMove, type CpuDifficulty } from "@/lib/play/senkai-senki/ai";
 import {
   applySenkaiAction,
@@ -41,6 +62,7 @@ import {
   winReasonLabel,
   type Facing,
   type Player,
+  type SenkaiAction,
   type SenkaiPiece,
   type SenkaiState,
 } from "@/lib/play/senkai-senki";
@@ -142,10 +164,12 @@ function PieceTokenImage({
   fill,
   facing,
   type,
+  turn,
 }: {
   fill: string;
   facing: Facing;
   type: SenkaiPiece["type"];
+  turn?: CSSProperties;
 }) {
   const src = PIECE_TOKEN_SRC[type];
   const rotate = type === "command" ? 0 : FACING_DEG[facing];
@@ -167,11 +191,12 @@ function PieceTokenImage({
       aria-hidden
     >
       <div
-        className="h-[108%] w-[108%] max-h-[2.75rem] max-w-[2.75rem] sm:max-h-[3rem] sm:max-w-[3rem]"
+        className="ss-anim h-[108%] w-[108%] max-h-[2.75rem] max-w-[2.75rem] sm:max-h-[3rem] sm:max-w-[3rem]"
         style={{
           ...maskStyle,
           transform: `rotate(${rotate}deg)`,
           filter: "drop-shadow(0 1px 1px rgb(0 0 0 / 0.45))",
+          ...turn,
         }}
       />
     </div>
@@ -210,10 +235,21 @@ function RotateTokenBadge({
   );
 }
 
-function PieceGlyph({ piece }: { piece: SenkaiPiece }) {
+function PieceGlyph({
+  piece,
+  turn,
+}: {
+  piece: SenkaiPiece;
+  turn?: CSSProperties;
+}) {
   const { fill } = getPlayerTurnStyle(piece.owner);
   return (
-    <PieceTokenImage fill={fill} facing={piece.facing} type={piece.type} />
+    <PieceTokenImage
+      fill={fill}
+      facing={piece.facing}
+      type={piece.type}
+      turn={turn}
+    />
   );
 }
 
@@ -229,6 +265,77 @@ export function SenkaiSenkiGame() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const stateRef = useRef(state);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const fxSeq = useRef(0);
+  const [fx, setFx] = useState<SenkaiFx | null>(null);
+  const [wreckCell, setWreckCell] = useState<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const reducedRef = useRef(reducedMotion);
+
+  useEffect(() => {
+    reducedRef.current = reducedMotion;
+  }, [reducedMotion]);
+
+  /** 行動を適用し、前後の state の差から演出を出す（人・CPU 共通） */
+  const commitAction = useCallback(
+    (prev: SenkaiState, pieceId: number, action: SenkaiAction) => {
+      const next = applySenkaiAction(prev, pieceId, action);
+      if (!next) return null;
+      const commandLost = Object.entries(prev.pieces).find(
+        ([id, p]) => p.type === "command" && !next.pieces[Number(id)]
+      );
+      if (commandLost) {
+        setWreckCell(prev.cells.findIndex((c) => c === Number(commandLost[0])));
+      }
+      if (!reducedRef.current) {
+        const geom = measureBoard(boardRef.current, cellRefs.current);
+        if (geom) {
+          fxSeq.current += 1;
+          setFx(buildSenkaiFx(fxSeq.current, prev, pieceId, action, next, geom));
+        }
+      }
+      setState(next);
+      setSelectedId(next.lockedAfterRotate);
+      setNotice(null);
+      if (next.gameOver) setPhase("game-over");
+      return next;
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!fx) return;
+    const t = window.setTimeout(
+      () => setFx((cur) => (cur?.id === fx.id ? null : cur)),
+      fx.finale ? FINALE_CLEAR_MS : FX_CLEAR_MS
+    );
+    return () => window.clearTimeout(t);
+  }, [fx]);
+
+  // 体当たり・指揮車撃破で盤だけを揺らす（ページ全体は動かさない）
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!fx || !board) return;
+    if (fx.kind !== "ram" && !fx.finale) return;
+    const amp = fx.finale ? 6 : 3.5;
+    const anim = board.animate(
+      [
+        { transform: "translate(0, 0)" },
+        { transform: `translate(${-amp}px, ${amp * 0.4}px)` },
+        { transform: `translate(${amp * 0.8}px, ${-amp * 0.5}px)` },
+        { transform: `translate(${-amp * 0.5}px, ${amp * 0.3}px)` },
+        { transform: `translate(${amp * 0.25}px, 0)` },
+        { transform: "translate(0, 0)" },
+      ],
+      {
+        duration: fx.finale ? 520 : 340,
+        delay: impactDelay(fx),
+        easing: "ease-out",
+      }
+    );
+    return () => anim.cancel();
+  }, [fx]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -247,6 +354,8 @@ export function SenkaiSenkiGame() {
     setState(initialSenkaiSenki());
     setSelectedId(null);
     setNotice(null);
+    setFx(null);
+    setWreckCell(null);
     setPhase("playing");
   }, [recordLocalPlay, setPlayMode, setupMatchKind, humanSeat]);
 
@@ -273,20 +382,11 @@ export function SenkaiSenkiGame() {
       if (snapshot.gameOver || snapshot.current !== cpuSeat) return;
       const choice = chooseMove(snapshot, cpuDifficulty);
       if (!choice) return;
-      const next = applySenkaiAction(
-        snapshot,
-        choice.pieceId,
-        choice.action
-      );
-      if (!next) return;
-      setState(next);
-      setSelectedId(next.lockedAfterRotate);
-      setNotice(null);
-      if (next.gameOver) setPhase("game-over");
+      commitAction(snapshot, choice.pieceId, choice.action);
     }, delayMs);
 
     return () => window.clearTimeout(timer);
-  }, [cpuThinking, cpuSeat, cpuDifficulty, state]);
+  }, [cpuThinking, cpuSeat, cpuDifficulty, state, commitAction]);
 
   const actingPieceId = state.lockedAfterRotate ?? selectedId;
 
@@ -320,15 +420,9 @@ export function SenkaiSenkiGame() {
 
   const apply = useCallback(
     (pieceId: number, action: Parameters<typeof applySenkaiAction>[2]) => {
-      const next = applySenkaiAction(state, pieceId, action);
-      if (!next) return false;
-      setState(next);
-      setSelectedId(next.lockedAfterRotate);
-      setNotice(null);
-      if (next.gameOver) setPhase("game-over");
-      return true;
+      return commitAction(state, pieceId, action) !== null;
     },
-    [state]
+    [state, commitAction]
   );
 
   const currentPlayer = state.current;
@@ -516,7 +610,9 @@ export function SenkaiSenkiGame() {
         />
       )}
 
+      <style>{SENKAI_FX_CSS}</style>
       <div
+        ref={boardRef}
         data-board
         className={boardFrameClass("space", "grid w-full max-w-sm gap-1 p-2 sm:max-w-md sm:p-2.5")}
         style={{ gridTemplateColumns: `repeat(${SS_COLS}, minmax(0, 1fr))` }}
@@ -536,6 +632,9 @@ export function SenkaiSenkiGame() {
           return (
             <button
               key={index}
+              ref={(el) => {
+                cellRefs.current[index] = el;
+              }}
               type="button"
               disabled={boardLocked}
               onClick={() => onCell(index)}
@@ -555,15 +654,22 @@ export function SenkaiSenkiGame() {
                   : "",
               ].join(" ")}
             >
+              {wreckCell === index ? <CommandWreck /> : null}
               {!piece && isMove && !isShoot ? (
                 <span className={`${LEGAL_DOT_CLASS} h-[22%] w-[22%] bg-emerald-300/90`} aria-hidden />
               ) : null}
               {piece ? (
                 <>
-                  <PieceGlyph piece={piece} />
-                  {piece.rotateToken && pieceHasFacing(piece.type) ? (
-                    <RotateTokenBadge owner={piece.owner} facing={piece.facing} />
-                  ) : null}
+                  <span
+                    key={fx && fx.actor.id === piece.id ? `fx${fx.id}` : "still"}
+                    className="ss-anim pointer-events-none absolute inset-0 flex items-center justify-center"
+                    style={actorWrapperStyle(fx, piece.id)}
+                  >
+                    <PieceGlyph piece={piece} turn={turnStyle(fx, piece)} />
+                    {piece.rotateToken && pieceHasFacing(piece.type) ? (
+                      <RotateTokenBadge owner={piece.owner} facing={piece.facing} />
+                    ) : null}
+                  </span>
                   {showRotateControls && isSelected
                     ? rotateOptions.map((facing) => (
                         <button
@@ -589,6 +695,7 @@ export function SenkaiSenkiGame() {
             </button>
           );
         })}
+        {fx ? <SenkaiFxOverlay key={fx.id} fx={fx} /> : null}
       </div>
 
       <p className="text-center text-xs text-fg-subtle">
