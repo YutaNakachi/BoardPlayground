@@ -341,6 +341,30 @@ const games: GameMeta[] = [
     listedAt: "2024-11-21",
   },
   {
+    slug: "given-four",
+    title: "渡す四目",
+    description:
+      "市販のボードゲームを参考にした非公式プレイ版。相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ち。",
+    origin: "tribute",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 10,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["ボード", "そろえる", "心理戦"],
+    rulesSummary: [
+      "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。",
+      "4×4の盤と、色・高さ・形・上面の組み合わせがすべて異なる16個の駒を使う。",
+      "相手から渡された駒を空きマスに置き、残りの駒から1つ選んで相手に渡す。先手の最初は渡すだけ。",
+      "縦・横・斜めのいずれかに4つ並び、少なくとも1つの性質を共有していれば、その4つ目を置いたプレイヤーの勝ち。全マス埋まって成立しなければ引き分け。",
+      "上級ルール（任意）では、隣り合う2×2の正方形も勝ち判定に含める。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "dots-and-boxes",
     title: "ドット・アンド・ボックス",
     description:
