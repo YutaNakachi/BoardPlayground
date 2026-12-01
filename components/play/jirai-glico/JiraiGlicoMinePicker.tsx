@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { MINE_MAX, MINE_MIN } from "@/lib/play/jirai-glico";
+import styles from "./jirai.module.css";
 
 type Props = {
   selected: number[];
@@ -8,37 +10,33 @@ type Props = {
   onToggle: (step: number) => void;
 };
 
-const STEPS = Array.from(
-  { length: MINE_MAX - MINE_MIN + 1 },
-  (_, i) => i + MINE_MIN
-);
+const PAGE_SIZE = 9;
 
 export function JiraiGlicoMinePicker({ selected, maxCount, onToggle }: Props) {
+  const [page, setPage] = useState(0);
+  const first = MINE_MIN + page * PAGE_SIZE;
+  const last = Math.min(MINE_MAX, first + PAGE_SIZE - 1);
   return (
-    <div
-      className="rounded-2xl border border-surface-border bg-surface-raised p-2"
-      role="group"
-      aria-label="地雷を置く段（1〜45）"
-    >
-      <div className="grid grid-cols-5 gap-1.5">
-        {STEPS.map((step) => {
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className="btn-secondary btn-sm min-h-11 min-w-11"
+          disabled={first === MINE_MIN} onClick={() => setPage(page - 1)}>前へ</button>
+        <p className="text-center text-sm tabular-nums text-fg" aria-live="polite">{first}〜{last}段</p>
+        <button type="button" className="btn-secondary btn-sm min-h-11 min-w-11"
+          disabled={last === MINE_MAX} onClick={() => setPage(page + 1)}>次へ</button>
+      </div>
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label="地雷を置く段">
+        {Array.from({ length: last - first + 1 }, (_, index) => {
+          const step = first + index;
           const active = selected.includes(step);
-          const full = !active && selected.length >= maxCount;
           return (
-            <button
-              key={step}
-              type="button"
-              aria-pressed={active}
-              disabled={full}
-              aria-label={`${step}段目${active ? "、選択中" : ""}`}
+            <button key={step} type="button" aria-pressed={active}
+              disabled={!active && selected.length >= maxCount} aria-label={`${step}段目`}
               onClick={() => onToggle(step)}
-              className={`min-h-11 min-w-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40 ${
-                active
-                  ? "border-accent bg-accent-strong text-white"
-                  : "border-surface-border bg-surface-overlay text-fg hover:border-accent/50"
-              }`}
-            >
-              {step}
+              className={`${styles.stoneButton} min-h-11 min-w-11 rounded-lg border text-sm font-semibold tabular-nums disabled:opacity-50 ${
+                active ? "border-accent bg-accent-strong text-white" : "border-surface-border bg-surface-overlay text-fg hover:border-accent"
+              }`}>
+              {active && <span aria-hidden className="mr-0.5 text-amber-200">◆</span>}{step}
             </button>
           );
         })}
