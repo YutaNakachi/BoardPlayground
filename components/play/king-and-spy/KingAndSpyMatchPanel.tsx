@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { winningSideLabel } from "@/lib/play/king-and-spy/labels";
 import type { KingAndSpyPublicState } from "@/lib/play/king-and-spy/types";
+
+type Bump = { delta: number; key: number };
 
 type Props = {
   state: KingAndSpyPublicState;
@@ -17,6 +20,20 @@ export function KingAndSpyMatchPanel({
   className,
 }: Props) {
   const { scores, roundNumber, maxRounds, roundHistory, kingRoleSeat } = state;
+
+  // 得点が増えたら数字を弾ませて「+N」を浮かべる（公開後に表示が更新されたときだけ）
+  const [shown, setShown] = useState<[number, number]>(scores);
+  const [bumps, setBumps] = useState<[Bump | null, Bump | null]>([null, null]);
+  if (shown[0] !== scores[0] || shown[1] !== scores[1]) {
+    const next: [Bump | null, Bump | null] = [bumps[0], bumps[1]];
+    for (const seat of [0, 1] as const) {
+      const delta = scores[seat] - shown[seat];
+      if (delta > 0) next[seat] = { delta, key: (bumps[seat]?.key ?? 0) + 1 };
+      else if (delta < 0) next[seat] = null;
+    }
+    setShown(scores);
+    setBumps(next);
+  }
 
   return (
     <div
@@ -34,18 +51,32 @@ export function KingAndSpyMatchPanel({
       <div className="grid grid-cols-2 gap-3">
         {([0, 1] as const).map((seat) => (
           <div
-            key={seat}
-            className={`rounded-xl border px-3 py-3 ${
+            key={`${seat}-${bumps[seat]?.key ?? 0}`}
+            className={`relative rounded-xl border px-3 py-3 ${
               seat === mySeat
                 ? "border-indigo-500/50 bg-indigo-950/30"
                 : "border-slate-700/60 bg-slate-950/40"
+            } ${
+              state.phase === "game-over" && state.winner === seat
+                ? "ks-champion"
+                : bumps[seat]
+                  ? "ks-box-flash"
+                  : ""
             }`}
           >
             <p className="truncate text-xs text-fg-muted">{seatLabels[seat]}</p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-white">
-              {scores[seat]}
+              <span className={bumps[seat] ? "ks-pop" : undefined}>{scores[seat]}</span>
               <span className="ml-1 text-sm font-normal text-fg-subtle">点</span>
             </p>
+            {bumps[seat] ? (
+              <span
+                className="ks-float pointer-events-none absolute right-3 top-3 rounded-full bg-amber-400/15 px-2 py-0.5 font-display text-sm font-bold text-amber-200 ring-1 ring-amber-300/40"
+                aria-hidden
+              >
+                +{bumps[seat]!.delta}
+              </span>
+            ) : null}
             {state.phase !== "game-over" && (
               <p className="mt-1 text-xs text-slate-300">
                 {seat === kingRoleSeat ? (
