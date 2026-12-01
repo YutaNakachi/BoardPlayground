@@ -11,6 +11,7 @@ import { DominoesGame } from "@/components/play/DominoesGame";
 import { DotsAndBoxesGame } from "@/components/play/DotsAndBoxesGame";
 import { FoxHoundsGame } from "@/components/play/FoxHoundsGame";
 import { GomokuGame } from "@/components/play/GomokuGame";
+import { GivenFourGame } from "@/components/play/GivenFourGame";
 import { GravityFourGame } from "@/components/play/GravityFourGame";
 import { HexGame } from "@/components/play/HexGame";
 import { KingAndSpyGame } from "@/components/play/KingAndSpyGame";
@@ -45,6 +46,7 @@ export const playComponents: Record<string, ComponentType> = {
   "nine-mens-morris": NineMensMorrisGame,
   "tic-tac-toe": TicTacToeGame,
   "gravity-four": GravityFourGame,
+  "given-four": GivenFourGame,
   "dots-and-boxes": DotsAndBoxesGame,
   nim: NimGame,
   hex: HexGame,
