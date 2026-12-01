@@ -11,6 +11,10 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import {
+  PLAY_STACK_CLASS,
+} from "@/components/play/shared/board-ui";
+import { selectableClass } from "@/lib/chip-styles";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
 import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
@@ -509,7 +513,7 @@ export function DejarikGame() {
       : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className={PLAY_STACK_CLASS}>
       {gameOver && activeState.winner !== null && (
         <ResultPanel
           variant="inline"
@@ -582,8 +586,9 @@ export function DejarikGame() {
       )}
 
       <div
+        data-board
         className={[
-          "mx-auto max-w-md rounded-full bg-gradient-to-b from-amber-950/40 to-black/60 p-3",
+          "relative mx-auto max-w-md rounded-full bg-gradient-to-b from-amber-950/40 to-black/60 p-3 ring-1 ring-cyan-300/20 shadow-[0_0_40px_-8px_rgba(103,232,249,0.35),0_18px_40px_-14px_rgba(0,0,0,0.75)]",
           !canInteract ? "pointer-events-none opacity-95" : "",
         ].join(" ")}
       >
@@ -612,11 +617,8 @@ export function DejarikGame() {
                 setPlacementType(type);
                 setPlacementHint(null);
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
-                placementType === type
-                  ? "bg-accent/25 text-white ring-1 ring-accent/50"
-                  : "bg-white/5 text-slate-300"
-              }`}
+              aria-pressed={placementType === type}
+              className={`min-h-10 rounded-full px-4 text-sm transition ${selectableClass(placementType === type)}`}
             >
               {CREATURE_LABEL[type]}
             </button>
@@ -628,7 +630,7 @@ export function DejarikGame() {
         <div className="flex justify-center">
           <button
             type="button"
-            className="rounded-lg bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15"
+            className="btn-secondary btn-md rounded-full"
             onClick={() => {
               if (isOnline) {
                 void online.handleMove({ type: "dejarik-scout-end" });
