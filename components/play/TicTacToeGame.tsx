@@ -357,10 +357,9 @@ export function TicTacToeGame() {
     (isOnline ? online.isMyTurn : humanTurn) && !isGameOver && !cpuThinking;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch(startParams),
-    reset,
-    online.rematchLoading
+    reset
   );
 
   return (

@@ -12,11 +12,12 @@ import {
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
 import { createInitialState } from "@/lib/online/moves";
+import { isRoundId } from "@/lib/online/rematch-ready";
 import { startRoomGameAtomic } from "@/lib/online/room-commit";
 import { probeRoomSecretsTable } from "@/lib/online/room-secrets";
 import {
   isMissingGameOptionsColumn,
-  ONLINE_HARDENING_MIGRATION_HINT,
+  REMATCH_READY_MIGRATION_HINT,
 } from "@/lib/online/room-schema";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
@@ -43,15 +44,23 @@ export async function POST(request: Request, { params }: Params) {
   let body: {
     firstPlayer?: number;
     gameOptions?: Record<string, unknown>;
+    roundId?: string;
   };
   try {
-    body = await request.json();
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+    body = parsed;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions } =
+  const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions, roundId } =
     body;
+  if (roundId !== undefined && !isRoundId(roundId)) {
+    return NextResponse.json({ error: "対局の識別子が正しくありません" }, { status: 400 });
+  }
 
   const roomSelectWithOptions = await db
     .from("rooms")
@@ -180,6 +189,8 @@ export async function POST(request: Request, { params }: Params) {
   // 待機中・終局後の部屋だけが playing へ遷移するので、二重クリックでも 1 回しか始まらない。
   const started = await startRoomGameAtomic(db, {
     roomId: id,
+    playerId: member.playerId,
+    roundId: roundId ?? null,
     gameOptions: gameOptionsToStore,
     state: initialState,
     currentPlayer: openingSeat,
@@ -187,6 +198,9 @@ export async function POST(request: Request, { params }: Params) {
   });
 
   if (!started.ok) {
+    if (started.reason === "not-ready") {
+      return NextResponse.json({ error: "全員の準備が揃っていません" }, { status: 409 });
+    }
     if (started.reason === "not-startable") {
       return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
     }
@@ -194,7 +208,7 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json(
       {
         error: started.missingMigration
-          ? ONLINE_HARDENING_MIGRATION_HINT
+          ? REMATCH_READY_MIGRATION_HINT
           : "ゲーム状態の保存に失敗しました",
       },
       { status: started.missingMigration ? 503 : 500 }

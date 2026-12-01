@@ -147,6 +147,7 @@ export async function fetchRoom(
 export type StartRoomParams = {
   firstPlayer?: number;
   gameOptions?: Record<string, unknown>;
+  roundId?: string;
 };
 
 export async function startRoomGame(
@@ -161,11 +162,30 @@ export async function startRoomGame(
     body: JSON.stringify({
       firstPlayer: params?.firstPlayer,
       gameOptions: params?.gameOptions,
+      roundId: params?.roundId,
     }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "ゲームの開始に失敗しました");
+  }
+}
+
+export async function setRoomRematchReady(
+  roomId: string,
+  playerToken: string,
+  roundId: string,
+  ready: boolean
+): Promise<void> {
+  const res = await fetch(`/api/rooms/${roomId}/ready`, {
+    ...noStore,
+    method: "PUT",
+    headers: jsonHeaders(playerToken),
+    body: JSON.stringify({ roundId, ready }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? "準備状態を保存できませんでした");
   }
 }
 

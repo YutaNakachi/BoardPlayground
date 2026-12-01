@@ -482,10 +482,9 @@ export function NebulaLinkGame() {
       : null;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
-    online.isHost,
+    online,
     () => online.handleRematch({ firstPlayer }),
-    reset,
-    online.rematchLoading
+    reset
   );
   const activePieceId = canAct ? effectiveSelectedPieceId : null;
   const activeRotation = canAct ? effectiveRotation : 0;

@@ -520,17 +520,11 @@ export function MancalaGame() {
     !online.isMyTurn &&
     activePhase === "playing";
 
-  const { isHost, handleRematch, rematchLoading } = online;
-  const replayProps = useMemo(
-    () =>
-      getOnlineResultReplayProps(
-        isOnline,
-        isHost,
-        () => handleRematch({ firstPlayer }),
-        leaveToSetup,
-        rematchLoading
-      ),
-    [isOnline, isHost, handleRematch, firstPlayer, leaveToSetup, rematchLoading]
+  const replayProps = getOnlineResultReplayProps(
+    isOnline,
+    online,
+    () => online.handleRematch({ firstPlayer }),
+    leaveToSetup
   );
 
   if (shouldShowOnlineRoomGate(online)) {
