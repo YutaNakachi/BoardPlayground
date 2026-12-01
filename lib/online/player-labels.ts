@@ -6,7 +6,7 @@ export function getSeatDisplayName(
 ): string {
   const player = players.find((p) => p.seatIndex === seatIndex);
   const name = player?.displayName?.trim();
-  return name || `プレイヤー ${seatIndex + 1}`;
+  return name || `プレイヤー${seatIndex + 1}`;
 }
 
 export function formatSeatLabel(
