@@ -779,7 +779,8 @@ const games: GameMeta[] = [
       "4つの組札をすべて完成させれば勝ち。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "spider",
@@ -802,7 +803,8 @@ const games: GameMeta[] = [
       "8組すべて完成すれば勝ち。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "mahjong-solitaire",
@@ -825,7 +827,8 @@ const games: GameMeta[] = [
       "盤上の牌をすべて取り除けば勝ち。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "slide-puzzle",

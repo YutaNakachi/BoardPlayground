@@ -1,4 +1,5 @@
 import { createDeck, rankValue, type PlayingCard } from "@/lib/play/cards";
+import { shuffle } from "@/lib/game-engine";
 
 export type SpiderCard = {
   card: PlayingCard;
@@ -19,7 +20,8 @@ function createSpiderDeck(): PlayingCard[] {
       deck.push({ ...card, id: `${card.id}-s${copy}` });
     }
   }
-  return deck;
+  // 13枚を8回並べただけだと配り順が周期的になるので、104枚全体を混ぜ直す
+  return shuffle(deck);
 }
 
 export function initialSpider(): SpiderState {

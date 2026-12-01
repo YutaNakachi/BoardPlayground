@@ -508,6 +508,9 @@ function checkKlondike() {
   assert(!canPlaceKlondikeFoundation(null, blackSpade), "klondike foundation rejects non-ace");
   assert(canPlaceKlondikeTableau(null, { id: "sK", suit: "spade", rank: "K" }), "klondike empty column king");
   assert(!canPlaceKlondikeTableau(null, redHeart), "klondike empty column rejects non-king");
+  const black8: PlayingCard = { id: "s8", suit: "spade", rank: "8" };
+  assert(canPlaceKlondikeTableau(black8, { id: "h7", suit: "heart", rank: "7" }), "klondike red on black");
+  assert(!canPlaceKlondikeTableau(black8, { id: "c7", suit: "club", rank: "7" }), "klondike rejects black on black");
 }
 
 function checkSlidePuzzle() {
