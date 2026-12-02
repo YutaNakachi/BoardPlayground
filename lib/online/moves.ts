@@ -15,6 +15,7 @@ import { ludoAdapter, ludoSeatForPlayer } from "./move-adapters/ludo";
 import { nebulaLinkAdapter } from "./move-adapters/nebula-link";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
+import { givenFourAdapter } from "./move-adapters/given-four";
 import type {
   DejarikOnlineState,
   GameState,
@@ -45,6 +46,7 @@ export type {
   NebulaOnlineState,
   KingAndSpyOnlineState,
   OverheatOnlineState,
+  GivenFourOnlineState,
   GameState,
   MovePayload,
 } from "./move-types";
@@ -66,6 +68,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "nebula-link": nebulaLinkAdapter,
   "king-and-spy": kingAndSpyAdapter,
   "overheat-chicken": overheatChickenAdapter,
+  "given-four": givenFourAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */

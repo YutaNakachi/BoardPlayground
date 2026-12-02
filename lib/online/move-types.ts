@@ -3,6 +3,11 @@ import type { Board as CheckersBoard, CheckersMove, Player } from "@/lib/play/ch
 import type { Board as GravityFourBoard } from "@/lib/play/gravity-four";
 import type { Board as GomokuBoard } from "@/lib/play/gomoku";
 import type { Board as HexBoard } from "@/lib/play/hex";
+import type {
+  GivenFourPhase,
+  GivenFourResult,
+  PieceId,
+} from "@/lib/play/given-four";
 import type { ChipSize, OverheatState } from "@/lib/play/overheat-chicken";
 import type { Board as ReversiBoard } from "@/lib/play/reversi";
 import type { Board as TttBoard, TttHistories, TttMode } from "@/lib/play/tic-tac-toe";
@@ -121,6 +126,19 @@ export type OverheatOnlineState = OverheatState & {
   phase: "playing" | "game-over";
 };
 
+/** step はルール上の置く／渡す。phase はオンライン共通の進行。 */
+export type GivenFourOnlineState = {
+  board: (PieceId | null)[];
+  pool: PieceId[];
+  holding: PieceId | null;
+  step: GivenFourPhase;
+  current: Player;
+  squareWins: boolean;
+  result: GivenFourResult | null;
+  ply: number;
+  phase: "playing" | "game-over";
+};
+
 export type GameState =
   | ReversiState
   | TttState
@@ -137,10 +155,12 @@ export type GameState =
   | LudoOnlineState
   | NebulaOnlineState
   | KingAndSpyOnlineState
-  | OverheatOnlineState;
+  | OverheatOnlineState
+  | GivenFourOnlineState;
 
 export type MovePayload =
   | { type: "place"; index: number }
+  | { type: "give"; piece: number }
   | { type: "drop"; col: number }
   | { type: "nim"; heapIndex: number; count: number }
   | { type: "checkers"; move: CheckersMove }

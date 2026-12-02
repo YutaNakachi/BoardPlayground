@@ -41,13 +41,25 @@ export type FoxHoundsGameOptions = {
   houndsSeat?: HoundsSeat;
 };
 
+export type GivenFourGameOptions = CommonGameOptions & {
+  squareWins?: boolean;
+};
+
 export type OnlineGameOptions =
   | TicTacToeGameOptions
   | DotsBoxesGameOptions
   | FoxHoundsGameOptions
+  | GivenFourGameOptions
   | VariablePlayerGameOptions
   | KingAndSpyStoredOptions
   | CommonGameOptions;
+
+export function parseSquareWins(raw: unknown): boolean {
+  if (raw && typeof raw === "object" && "squareWins" in raw) {
+    return (raw as { squareWins: unknown }).squareWins === true;
+  }
+  return false;
+}
 
 export function parseHoundsSeat(raw: unknown): HoundsSeat {
   if (raw && typeof raw === "object" && "houndsSeat" in raw) {
@@ -192,6 +204,27 @@ function parseDotsBoxesGameOptions(raw: unknown): DotsBoxesGameOptions | null {
   };
 }
 
+function parseGivenFourGameOptions(raw: unknown): GivenFourGameOptions | null {
+  if (raw == null) return {};
+  if (typeof raw !== "object") return null;
+  const keys = Object.keys(raw as object);
+  if (!keys.every((key) => key === "firstPlayer" || key === "squareWins")) {
+    return null;
+  }
+  if (
+    "squareWins" in (raw as object) &&
+    typeof (raw as { squareWins: unknown }).squareWins !== "boolean"
+  ) {
+    return null;
+  }
+  const firstPlayer = parseFirstPlayer(raw);
+  const squareWins = parseSquareWins(raw);
+  return {
+    ...(firstPlayer === 1 ? { firstPlayer: 1 } : {}),
+    ...(squareWins ? { squareWins: true } : {}),
+  };
+}
+
 export function validateGameOptions(
   slug: OnlineGameSlug,
   raw: unknown
@@ -227,6 +260,8 @@ export function validateGameOptions(
       return parseCommonGameOptions(raw);
     case "dots-and-boxes":
       return parseDotsBoxesGameOptions(raw);
+    case "given-four":
+      return parseGivenFourGameOptions(raw);
     case "fox-hounds":
       return parseFoxHoundsGameOptions(raw);
     case "ludo":
@@ -289,6 +324,8 @@ export function hasNonDefaultGameOptions(
       return (options as TicTacToeGameOptions).mode !== "classic";
     case "dots-and-boxes":
       return parseDotsBoxesSize(options) !== 4;
+    case "given-four":
+      return parseSquareWins(options);
     case "fox-hounds":
       return parseHoundsSeat(options) === 1;
     case "ludo":

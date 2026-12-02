@@ -50,6 +50,7 @@ export const ONLINE_GAME_SLUGS = [
   "nebula-link",
   "king-and-spy",
   "overheat-chicken",
+  "given-four",
 ] as const;
 
 export type OnlineGameSlug = (typeof ONLINE_GAME_SLUGS)[number];

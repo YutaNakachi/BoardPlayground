@@ -1,21 +1,24 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import {
   LocalFirstPlayerPicker,
   resolveFirstPlayerChoice,
   type FirstPlayerChoice,
 } from "@/components/play/shared/LocalFirstPlayerPicker";
+import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import {
-  PlayModeLocalMatchTabs,
-  type LocalMatchSetupKind,
-} from "@/components/play/shared/PlayModeLocalMatchTabs";
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
 import {
-  PlaySetupCard,
   PlaySetupSection,
+  PlaySetupStack,
   setupPillClass,
 } from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
@@ -36,12 +39,21 @@ import {
   PieceGlyph,
   shortTraitChips,
 } from "@/components/play/given-four/PieceGlyph";
+import { usePlayStats } from "@/components/PlayStatsProvider";
+import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import { useOnlineSquareWins } from "@/hooks/useOnlineSquareWins";
 import {
   useCpuTurnScheduler,
   useLocalCpuMatch,
   useStateRef,
+  localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
 import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
+import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
+import type { GivenFourOnlineState } from "@/lib/online/moves";
+import type { PlayMode } from "@/lib/online/types";
+import { playSeatLabel, playWinnersLabel } from "@/lib/local-seat-label";
 import { chooseMove } from "@/lib/play/given-four/ai";
 import {
   applyGivenFourMove,
@@ -56,17 +68,79 @@ import {
   pieceAriaLabel,
   sharedTraitLabels,
 } from "@/lib/play/given-four/labels";
-import { localSeatLabel } from "@/lib/local-seat-label";
 
 const UNOFFICIAL =
   "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
 
-const LABELS = [localSeatLabel(0), localSeatLabel(1)] as const;
+const SETUP_DESCRIPTION = `${UNOFFICIAL} 相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ちです。`;
+
+type LocalPhase = "setup" | "playing" | "game-over";
+
+function SquareWinsPicker({
+  value,
+  onChange,
+  readOnly = false,
+}: {
+  value: boolean;
+  onChange?: (next: boolean) => void;
+  readOnly?: boolean;
+}) {
+  return (
+    <PlaySetupSection
+      label="上級ルール"
+      hint="オンにすると、隣り合う2×2の正方形4マスも勝ちになります。"
+    >
+      {readOnly ? (
+        <p className="text-center text-sm font-medium text-white">
+          {value ? "2×2も勝ち" : "オフ"}
+        </p>
+      ) : (
+        <div className="flex justify-center gap-2">
+          <button
+            type="button"
+            aria-pressed={!value}
+            className={setupPillClass(!value)}
+            onClick={() => onChange?.(false)}
+          >
+            オフ
+          </button>
+          <button
+            type="button"
+            aria-pressed={value}
+            className={setupPillClass(value)}
+            onClick={() => onChange?.(true)}
+          >
+            2×2も勝ち
+          </button>
+        </div>
+      )}
+    </PlaySetupSection>
+  );
+}
+
+function onlineToCore(state: GivenFourOnlineState): GivenFourState {
+  return {
+    board: state.board,
+    pool: state.pool,
+    holding: state.holding,
+    phase: state.step,
+    current: state.current,
+    squareWins: state.squareWins,
+    result: state.result,
+    ply: state.ply,
+  };
+}
 
 export function GivenFourGame() {
-  const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
-  const [started, setStarted] = useState(false);
-  const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
+  const { recordLocalPlay, setPlayMode } = usePlayPage();
+  const { onlineEnabled } = usePlayStats();
+  const online = useOnlineRoom("given-four");
+  const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
+  const { squareWins: onlineSquareWins, onSquareWinsChange } =
+    useOnlineSquareWins(online);
+
+  const [mode, setMode] = useState<PlayMode>("local");
+  const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
   const [squareWins, setSquareWins] = useState(false);
   const [localFirstChoice, setLocalFirstChoice] =
     useState<FirstPlayerChoice>(0);
@@ -76,7 +150,11 @@ export function GivenFourGame() {
   const [focusPiece, setFocusPiece] = useState<number | null>(null);
   const [pendingGive, setPendingGive] = useState<number | null>(null);
 
+  const isOnlinePlay =
+    online.phase === "playing" || online.phase === "finished";
+
   const {
+    matchKind,
     cpuDifficulty,
     setCpuDifficulty,
     cpuThinking,
@@ -84,32 +162,37 @@ export function GivenFourGame() {
     humanSeatPreference,
     setHumanSeatPreference,
     humanTurn,
-    isCpuMatch,
     prepareLocalStart,
   } = useLocalCpuMatch({
-    mode: playMode.mode,
+    mode,
     setPlayMode,
-    isOnline: false,
-    localActive: started,
-    gameOver: state.result !== null,
+    isOnline: isOnlinePlay,
+    localActive: localPhase === "playing" || localPhase === "game-over",
+    gameOver: localPhase === "game-over",
     turnPlayer: state.current,
   });
 
-  const backToSetup = useCallback(() => {
-    setStarted(false);
-    setPlayMode({ mode: "local" });
-  }, [setPlayMode]);
-  usePlaySetupNavigation(!started, backToSetup);
-
   const stateRef = useStateRef(state);
 
-  const applyMove = useCallback(
+  useEffect(() => {
+    if (
+      online.room?.code &&
+      (online.phase === "waiting" ||
+        online.phase === "playing" ||
+        online.phase === "finished")
+    ) {
+      setPlayMode({ mode: "online", roomCode: online.room.code });
+    }
+  }, [online.room?.code, online.phase, setPlayMode]);
+
+  const applyLocalMove = useCallback(
     (snapshot: GivenFourState, move: GivenFourMove) => {
       const next = applyGivenFourMove(snapshot, move);
       if (next === snapshot) return;
       if (move.type === "place") setLastPlaced(move.index);
       if (move.type === "give") setPendingGive(null);
       setState((current) => (current === snapshot ? next : current));
+      if (next.result) setLocalPhase("game-over");
     },
     []
   );
@@ -120,152 +203,229 @@ export function GivenFourGame() {
     state,
     stateRef,
     chooseMove,
-    applyMove,
+    applyMove: applyLocalMove,
   });
 
-  function startGame() {
-    recordLocalPlay();
-    prepareLocalStart(setupKind);
-    setState(
-      initialGivenFour({
-        squareWins,
-        firstPlayer:
-          setupKind === "pvp"
-            ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
-            : 0,
-      })
-    );
-    setLastPlaced(null);
-    setHoverPiece(null);
-    setFocusPiece(null);
-    setPendingGive(null);
-    setStarted(true);
-  }
+  const startLocal = useCallback(
+    (kind: LocalMatchSetupKind) => {
+      recordLocalPlay();
+      prepareLocalStart(kind);
+      setState(
+        initialGivenFour({
+          squareWins,
+          firstPlayer:
+            kind === "pvp"
+              ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+              : 0,
+        })
+      );
+      setLastPlaced(null);
+      setHoverPiece(null);
+      setFocusPiece(null);
+      setPendingGive(null);
+      setLocalPhase("playing");
+    },
+    [localFirstChoice, prepareLocalStart, recordLocalPlay, squareWins]
+  );
 
-  useSfxOnChange(state.ply, (ply, prev) => {
+  const isOnline = isOnlinePlay;
+  const onlineState = online.gameState as GivenFourOnlineState | null;
+  const activeCore: GivenFourState | null = isOnline
+    ? onlineState
+      ? onlineToCore(onlineState)
+      : null
+    : localPhase === "setup"
+      ? null
+      : state;
+
+  useSfxOnChange(activeCore?.ply ?? 0, (ply, prev) => {
     if (typeof prev === "number" && ply > prev) playSfx("wood-place");
   });
-  useSfxOnChange(state.holding, (holding, prev) => {
+  useSfxOnChange(activeCore?.holding ?? null, (holding, prev) => {
     if (holding !== null && prev === null) playSfx("card-pick");
   });
 
+  useEffect(() => {
+    if (!isOnline || !onlineState) return;
+    if (onlineState.ply > 0) {
+      const board = onlineState.board;
+      for (let i = board.length - 1; i >= 0; i--) {
+        if (board[i] !== null) {
+          setLastPlaced(i);
+          break;
+        }
+      }
+    }
+  }, [isOnline, onlineState?.ply, onlineState?.board]);
+
+  const canAct = isOnline
+    ? online.isMyTurn
+    : humanTurn && !cpuThinking;
+
   function onCell(index: number) {
-    if (state.result || !humanTurn || state.phase !== "place") return;
-    applyMove(state, { type: "place", index });
+    if (!activeCore || activeCore.result || activeCore.phase !== "place") return;
+    if (!canAct) return;
+    if (isOnline) {
+      void online.handleMove({ type: "place", index });
+      return;
+    }
+    applyLocalMove(activeCore, { type: "place", index });
   }
 
   function onPoolPiece(piece: number) {
     if (
-      state.result ||
-      !humanTurn ||
-      state.phase !== "give" ||
-      pendingGive !== null
+      !activeCore ||
+      activeCore.result ||
+      activeCore.phase !== "give" ||
+      pendingGive !== null ||
+      !canAct
     ) {
       return;
     }
     playSfx("select");
     setPendingGive(piece);
-    const snapshot = state;
+    const snapshot = activeCore;
     window.setTimeout(() => {
-      applyMove(snapshot, { type: "give", piece });
+      setPendingGive(null);
+      if (isOnline) {
+        void online.handleMove({ type: "give", piece });
+        return;
+      }
+      applyLocalMove(snapshot, { type: "give", piece });
     }, 160);
   }
 
-  if (!started) {
+  const { reset: resetOnline } = online;
+  const reset = useCallback(() => {
+    resetOnline();
+    setLocalPhase("setup");
+    setMode("local");
+    setLastPlaced(null);
+    setHoverPiece(null);
+    setFocusPiece(null);
+    setPendingGive(null);
+    setPlayMode({ mode: "local" });
+  }, [resetOnline, setPlayMode]);
+
+  const isSetupScreen =
+    (localPhase === "setup" && online.phase === "idle") ||
+    online.phase === "waiting";
+  usePlaySetupNavigation(isSetupScreen, reset);
+
+  const startParams = {
+    firstPlayer,
+    gameOptions: { squareWins: onlineSquareWins },
+  };
+
+  const hostLobbyExtra = (
+    <PlaySetupStack>
+      <SquareWinsPicker
+        value={onlineSquareWins}
+        onChange={online.isHost ? onSquareWinsChange : undefined}
+        readOnly={!online.isHost}
+      />
+      <OnlineFirstPlayerPicker
+        players={online.players}
+        value={firstPlayer}
+        onChange={online.isHost ? onFirstPlayerChange : undefined}
+        readOnly={!online.isHost}
+      />
+    </PlaySetupStack>
+  );
+
+  if (shouldShowOnlineRoomGate(online)) {
     return (
-      <PlaySetupCard
-        title="シェア四目"
-        description={`${UNOFFICIAL} 相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ちです。`}
-      >
-        <PlayModeLocalMatchTabs
-          kind={setupKind}
-          onKindChange={setSetupKind}
-          cpuSupported
-        />
-        <PlaySetupSection
-          label="上級ルール"
-          hint="オンにすると、隣り合う2×2の正方形4マスも勝ちになります。"
-        >
-          <div className="flex justify-center gap-2">
-            <button
-              type="button"
-              aria-pressed={!squareWins}
-              className={setupPillClass(!squareWins)}
-              onClick={() => setSquareWins(false)}
-            >
-              オフ
-            </button>
-            <button
-              type="button"
-              aria-pressed={squareWins}
-              className={setupPillClass(squareWins)}
-              onClick={() => setSquareWins(true)}
-            >
-              2×2も勝ち
-            </button>
-          </div>
-        </PlaySetupSection>
-        {setupKind === "pvp" ? (
-          <LocalFirstPlayerPicker
-            value={localFirstChoice}
-            onChange={setLocalFirstChoice}
-          />
-        ) : (
-          <>
-            <PlaySetupSection label="CPUの強さ">
-              <div className="flex justify-center gap-2">
-                {(
-                  [
-                    ["easy", "弱"],
-                    ["normal", "普通"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={cpuDifficulty === value}
-                    className={setupPillClass(cpuDifficulty === value)}
-                    onClick={() => setCpuDifficulty(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </PlaySetupSection>
-            <LocalCpuHumanSeatPicker
-              humanSeat={humanSeatPreference}
-              onHumanSeatChange={setHumanSeatPreference}
-            />
-          </>
-        )}
-        <button className="btn-primary btn-lg" type="button" onClick={startGame}>
-          ゲーム開始
-        </button>
-      </PlaySetupCard>
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart(startParams)}
+        extra={hostLobbyExtra}
+      />
     );
   }
 
-  const { current, result, phase, holding, pool } = state;
-  const playerLabel = (player: Player) =>
-    isCpuMatch
-      ? `${player === humanSeat ? "あなた" : "CPU"}（${LABELS[player]}）`
-      : LABELS[player];
+  if (localPhase === "setup" && online.phase === "idle") {
+    return (
+      <OnlineSetupPanel
+        title="シェア四目"
+        description={SETUP_DESCRIPTION}
+        mode={mode}
+        onModeChange={setMode}
+        onlineSupported={onlineEnabled}
+        onCreateRoom={(displayName) => online.handleCreate(displayName)}
+        onJoinRoom={online.handleJoin}
+        onStartLocal={startLocal}
+        loading={online.loading}
+        initialJoinCode={online.joinCodeFromUrl}
+        error={online.error}
+        extra={
+          mode === "local"
+            ? (kind) => (
+                <PlaySetupStack>
+                  <SquareWinsPicker value={squareWins} onChange={setSquareWins} />
+                  {kind === "pvp" ? (
+                    <LocalFirstPlayerPicker
+                      value={localFirstChoice}
+                      onChange={setLocalFirstChoice}
+                    />
+                  ) : (
+                    <>
+                      <PlaySetupSection label="CPUの強さ">
+                        <div className="flex justify-center gap-2">
+                          {(
+                            [
+                              ["easy", "弱"],
+                              ["normal", "普通"],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              aria-pressed={cpuDifficulty === value}
+                              className={setupPillClass(cpuDifficulty === value)}
+                              onClick={() => setCpuDifficulty(value)}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </PlaySetupSection>
+                      <LocalCpuHumanSeatPicker
+                        humanSeat={humanSeatPreference}
+                        onHumanSeatChange={setHumanSeatPreference}
+                      />
+                    </>
+                  )}
+                </PlaySetupStack>
+              )
+            : undefined
+        }
+      />
+    );
+  }
 
+  if (!activeCore) return null;
+
+  const { current, result, phase, holding, pool } = activeCore;
+  const roomPlayers = isOnline ? online.players : [];
   const winLine = result?.kind === "win" ? result.line : null;
   const winShared =
     result?.kind === "win" && winLine
-      ? sharedTraitLabels(state.board[winLine.cells[0]!]!, winLine.shared)
+      ? sharedTraitLabels(activeCore.board[winLine.cells[0]!]!, winLine.shared)
       : [];
 
   const action = cpuThinking
     ? "思考中…"
-    : phase === "place"
-      ? "置く場所を選んでください"
-      : "相手に渡す駒を選んでください";
+    : isOnline && !online.isMyTurn
+      ? "相手の手番です"
+      : phase === "place"
+        ? "置く場所を選んでください"
+        : "相手に渡す駒を選んでください";
 
   const placeTargets = new Set(
     phase === "place"
-      ? givenFourMoves(state).map((m) => (m.type === "place" ? m.index : -1))
+      ? givenFourMoves(activeCore).map((m) =>
+          m.type === "place" ? m.index : -1
+        )
       : []
   );
 
@@ -277,19 +437,48 @@ export function GivenFourGame() {
   const traitHint =
     inspected !== null ? shortTraitChips(inspected).join("・") : "\u00a0";
 
+  const isGameOver = Boolean(result);
+  const winners =
+    result?.kind === "win" ? [result.winner] : result?.kind === "draw" ? [] : null;
+  const replayProps = getOnlineResultReplayProps(
+    isOnline,
+    online,
+    () => online.handleRematch(startParams),
+    reset
+  );
+
   return (
     <div className={`${PLAY_STACK_CLASS} mx-auto max-w-lg`}>
       <style>{GIVEN_FOUR_FX_CSS}</style>
-      {result ? (
+      {isGameOver && winners !== null ? (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
-          winners={result.kind === "win" ? [result.winner] : []}
+          winners={winners}
+          draw={result?.kind === "draw"}
           winnersLabel={
-            result.kind === "win" ? playerLabel(result.winner) : undefined
+            result?.kind === "win"
+              ? playWinnersLabel(isOnline, roomPlayers, winners)
+              : undefined
           }
-          draw={result.kind === "draw"}
+          {...replayProps}
+          replayExtra={
+            isOnline && online.isHost ? (
+              <PlaySetupStack>
+                <SquareWinsPicker
+                  value={onlineSquareWins}
+                  onChange={onSquareWinsChange}
+                />
+                <OnlineFirstPlayerPicker
+                  players={online.players}
+                  value={firstPlayer}
+                  onChange={onFirstPlayerChange}
+                />
+              </PlaySetupStack>
+            ) : undefined
+          }
           details={
-            result.kind === "win" ? (
+            result?.kind === "win" ? (
               <p className="text-fg-muted">
                 揃った性質：
                 <span className="font-semibold text-accent">
@@ -302,19 +491,23 @@ export function GivenFourGame() {
               </p>
             )
           }
-          onReplay={startGame}
         />
       ) : (
         <TurnBanner
           compact
+          myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={current}
-          playerLabel={playerLabel(current)}
-          stats={state.squareWins ? "上級：2×2あり" : undefined}
+          playerLabel={localCpuTurnLabel(
+            matchKind,
+            current,
+            humanSeat,
+            playSeatLabel(isOnline, roomPlayers, current)
+          )}
+          stats={activeCore.squareWins ? "上級：2×2あり" : undefined}
           action={action}
         />
       )}
 
-      {/* 常時：いま置く駒の台座（TurnBanner直下） */}
       <div className="flex flex-col items-center gap-1">
         <p className="text-[11px] tracking-wide text-fg-muted">いま置く駒</p>
         <div
@@ -344,7 +537,6 @@ export function GivenFourGame() {
         </div>
       </div>
 
-      {/* 木製の盤 */}
       <div
         data-board
         className={boardFrameClass(
@@ -362,10 +554,10 @@ export function GivenFourGame() {
               className="grid h-full w-full gap-1.5"
               style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}
             >
-              {state.board.map((piece, index) => {
+              {activeCore.board.map((piece, index) => {
                 const row = Math.floor(index / SIZE);
                 const col = index % SIZE;
-                const canPlace = placeTargets.has(index) && humanTurn && !result;
+                const canPlace = placeTargets.has(index) && canAct && !result;
                 const highlighted = winLine?.cells.includes(index) ?? false;
                 const justPlaced = lastPlaced === index;
                 return (
@@ -411,7 +603,6 @@ export function GivenFourGame() {
         </div>
       </div>
 
-      {/* 決着の共通性質（固定高） */}
       <div
         className="flex min-h-9 items-center justify-center px-2 text-center"
         aria-live="polite"
@@ -425,7 +616,6 @@ export function GivenFourGame() {
         )}
       </div>
 
-      {/* 木のトレー：残りの駒 */}
       <div className="flex w-full flex-col gap-1.5">
         <p className="text-center text-[11px] text-fg-muted">
           渡す前の駒置き場（残り{pool.length}）
@@ -437,7 +627,7 @@ export function GivenFourGame() {
         >
           <div className="grid grid-cols-8 gap-1 rounded-xl bg-board-ink/35 p-1.5 shadow-[inset_0_4px_12px_rgba(0,0,0,0.45)] sm:grid-cols-8 sm:gap-1.5 sm:p-2">
             {pool.map((piece) => {
-              const canGive = phase === "give" && humanTurn && !result;
+              const canGive = phase === "give" && canAct && !result;
               const lifting = pendingGive === piece;
               return (
                 <button
@@ -478,7 +668,6 @@ export function GivenFourGame() {
           </div>
         </div>
 
-        {/* 性質ヒント（固定高・盤がずれない） */}
         <div
           className="flex min-h-7 items-center justify-center text-center text-xs text-fg-muted"
           aria-live="polite"
