@@ -26,6 +26,34 @@ export type SiteAnnouncement = {
  */
 export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
   {
+    id: "new-game-jirai-glico",
+    body:
+      "【新作】『地雷グリコ』リリース！青崎有吾の小説『地雷グリコ』の、地雷を伏せて石段を上るじゃんけん勝負（オンライン対戦は2人）",
+    href: "/games/jirai-glico",
+    startsAt: "2026-12-02",
+  },
+  {
+    id: "new-game-limited-element",
+    body:
+      "【新作】『限定ジャンケン』リリース！『賭博黙示録カイジ』の限定ジャンケンをもとにしたカード勝負（オンライン対戦は2人）",
+    href: "/games/limited-element",
+    startsAt: "2026-12-02",
+  },
+  {
+    id: "new-game-given-four",
+    body:
+      "【新作】『シェア四目』リリース！相手が選んだ駒を置き、性質のそろった4つを並べる対戦ゲーム。",
+    href: "/games/given-four",
+    startsAt: "2026-12-02",
+  },
+  {
+    id: "new-game-five-forms",
+    body:
+      "【新作】『五路の型札』リリース！型札のとおりに駒を動かし、相手の師範を狙う5×5の対戦ゲーム。",
+    href: "/games/five-forms",
+    startsAt: "2026-12-02",
+  },
+  {
     id: "new-game-hasami-shogi",
     body: "【新作】『はさみ将棋』リリース！相手の駒をはさんで取る9×9の対戦ゲーム。",
     href: "/games/hasami-shogi",
