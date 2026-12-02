@@ -1,7 +1,5 @@
 "use client";
 
-import { localSeatLabel } from "@/lib/local-seat-label";
-
 import {
   useCallback,
   useEffect,
@@ -12,23 +10,20 @@ import {
 } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
+import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
+import {
+  OnlineRoomGate,
+  shouldShowOnlineRoomGate,
+} from "@/components/play/shared/OnlineRoomGate";
+import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
+import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
-import {
-  PlaySetupCard,
-  PlaySetupSection,
-  setupPillClass,
-} from "@/components/play/shared/PlaySetupCard";
-import {
-  PlayModeLocalMatchTabs,
-  type LocalMatchSetupKind,
-} from "@/components/play/shared/PlayModeLocalMatchTabs";
-import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
-import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
-import {
-  LocalCpuHumanSeatPicker,
-  resolveHumanSeatPreference,
-  type HumanSeatPreference,
-} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import {
   CELL_FOCUS_CLASS,
@@ -55,7 +50,20 @@ import {
   usePrefersReducedMotion,
   type SenkaiFx,
 } from "@/components/play/senkai-senki/SenkaiFx";
-import { chooseMove, type CpuDifficulty } from "@/lib/play/senkai-senki/ai";
+import { usePlayStats } from "@/components/PlayStatsProvider";
+import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import {
+  useCpuTurnScheduler,
+  useLocalCpuMatch,
+  useStateRef,
+  localCpuTurnLabel,
+} from "@/hooks/useLocalCpuMatch";
+import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
+import type { SenkaiSenkiOnlineState } from "@/lib/online/move-types";
+import { playWinnersLabel, playSeatLabel } from "@/lib/local-seat-label";
+import type { PlayMode } from "@/lib/online/types";
+import { chooseMove } from "@/lib/play/senkai-senki/ai";
 import {
   applySenkaiAction,
   initialSenkaiSenki,
@@ -76,8 +84,15 @@ import {
 } from "@/lib/play/senkai-senki";
 import { playSfx } from "@/hooks/useSfx";
 
-type Phase = "setup" | "playing" | "game-over";
-type MatchKind = "pvp" | "cpu";
+type LocalPhase = "setup" | "playing" | "game-over";
+
+const SETUP_DESCRIPTION =
+  "砲塔の向きと役割が異なる戦車で、相手の指揮車を撃破する2人用ゲーム。軽戦車・重戦車は射撃、特攻車は体当たり、指揮車は8方向に動けます。";
+
+function visualFacing(facing: Facing, boardFlipped: boolean): Facing {
+  if (!boardFlipped) return facing;
+  return ((facing + 2) % 4) as Facing;
+}
 
 const FACING_DEG: Record<Facing, number> = {
   0: 0,
@@ -215,16 +230,19 @@ function PieceTokenImage({
 function RotateTokenBadge({
   owner,
   facing,
+  boardFlipped,
 }: {
   owner: SenkaiPiece["owner"];
   facing: Facing;
+  boardFlipped?: boolean;
 }) {
   const { fill } = getPlayerTurnStyle(owner);
+  const corner = visualFacing(facing, Boolean(boardFlipped));
   return (
     <span
       className={[
         "pointer-events-none absolute z-10 flex h-4 w-4 items-center justify-center rounded-sm",
-        ROTATE_TOKEN_CORNER[facing],
+        ROTATE_TOKEN_CORNER[corner],
       ].join(" ")}
       style={{
         color: fill,
@@ -247,15 +265,17 @@ function RotateTokenBadge({
 function PieceGlyph({
   piece,
   turn,
+  boardFlipped,
 }: {
   piece: SenkaiPiece;
   turn?: CSSProperties;
+  boardFlipped?: boolean;
 }) {
   const { fill } = getPlayerTurnStyle(piece.owner);
   return (
     <PieceTokenImage
       fill={fill}
-      facing={piece.facing}
+      facing={visualFacing(piece.facing, Boolean(boardFlipped))}
       type={piece.type}
       turn={turn}
     />
@@ -288,16 +308,23 @@ function playSenkaiSfx(
   }
 }
 
+function coreFromOnlineState(
+  onlineState: SenkaiSenkiOnlineState | null
+): SenkaiState | null {
+  if (!onlineState) return null;
+  const { phase: _phase, ...core } = onlineState;
+  return core;
+}
+
 export function SenkaiSenkiGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();
-  const [phase, setPhase] = useState<Phase>("setup");
-  const [setupMatchKind, setSetupMatchKind] =
-    useState<LocalMatchSetupKind>("pvp");
-  const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
-  const [humanSeatPreference, setHumanSeatPreference] =
-    useState<HumanSeatPreference>(0);
-  const [humanSeat, setHumanSeat] = useState<Player>(0);
-  const [matchKind, setMatchKind] = useState<MatchKind>("pvp");
+  const { onlineEnabled } = usePlayStats();
+  const online = useOnlineRoom("senkai-senki");
+  const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
+  const [mode, setMode] = useState<PlayMode>("local");
+  const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [state, setState] = useState<SenkaiState>(() => initialSenkaiSenki());
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -310,11 +337,63 @@ export function SenkaiSenkiGame() {
   const reducedMotion = usePrefersReducedMotion();
   const reducedRef = useRef(reducedMotion);
 
+  const isOnlinePlay =
+    online.phase === "playing" || online.phase === "finished";
+  const isOnline = isOnlinePlay;
+  const onlineState = online.gameState as SenkaiSenkiOnlineState | null;
+  const activeState: SenkaiState =
+    isOnline && onlineState
+      ? (coreFromOnlineState(onlineState) ?? state)
+      : state;
+
+  const activePhase: LocalPhase | "playing" | "game-over" =
+    isOnline && onlineState
+      ? onlineState.phase
+      : localPhase;
+
+  const {
+    matchKind,
+    cpuDifficulty,
+    setCpuDifficulty,
+    humanTurn: localCpuHumanTurn,
+    cpuThinking,
+    cpuSeat,
+    prepareLocalStart,
+    humanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
+  } = useLocalCpuMatch({
+    mode,
+    setPlayMode,
+    isOnline: isOnlinePlay,
+    localActive: localPhase === "playing" || localPhase === "game-over",
+    gameOver: localPhase === "game-over",
+    turnPlayer: activeState.current,
+  });
+
+  const localSnapshotRef = useStateRef(state);
+
   useEffect(() => {
     reducedRef.current = reducedMotion;
   }, [reducedMotion]);
 
-  /** 行動を適用し、前後の state の差から演出を出す（人・CPU 共通） */
+  useEffect(() => {
+    if (
+      online.room?.code &&
+      (online.phase === "waiting" || online.phase === "playing")
+    ) {
+      setPlayMode({ mode: "online", roomCode: online.room.code });
+    }
+  }, [online.room?.code, online.phase, setPlayMode]);
+
+  useEffect(() => {
+    if (!isOnline || !onlineState) return;
+    if (onlineState.lockedAfterRotate !== null) {
+      setSelectedId(onlineState.lockedAfterRotate);
+    }
+  }, [isOnline, onlineState, onlineState?.lockedAfterRotate]);
+
+  /** 行動を適用し、前後の state の差から演出を出す（ローカル・CPU） */
   const commitAction = useCallback(
     (prev: SenkaiState, pieceId: number, action: SenkaiAction) => {
       const next = applySenkaiAction(prev, pieceId, action);
@@ -336,7 +415,7 @@ export function SenkaiSenkiGame() {
       setState(next);
       setSelectedId(next.lockedAfterRotate);
       setNotice(null);
-      if (next.gameOver) setPhase("game-over");
+      if (next.gameOver) setLocalPhase("game-over");
       return next;
     },
     []
@@ -351,7 +430,6 @@ export function SenkaiSenkiGame() {
     return () => window.clearTimeout(t);
   }, [fx]);
 
-  // 体当たり・指揮車撃破で盤だけを揺らす（ページ全体は動かさない）
   useEffect(() => {
     const board = boardRef.current;
     if (!fx || !board) return;
@@ -379,119 +457,129 @@ export function SenkaiSenkiGame() {
     stateRef.current = state;
   }, [state]);
 
-  const cpuSeat: Player = humanSeat === 0 ? 1 : 0;
+  const startLocal = useCallback(
+    (kind: LocalMatchSetupKind) => {
+      recordLocalPlay();
+      prepareLocalStart(kind);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setState({ ...initialSenkaiSenki(), current: starter });
+      setSelectedId(null);
+      setNotice(null);
+      setFx(null);
+      setWreckCell(null);
+      setLocalPhase("playing");
+    },
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
+  );
 
-  const startGame = useCallback(() => {
-    recordLocalPlay();
-    setMatchKind(setupMatchKind);
-    const seat = resolveHumanSeatPreference(humanSeatPreference);
-    setHumanSeat(seat);
-    setPlayMode(
-      setupMatchKind === "cpu"
-        ? { mode: "cpu", humanSeat: seat }
-        : { mode: "local" }
-    );
-    setState(initialSenkaiSenki());
-    setSelectedId(null);
-    setNotice(null);
-    setFx(null);
-    setWreckCell(null);
-    setPhase("playing");
-  }, [recordLocalPlay, setPlayMode, setupMatchKind, humanSeatPreference]);
+  const applyCpuSenkai = useCallback(
+    (
+      snapshot: SenkaiState,
+      move: { pieceId: number; action: SenkaiAction }
+    ) => {
+      if (localPhase !== "playing") return;
+      commitAction(snapshot, move.pieceId, move.action);
+    },
+    [localPhase, commitAction]
+  );
 
-  const humanTurn =
-    matchKind !== "cpu" || (phase === "playing" && state.current === humanSeat);
-  const cpuThinking =
-    matchKind === "cpu" &&
-    phase === "playing" &&
-    !state.gameOver &&
-    state.current === cpuSeat;
+  useCpuTurnScheduler({
+    enabled: cpuThinking,
+    difficulty: cpuDifficulty,
+    state,
+    stateRef: localSnapshotRef,
+    chooseMove: (snapshot, difficulty) => chooseMove(snapshot, difficulty),
+    applyMove: applyCpuSenkai,
+    canActOnSnapshot: (snapshot) =>
+      snapshot.current === cpuSeat && !snapshot.gameOver,
+  });
 
-  useEffect(() => {
-    if (!cpuThinking) return;
+  const canAct = isOnline
+    ? online.isMyTurn
+    : localCpuHumanTurn && !cpuThinking;
 
-    const delayMs =
-      cpuDifficulty === "hard"
-        ? 550 + Math.random() * 250
-        : cpuDifficulty === "normal"
-          ? 400 + Math.random() * 250
-          : 300 + Math.random() * 200;
-
-    const timer = window.setTimeout(() => {
-      const snapshot = stateRef.current;
-      if (snapshot.gameOver || snapshot.current !== cpuSeat) return;
-      const choice = chooseMove(snapshot, cpuDifficulty);
-      if (!choice) return;
-      commitAction(snapshot, choice.pieceId, choice.action);
-    }, delayMs);
-
-    return () => window.clearTimeout(timer);
-  }, [cpuThinking, cpuSeat, cpuDifficulty, state, commitAction]);
-
-  const actingPieceId = state.lockedAfterRotate ?? selectedId;
+  const actingPieceId = activeState.lockedAfterRotate ?? selectedId;
 
   const selectedPiece =
-    actingPieceId !== null ? state.pieces[actingPieceId] ?? null : null;
+    actingPieceId !== null ? activeState.pieces[actingPieceId] ?? null : null;
 
   const moveTargets = useMemo(() => {
-    if (actingPieceId === null || phase !== "playing" || state.gameOver) {
+    if (
+      actingPieceId === null ||
+      activePhase !== "playing" ||
+      activeState.gameOver
+    ) {
       return [];
     }
-    return legalMovesForPiece(state, actingPieceId);
-  }, [actingPieceId, phase, state]);
+    return legalMovesForPiece(activeState, actingPieceId);
+  }, [actingPieceId, activePhase, activeState]);
 
   const shootIdx = useMemo(() => {
-    if (actingPieceId === null || phase !== "playing") return null;
-    return shootTarget(state, actingPieceId);
-  }, [actingPieceId, phase, state]);
+    if (actingPieceId === null || activePhase !== "playing") return null;
+    return shootTarget(activeState, actingPieceId);
+  }, [actingPieceId, activePhase, activeState]);
 
   const rotateOptions = useMemo(() => {
     if (actingPieceId === null) return [];
-    return legalRotationFacings(state, actingPieceId);
-  }, [actingPieceId, state]);
+    return legalRotationFacings(activeState, actingPieceId);
+  }, [actingPieceId, activeState]);
 
   const showRotateControls = Boolean(
-    state.lockedAfterRotate === null &&
+    activeState.lockedAfterRotate === null &&
       selectedPiece &&
       actingPieceId !== null &&
       selectedPiece.id === actingPieceId &&
-      rotateOptions.length > 0
+      rotateOptions.length > 0 &&
+      canAct
   );
 
   const apply = useCallback(
-    (pieceId: number, action: Parameters<typeof applySenkaiAction>[2]) => {
+    (pieceId: number, action: SenkaiAction) => {
+      if (isOnline) {
+        void online.handleMove({ type: "senkai-senki", pieceId, action });
+        setNotice(null);
+        if (action.kind !== "rotate") {
+          setSelectedId(null);
+        }
+        return true;
+      }
       return commitAction(state, pieceId, action) !== null;
     },
-    [state, commitAction]
+    [isOnline, online, state, commitAction]
   );
 
-  const currentPlayer = state.current;
+  const mySeat = isOnline ? online.mySeat : activeState.current;
+  const currentPlayer = activeState.current;
+
   const onCell = useCallback(
     (index: number) => {
-      if (phase !== "playing" || state.gameOver || !humanTurn) return;
-      const occupant = state.cells[index];
-      const piece = occupant !== null ? state.pieces[occupant] : null;
+      if (activePhase !== "playing" || activeState.gameOver || !canAct) return;
+      if (isOnline && activeState.current !== mySeat) return;
 
-      const actingId = state.lockedAfterRotate ?? selectedId;
+      const occupant = activeState.cells[index];
+      const piece = occupant !== null ? activeState.pieces[occupant] : null;
+      const actingId = activeState.lockedAfterRotate ?? selectedId;
 
-      if (state.lockedAfterRotate !== null) {
+      if (activeState.lockedAfterRotate !== null) {
         if (
           piece &&
           piece.owner === currentPlayer &&
-          piece.id !== state.lockedAfterRotate
+          piece.id !== activeState.lockedAfterRotate
         ) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
           playSfx("error");
           return;
         }
-        if (selectedId !== state.lockedAfterRotate) {
-          setSelectedId(state.lockedAfterRotate);
+        if (selectedId !== activeState.lockedAfterRotate) {
+          setSelectedId(activeState.lockedAfterRotate);
         }
       } else if (selectedId === null) {
         if (!piece || piece.owner !== currentPlayer) {
-          setNotice(
-            piece ? "自分の駒を選んでください。" : "空のマスです。"
-          );
+          setNotice(piece ? "自分の駒を選んでください。" : "空のマスです。");
+          if (piece) playSfx("error");
           return;
         }
         setSelectedId(occupant);
@@ -500,7 +588,7 @@ export function SenkaiSenkiGame() {
       }
 
       if (actingId !== null && piece && piece.id === actingId) {
-        if (state.lockedAfterRotate === actingId) {
+        if (activeState.lockedAfterRotate === actingId) {
           setNotice("旋回後は同じ駒で移動または射撃してください。");
           playSfx("error");
           return;
@@ -530,7 +618,7 @@ export function SenkaiSenkiGame() {
       if (
         piece &&
         piece.owner === currentPlayer &&
-        state.lockedAfterRotate === null
+        activeState.lockedAfterRotate === null
       ) {
         setSelectedId(piece.id);
         setNotice(null);
@@ -541,23 +629,22 @@ export function SenkaiSenkiGame() {
       playSfx("error");
     },
     [
-      phase,
-      state.gameOver,
-      state.cells,
-      state.pieces,
+      activePhase,
+      activeState,
+      canAct,
+      isOnline,
+      mySeat,
       currentPlayer,
-      state.lockedAfterRotate,
       selectedId,
       moveTargets,
       shootIdx,
       apply,
-      humanTurn,
     ]
   );
 
   const onRotateArrow = useCallback(
     (facing: Facing) => {
-      if (!humanTurn) return;
+      if (!canAct) return;
       if (selectedId === null) return;
       if (!rotateOptions.includes(facing)) {
         setNotice("その向きには旋回できません。");
@@ -569,90 +656,144 @@ export function SenkaiSenkiGame() {
         playSfx("error");
       }
     },
-    [selectedId, rotateOptions, apply, humanTurn]
+    [selectedId, rotateOptions, apply, canAct]
   );
 
-  const backToSetup = useCallback(() => {
-    setPhase("setup");
-    setSetupMatchKind("pvp");
+  const { reset: resetOnline } = online;
+  const reset = useCallback(() => {
+    resetOnline();
+    setLocalPhase("setup");
+    setMode("local");
+    setSelectedId(null);
+    setNotice(null);
+    setFx(null);
+    setWreckCell(null);
+    setState(initialSenkaiSenki());
     setPlayMode({ mode: "local" });
-  }, [setPlayMode]);
-  usePlaySetupNavigation(phase === "setup", backToSetup);
+  }, [resetOnline, setPlayMode]);
 
-  const setupDescription =
-    "砲塔の向きと役割が異なる戦車で、相手の指揮車を撃破する2人用ゲーム。軽戦車・重戦車は射撃、特攻車は体当たり、指揮車は8方向に動けます。";
+  const isSetupScreen =
+    (localPhase === "setup" && online.phase === "idle") ||
+    online.phase === "waiting";
+  usePlaySetupNavigation(isSetupScreen, reset);
 
-  if (phase === "setup") {
+  if (shouldShowOnlineRoomGate(online)) {
     return (
-      <PlaySetupCard title="砲塔戦棋" description={setupDescription}>
-        <PlayModeLocalOnlineTabs
-          mode="local"
-          onModeChange={() => {}}
-          onlineSupported={false}
-        />
-        <PlayModeLocalMatchTabs
-          kind={setupMatchKind}
-          onKindChange={setSetupMatchKind}
-          cpuSupported
-        />
-        {setupMatchKind === "cpu" ? (
-          <>
-            <PlaySetupSection label="CPUの強さ">
-              <CpuDifficultyPicker
-                value={cpuDifficulty}
-                onChange={setCpuDifficulty}
-              />
-            </PlaySetupSection>
-            <LocalCpuHumanSeatPicker
-              humanSeat={humanSeatPreference}
-              onHumanSeatChange={setHumanSeatPreference}
-            />
-          </>
-        ) : null}
-        <button type="button" onClick={startGame} className="btn-game">
-          ゲーム開始
-        </button>
-      </PlaySetupCard>
+      <OnlineRoomGate
+        online={online}
+        onStart={() => online.handleStart({ firstPlayer })}
+        extra={
+          <OnlineFirstPlayerPicker
+            players={online.players}
+            value={firstPlayer}
+            onChange={online.isHost ? onFirstPlayerChange : undefined}
+            readOnly={!online.isHost}
+          />
+        }
+      />
     );
   }
 
-  const isGameOver = phase === "game-over" && state.winner !== null;
-  const boardLocked = isGameOver || !humanTurn;
+  if (localPhase === "setup" && online.phase === "idle") {
+    return (
+      <OnlineSetupPanel
+        title="砲塔戦棋"
+        description={SETUP_DESCRIPTION}
+        mode={mode}
+        onModeChange={setMode}
+        onlineSupported={onlineEnabled}
+        onCreateRoom={(displayName) => online.handleCreate(displayName)}
+        onJoinRoom={online.handleJoin}
+        onStartLocal={startLocal}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+            />
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
+        loading={online.loading}
+        initialJoinCode={online.joinCodeFromUrl}
+        error={online.error}
+      />
+    );
+  }
+
+  const boardFlipped = isOnline && online.mySeat === 1;
+  const roomPlayers = isOnline ? online.players : [];
+  const isGameOver = activePhase === "game-over" && activeState.winner !== null;
+  const boardLocked = isGameOver || !canAct;
+
+  const replayProps = getOnlineResultReplayProps(
+    isOnline,
+    online,
+    () => online.handleRematch({ firstPlayer }),
+    reset
+  );
 
   return (
     <div className={PLAY_STACK_CLASS}>
-      {isGameOver && state.winner !== null && state.winReason && (
+      {isGameOver && activeState.winner !== null && activeState.winReason && (
         <ResultPanel
+          sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
-          winners={[state.winner]}
-          onReplay={backToSetup}
+          winners={[activeState.winner]}
+          winnersLabel={
+            isOnline
+              ? playWinnersLabel(isOnline, roomPlayers, [activeState.winner])
+              : undefined
+          }
+          {...replayProps}
+          replayExtra={
+            isOnline && online.isHost ? (
+              <OnlineFirstPlayerPicker
+                players={online.players}
+                value={firstPlayer}
+                onChange={onFirstPlayerChange}
+              />
+            ) : undefined
+          }
           details={
-            <p className="text-fg-muted">{winReasonLabel(state.winReason)}</p>
+            <p className="text-fg-muted">
+              {winReasonLabel(activeState.winReason)}
+            </p>
           }
         />
       )}
 
       {!isGameOver && (
         <TurnBanner
-          playerIndex={state.current}
-          playerLabel={
-            matchKind === "cpu" && state.current === cpuSeat
-              ? "CPU"
-              : matchKind === "cpu" && state.current === humanSeat
-                ? "あなた"
-                : localSeatLabel(state.current)
-          }
+          myTurn={isOnline ? online.isMyTurn : undefined}
+          playerIndex={activeState.current}
+          playerLabel={localCpuTurnLabel(
+            matchKind,
+            activeState.current,
+            humanSeat,
+            playSeatLabel(isOnline, roomPlayers, activeState.current)
+          )}
           action={
             cpuThinking
               ? "CPUの手番…"
-              : turnActionText(selectedPiece, {
-                  lockedAfterRotate: state.lockedAfterRotate !== null,
-                  edgeStuck:
-                    actingPieceId !== null && isEdgeStuck(state, actingPieceId),
-                  canRotate: rotateOptions.length > 0,
-                })
+              : isOnline && !online.isMyTurn
+                ? "相手の手番です"
+                : turnActionText(selectedPiece, {
+                    lockedAfterRotate: activeState.lockedAfterRotate !== null,
+                    edgeStuck:
+                      actingPieceId !== null &&
+                      isEdgeStuck(activeState, actingPieceId),
+                    canRotate: rotateOptions.length > 0,
+                  })
           }
-          notice={humanTurn ? (notice ?? undefined) : undefined}
+          notice={canAct ? (notice ?? undefined) : undefined}
           subtitleLines={2}
         />
       )}
@@ -661,92 +802,125 @@ export function SenkaiSenkiGame() {
       <div
         ref={boardRef}
         data-board
-        className={boardFrameClass("space", "grid w-full max-w-sm gap-1 p-2 sm:max-w-md sm:p-2.5")}
-        style={{ gridTemplateColumns: `repeat(${SS_COLS}, minmax(0, 1fr))` }}
+        className={boardFrameClass(
+          "space",
+          "w-full max-w-sm p-2 sm:max-w-md sm:p-2.5"
+        )}
         aria-label="砲塔戦棋の盤面"
       >
-        {state.cells.map((cellId, index) => {
-          const piece = cellId !== null ? state.pieces[cellId] : null;
-          const isMove = moveTargets.includes(index);
-          const isShoot = shootIdx === index;
-          const isSelected =
-            cellId !== null &&
-            actingPieceId !== null &&
-            cellId === actingPieceId;
-          const { row } = ssCoord(index);
-          const isCenterRow = row === 2;
+        <div
+          className={[
+            "relative grid w-full gap-1",
+            boardFlipped ? "rotate-180" : "",
+          ].join(" ")}
+          style={{ gridTemplateColumns: `repeat(${SS_COLS}, minmax(0, 1fr))` }}
+        >
+          {activeState.cells.map((cellId, index) => {
+            const piece = cellId !== null ? activeState.pieces[cellId] : null;
+            const isMove = moveTargets.includes(index);
+            const isShoot = shootIdx === index;
+            const isSelected =
+              cellId !== null &&
+              actingPieceId !== null &&
+              cellId === actingPieceId;
+            const { row } = ssCoord(index);
+            const isCenterRow = row === 2;
 
-          return (
-            <button
-              key={index}
-              ref={(el) => {
-                cellRefs.current[index] = el;
-              }}
-              type="button"
-              disabled={boardLocked}
-              onClick={() => onCell(index)}
-              className={[
-                "relative flex aspect-square items-center justify-center rounded-md border shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]",
-                CELL_HOVER_CLASS,
-                CELL_FOCUS_CLASS,
-                isCenterRow
-                  ? "bg-gradient-to-br from-indigo-900/50 to-indigo-950/60"
-                  : "bg-gradient-to-br from-surface-overlay to-surface-raised",
-                "border-surface-border/70",
-                isSelected ? SELECTED_RING_CLASS : "",
-                isMove && !isShoot ? "ring-2 ring-emerald-500/80 bg-emerald-950/40" : "",
-                isShoot ? "ring-2 ring-orange-500 bg-orange-950/50" : "",
-                showRotateControls && isSelected
-                  ? "ring-2 ring-amber-400/70"
-                  : "",
-              ].join(" ")}
-            >
-              {wreckCell === index ? <CommandWreck /> : null}
-              {!piece && isMove && !isShoot ? (
-                <span className={`${LEGAL_DOT_CLASS} h-[22%] w-[22%] bg-emerald-300/90`} aria-hidden />
-              ) : null}
-              {piece ? (
-                <>
-                  <span
-                    key={fx && fx.actor.id === piece.id ? `fx${fx.id}` : "still"}
-                    className="ss-anim pointer-events-none absolute inset-0 flex items-center justify-center"
-                    style={actorWrapperStyle(fx, piece.id)}
-                  >
-                    <PieceGlyph piece={piece} turn={turnStyle(fx, piece)} />
-                    {piece.rotateToken && pieceHasFacing(piece.type) ? (
-                      <RotateTokenBadge owner={piece.owner} facing={piece.facing} />
-                    ) : null}
-                  </span>
-                  {showRotateControls && isSelected
-                    ? rotateOptions.map((facing) => (
-                        <button
-                          key={facing}
-                          type="button"
-                          disabled={boardLocked}
-                          aria-label={`${FACING_LABEL[facing]}向きへ旋回`}
-                          className={[
-                            "absolute z-20 flex h-6 w-6 items-center justify-center rounded-md border border-amber-400/80 bg-amber-950/90 text-amber-200 shadow-md hover:bg-amber-900",
-                            ROTATE_HIT[facing],
-                          ].join(" ")}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRotateArrow(facing);
-                          }}
-                        >
-                          <RotateFacingIcon facing={facing} />
-                        </button>
-                      ))
-                    : null}
-                </>
-              ) : null}
-            </button>
-          );
-        })}
-        {fx ? <SenkaiFxOverlay key={fx.id} fx={fx} /> : null}
+            return (
+              <button
+                key={index}
+                ref={(el) => {
+                  cellRefs.current[index] = el;
+                }}
+                type="button"
+                disabled={boardLocked}
+                onClick={() => onCell(index)}
+                className={[
+                  "relative flex aspect-square items-center justify-center rounded-md border shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]",
+                  CELL_HOVER_CLASS,
+                  CELL_FOCUS_CLASS,
+                  isCenterRow
+                    ? "bg-gradient-to-br from-indigo-900/50 to-indigo-950/60"
+                    : "bg-gradient-to-br from-surface-overlay to-surface-raised",
+                  "border-surface-border/70",
+                  isSelected ? SELECTED_RING_CLASS : "",
+                  isMove && !isShoot
+                    ? "ring-2 ring-emerald-500/80 bg-emerald-950/40"
+                    : "",
+                  isShoot ? "ring-2 ring-orange-500 bg-orange-950/50" : "",
+                  showRotateControls && isSelected
+                    ? "ring-2 ring-amber-400/70"
+                    : "",
+                ].join(" ")}
+              >
+                <span
+                  className={`contents ${boardFlipped ? "[&>*]:rotate-180" : ""}`}
+                >
+                  {wreckCell === index ? <CommandWreck /> : null}
+                  {!piece && isMove && !isShoot ? (
+                    <span
+                      className={`${LEGAL_DOT_CLASS} h-[22%] w-[22%] bg-emerald-300/90`}
+                      aria-hidden
+                    />
+                  ) : null}
+                  {piece ? (
+                    <>
+                      <span
+                        key={
+                          fx && fx.actor.id === piece.id ? `fx${fx.id}` : "still"
+                        }
+                        className="ss-anim pointer-events-none absolute inset-0 flex items-center justify-center"
+                        style={actorWrapperStyle(fx, piece.id)}
+                      >
+                        <PieceGlyph
+                          piece={piece}
+                          turn={turnStyle(fx, piece)}
+                          boardFlipped={boardFlipped}
+                        />
+                        {piece.rotateToken && pieceHasFacing(piece.type) ? (
+                          <RotateTokenBadge
+                            owner={piece.owner}
+                            facing={piece.facing}
+                            boardFlipped={boardFlipped}
+                          />
+                        ) : null}
+                      </span>
+                      {showRotateControls && isSelected
+                        ? rotateOptions.map((facing) => {
+                            const showFacing = visualFacing(facing, boardFlipped);
+                            return (
+                              <button
+                                key={facing}
+                                type="button"
+                                disabled={boardLocked}
+                                aria-label={`${FACING_LABEL[facing]}向きへ旋回`}
+                                className={[
+                                  "absolute z-20 flex h-6 w-6 items-center justify-center rounded-md border border-amber-400/80 bg-amber-950/90 text-amber-200 shadow-md hover:bg-amber-900",
+                                  ROTATE_HIT[showFacing],
+                                ].join(" ")}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRotateArrow(facing);
+                                }}
+                              >
+                                <RotateFacingIcon facing={showFacing} />
+                              </button>
+                            );
+                          })
+                        : null}
+                    </>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+          {fx ? <SenkaiFxOverlay key={fx.id} fx={fx} /> : null}
+        </div>
       </div>
 
       <p className="text-center text-xs text-fg-subtle">
         緑＝移動・体当たり · 橙＝射撃 · 縁の矢印＝旋回 · 色付き↻＝旋回権
+        {boardFlipped ? " · 自分側を手前に表示" : ""}
       </p>
     </div>
   );
