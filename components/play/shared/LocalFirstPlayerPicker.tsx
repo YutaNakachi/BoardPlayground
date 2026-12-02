@@ -46,7 +46,9 @@ export function LocalFirstPlayerPicker({
   const seats = Array.from({ length: seatCount }, (_, i) => i);
 
   return (
-    <PlaySetupSection label="どちらから始める？">
+    <PlaySetupSection
+      label={seatCount >= 3 ? "どの色から始める？" : "どちらから始める？"}
+    >
       <div className="flex flex-wrap justify-center gap-2">
         {seats.map((seat) => {
           const colorIndex = colorIndexForSeat?.(seat) ?? seat;
