@@ -382,6 +382,7 @@ export function BrandubhGame() {
           replayExtra={
             isOnline && online.isHost ? (
               <OnlineAttackSeatPicker
+                label="再戦の攻め側"
                 players={roomPlayers}
                 value={attackSeat}
                 onChange={onAttackSeatChange}

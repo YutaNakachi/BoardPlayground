@@ -9,6 +9,7 @@ type Props = {
   value: AttackSeat;
   onChange?: (seat: AttackSeat) => void;
   readOnly?: boolean;
+  label?: string;
 };
 
 export function OnlineAttackSeatPicker({
@@ -16,6 +17,7 @@ export function OnlineAttackSeatPicker({
   value,
   onChange,
   readOnly = false,
+  label = "攻め側",
 }: Props) {
   const defendSeat: AttackSeat = value === 0 ? 1 : 0;
   const name = (seat: AttackSeat) =>
@@ -23,7 +25,7 @@ export function OnlineAttackSeatPicker({
 
   return (
     <div className="space-y-2">
-      <p className="text-center text-xs text-fg-muted">攻め側</p>
+      <p className="text-center text-xs text-fg-muted">{label}</p>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
           {name(value)}：攻め側
