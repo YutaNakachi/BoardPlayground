@@ -11,6 +11,7 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
+import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
 import { createInitialState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
 import { startRoomGameAtomic } from "@/lib/online/room-commit";
@@ -178,10 +179,11 @@ export async function POST(request: Request, { params }: Params) {
       return NextResponse.json({ error: "Invalid firstPlayer" }, { status: 400 });
     }
     initialState = createInitialState(room.game_slug, gameOptions, maxPlayers);
+    if (room.game_slug === "jirai-glico") secretsPayload = initialJiraiSecrets();
   }
 
   const openingSeat =
-    room.game_slug === "king-and-spy"
+    isOnlineSecretGame(room.game_slug)
       ? null
       : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
 
@@ -204,7 +206,8 @@ export async function POST(request: Request, { params }: Params) {
     if (started.reason === "not-startable") {
       return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
     }
-    console.error("[rooms/start]", started.message);
+    if (isOnlineSecretGame(room.game_slug)) console.error("[rooms/start] secret game commit failed");
+    else console.error("[rooms/start]", started.message);
     return NextResponse.json(
       {
         error: started.missingMigration

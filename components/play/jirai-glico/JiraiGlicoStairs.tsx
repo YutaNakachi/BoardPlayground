@@ -9,6 +9,8 @@ type Props = {
   goal?: boolean;
   jumping?: number | null;
   falling?: boolean;
+  playerLabels?: readonly [string, string];
+  mineLabels?: readonly [string, string];
 };
 
 const steps = Array.from({ length: GOAL_STEP + 1 }, (_, index) => GOAL_STEP - index);
@@ -20,12 +22,12 @@ function point(step: number) {
   return { x: 102 + 342 * progress, y: 324 - 233 * progress, w: 74 - 43 * progress };
 }
 
-export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, goal, jumping, falling }: Props) {
+export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, goal, jumping, falling, playerLabels = ["先手", "後手"], mineLabels }: Props) {
   const id = SVG_ID;
   const blast = explodeStep == null ? null : point(explodeStep);
   return (
     <svg viewBox="0 0 560 352" className="block w-full rounded-2xl border border-surface-border"
-      role="img" aria-label={`神社の石段。先手${Math.min(positions[0], GOAL_STEP)}段、後手${Math.min(positions[1], GOAL_STEP)}段`}>
+      role="img" aria-label={`神社の石段。${playerLabels[0]}${Math.min(positions[0], GOAL_STEP)}段、${playerLabels[1]}${Math.min(positions[1], GOAL_STEP)}段`}>
       <defs>
         <linearGradient id={id + "sky"} x2="0%" y2="100%">
           <stop stopColor="hsl(240 26% 17%)" />
@@ -90,13 +92,17 @@ export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, g
         })}
         {ownMines.map((step) => {
           const { x, y } = point(step);
-          return <path key={step} d={`M${x} ${y - 4}l6 5-6 5-6-5Z`} fill="hsl(38 94% 74%)" stroke="hsl(20 32% 25%)" />;
+          return <path key={step} d={`M${x} ${y - 4}l6 5-6 5-6-5Z`} fill="hsl(38 94% 74%)" stroke="hsl(20 32% 25%)">
+            {mineLabels && <title>{`あなたの地雷：${step}段`}</title>}
+          </path>;
         })}
         {revealed.map((mine) => {
           const { x, y } = point(mine.step);
           const cx = x + (mine.owner === 0 ? -10 : 10);
           return <ellipse key={`${mine.owner}-${mine.step}`} cx={cx} cy={y + 2}
-            rx={mine.disabled ? 9 : 5} ry="3.5" fill={mine.disabled ? "hsl(270 9% 15%)" : "hsl(38 90% 76%)"} />;
+            rx={mine.disabled ? 9 : 5} ry="3.5" fill={mine.disabled ? "hsl(270 9% 15%)" : "hsl(38 90% 76%)"}>
+            {mineLabels && <title>{`${mineLabels[mine.owner]}の地雷：${mine.step}段`}</title>}
+          </ellipse>;
         })}
         {positions.map((step, player) => {
           const { x, y } = point(step);

@@ -102,8 +102,7 @@ export async function POST(request: Request, { params }: Params) {
       db,
       id,
       room.game_slug,
-      baseState,
-      stateRow.version,
+      expectedVersion,
       player.seat_index,
       move
     );
@@ -121,7 +120,7 @@ export async function POST(request: Request, { params }: Params) {
         version: secretResult.newVersion,
         currentPlayer: secretResult.currentPlayer,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const result = applyMove(

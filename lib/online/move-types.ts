@@ -121,7 +121,11 @@ export type OverheatOnlineState = OverheatState & {
   phase: "playing" | "game-over";
 };
 
+import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import type { JankenHand } from "@/lib/play/jirai-glico";
+
 export type GameState =
+  | JiraiGlicoOnlineState
   | ReversiState
   | TttState
   | GomokuState
@@ -140,6 +144,8 @@ export type GameState =
   | OverheatOnlineState;
 
 export type MovePayload =
+  | { type: "jirai-mines"; steps: number[] }
+  | { type: "jirai-hand"; hand: JankenHand }
   | { type: "place"; index: number }
   | { type: "drop"; col: number }
   | { type: "nim"; heapIndex: number; count: number }

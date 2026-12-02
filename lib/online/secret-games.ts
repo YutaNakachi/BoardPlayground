@@ -1,6 +1,4 @@
-import type { OnlineGameSlug } from "./types";
-
-export const ONLINE_SECRET_GAME_SLUGS = ["king-and-spy"] as const;
+export const ONLINE_SECRET_GAME_SLUGS = ["king-and-spy", "jirai-glico"] as const;
 
 export type OnlineSecretGameSlug = (typeof ONLINE_SECRET_GAME_SLUGS)[number];
 

@@ -75,7 +75,7 @@ export function OnlineSetupPanel({
   const [displayName, setDisplayName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
-  const [action, setAction] = useState<"create" | "join">("create");
+  const [action, setAction] = useState<"create" | "join">(initialJoinCode ? "join" : "create");
 
   const urlJoinPrefill =
     Boolean(initialJoinCode) && action !== "create";

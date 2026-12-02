@@ -4,6 +4,7 @@ import type {
   KingAndSpySecrets,
   KingAndSpyViewState,
 } from "@/lib/play/king-and-spy/types";
+import { projectJiraiGlico, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { isOnlineSecretGame } from "./secret-games";
 import type { GameState } from "./moves";
 
@@ -15,6 +16,9 @@ export function projectGameStateForSeat(
 ): GameState {
   if (!isOnlineSecretGame(slug)) {
     return state;
+  }
+  if (slug === "jirai-glico") {
+    return projectJiraiGlico(state as JiraiGlicoOnlineState, secretsPayload as Parameters<typeof projectJiraiGlico>[1], seatIndex);
   }
   if (slug === "king-and-spy") {
     const secrets = secretsPayload as KingAndSpySecrets | null;

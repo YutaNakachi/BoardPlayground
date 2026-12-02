@@ -13,6 +13,7 @@ import { dejarikAdapter, dejarikTurnSeat } from "./move-adapters/dejarik";
 import { miniShogiAdapter } from "./move-adapters/mini-shogi";
 import { ludoAdapter, ludoSeatForPlayer } from "./move-adapters/ludo";
 import { nebulaLinkAdapter } from "./move-adapters/nebula-link";
+import { jiraiGlicoAdapter } from "./move-adapters/jirai-glico";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
 import type {
@@ -65,6 +66,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "ludo": ludoAdapter,
   "nebula-link": nebulaLinkAdapter,
   "king-and-spy": kingAndSpyAdapter,
+  "jirai-glico": jiraiGlicoAdapter,
   "overheat-chicken": overheatChickenAdapter,
 };
 
