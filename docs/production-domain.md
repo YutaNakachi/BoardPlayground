@@ -218,6 +218,25 @@ Gmail → **設定** → **一般** → **署名** に、contact@ 用として�
 
 ---
 
+## ルールページからプレイ画面へのクリック計測
+
+本番デプロイ前に、Supabase に `015_rule_play_clicks.sql` を適用します。公開済みゲームのルールページにある上下のプレイボタンを対象に、日本時間のクリック回数を日別・ゲーム別に記録します。
+
+Supabase の SQL Editor で直近28日分（当日を含む）を確認できます。
+
+```sql
+select game_slug, sum(click_count) as clicks
+from public.game_rule_play_clicks_daily
+where click_date between (now() at time zone 'Asia/Tokyo')::date - 27
+                     and (now() at time zone 'Asia/Tokyo')::date
+group by game_slug
+order by clicks desc, game_slug;
+```
+
+クリックが記録されていないゲームは結果に表示されません。同じ人による複数回のクリックも含み、プレイ開始回数とは別に集計します。
+
+---
+
 ## コードとの関係
 
 | 項目 | 場所 |

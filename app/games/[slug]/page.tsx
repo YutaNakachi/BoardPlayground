@@ -7,6 +7,7 @@ import { GameRulesOnlineBadge } from "@/components/GameRulesOnlineBadge";
 import { PageContainer } from "@/components/PageContainer";
 import { OriginChip } from "@/components/OriginChip";
 import { GameRulesView } from "@/components/rules/GameRulesView";
+import { RulesPlayLink } from "@/components/rules/RulesPlayLink";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -74,7 +75,7 @@ export default async function GameDetailPage({ params }: Props) {
   const playable = game.status === "playable";
   const rulesIntro = getGameRulesIntro(game);
   const playLabel = rulesIntro ? "無料で遊ぶ" : "遊ぶ！";
-  const playHref = `/play/${game.slug}`;
+  const trackPlayClick = game.listed && process.env.VERCEL_ENV === "production";
   const path = `/games/${game.slug}`;
 
   return (
@@ -130,12 +131,13 @@ export default async function GameDetailPage({ params }: Props) {
             </span>
           </h1>
           {playable ? (
-            <Link
-              href={playHref}
+            <RulesPlayLink
+              slug={game.slug}
+              trackClick={trackPlayClick}
               className="btn-play inline-flex min-h-11 w-full shrink-0 items-center justify-center px-8 py-3 text-base sm:w-auto"
             >
               {playLabel}
-            </Link>
+            </RulesPlayLink>
           ) : null}
         </div>
         {aliases.length > 0 ? (
@@ -151,12 +153,13 @@ export default async function GameDetailPage({ params }: Props) {
       </section>
 
       {playable ? (
-        <Link
-          href={playHref}
+        <RulesPlayLink
+          slug={game.slug}
+          trackClick={trackPlayClick}
           className="btn-play inline-flex min-h-11 w-full items-center justify-center px-8 py-3 text-base sm:w-auto"
         >
           {playLabel}
-        </Link>
+        </RulesPlayLink>
       ) : (
         <p className="text-fg-muted">プレイ実装は準備中です。</p>
       )}
