@@ -102,6 +102,12 @@ const TAG_INTRO: Record<GameTag, { heading: string; intro: string }> = {
 const COMMON_FOOTER =
   "どのゲームも登録不要・インストール不要・無料で、スマホやパソコンのブラウザからすぐに遊べます。";
 
+const SOLITAIRE_GAME_SLUGS = new Set(["klondike", "spider", "mahjong-solitaire"]);
+
+export function isSolitaireGame(slug: string): boolean {
+  return SOLITAIRE_GAME_SLUGS.has(slug);
+}
+
 const BASE_CATEGORIES: readonly CategoryDef[] = [
   {
     key: "two-player",
@@ -122,10 +128,9 @@ const BASE_CATEGORIES: readonly CategoryDef[] = [
     label: "1人で遊べる",
     heading: "1人で遊べるゲーム",
     description:
-      "1人で遊べる無料のパズル・ソリティア系ゲーム一覧。ちょっとしたすき間時間に、ブラウザですぐ遊べます。",
+      "クロンダイク、スパイダー、麻雀ソリティアなど、1人で遊べる無料ゲーム一覧。スマホやパソコンのブラウザですぐ遊べます。",
     intro: [
-      "1人でじっくり遊べるパズルやソリティア系のゲームを集めました。待ち時間や休憩中のちょっとした頭の体操にぴったりです。",
-      COMMON_FOOTER,
+      "トランプを並べるソリティアや、同じ牌を取る麻雀ソリティアなど、1人で遊べるゲームを集めました。登録不要で、スマホやパソコンのブラウザから無料で遊べます。",
     ],
     match: (game) => matchesPlayerBucket(game, "solo"),
   },
@@ -241,6 +246,8 @@ export const CATEGORY_INDEX_PATH = "/category";
 export function categoryPath(key: string): string {
   return `${CATEGORY_INDEX_PATH}/${key}`;
 }
+
+export const SOLO_CATEGORY_PATH = categoryPath("solo");
 
 /** 定義済みカテゴリ全件（該当ゲーム0件も含む） */
 export function getAllCategoryDefs(): readonly CategoryDef[] {

@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
+import { connection } from "next/server";
 import { GameCatalog } from "@/components/GameCatalog";
 import { HomeAbout } from "@/components/home/HomeAbout";
+import { HomeDailyRecommendations } from "@/components/home/HomeDailyRecommendations";
 import { HomeExplore } from "@/components/home/HomeExplore";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeNews } from "@/components/home/HomeNews";
 import { PageContainer } from "@/components/PageContainer";
 import { SiteAnnouncementBar } from "@/components/SiteAnnouncementBar";
+import { SOLO_CATEGORY_PATH } from "@/lib/categories";
+import { getHomeRecommendations } from "@/lib/home-recommendation";
 import { fetchGameCounts } from "@/lib/stats/game-counts";
 import { getAllGames } from "@/lib/games";
 import { SITE_NAME } from "@/lib/site";
 
 const HOME_DESCRIPTION =
   "無料・登録不要でブラウザからすぐ遊べるボードゲームの遊び場。リバーシや五目並べなどのクラシックゲームとオリジナルゲームを、友だちとのオンライン対戦やCPU対戦で。スマホでも遊べます。";
+
+const fetchHomeGameCounts = unstable_cache(fetchGameCounts, ["home-game-counts"], {
+  revalidate: 60,
+});
 
 export const metadata: Metadata = {
   description: HOME_DESCRIPTION,
@@ -31,17 +40,25 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  // 日付をビルド時に固定せず、リクエスト時の日本時間でおすすめを選ぶ。
+  await connection();
   const games = getAllGames();
+  const recommendations = getHomeRecommendations(games);
+  const hasSoloGames = games.some((game) => game.status === "playable" && game.playersMax === 1);
   const playableSlugs = games
     .filter((game) => game.status === "playable")
     .map((game) => game.slug);
-  const { counts: initialPlayCounts } = await fetchGameCounts();
+  const { counts: initialPlayCounts } = await fetchHomeGameCounts();
 
   return (
     <>
       <SiteAnnouncementBar />
       <PageContainer padding="home">
-        <HomeHero playableSlugs={playableSlugs} />
+        <HomeHero
+          playableSlugs={playableSlugs}
+          soloHref={hasSoloGames ? SOLO_CATEGORY_PATH : undefined}
+        />
+        <HomeDailyRecommendations recommendations={recommendations} />
         <GameCatalog games={games} initialPlayCounts={initialPlayCounts} />
         {/* 遊びたい人はヒーロー＋一覧からすぐ始められるよう、案内はカタログの下に置く */}
         <div className="mt-16 space-y-12 border-t border-surface-border pt-12 sm:mt-20 sm:space-y-14">

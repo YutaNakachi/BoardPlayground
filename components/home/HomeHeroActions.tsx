@@ -8,6 +8,7 @@ import { requestOpenJoinRoom } from "@/lib/join-room-events";
 type Props = {
   /** ランダムに選ぶ対象（掲載中・プレイ可能なゲームの slug） */
   playableSlugs: string[];
+  soloHref?: string;
 };
 
 function ShuffleIcon() {
@@ -24,7 +25,7 @@ function ShuffleIcon() {
   );
 }
 
-export function HomeHeroActions({ playableSlugs }: Props) {
+export function HomeHeroActions({ playableSlugs, soloHref }: Props) {
   const router = useRouter();
   const { onlineEnabled } = usePlayStats();
 
@@ -46,6 +47,11 @@ export function HomeHeroActions({ playableSlugs }: Props) {
         <ShuffleIcon />
         ランダムに遊ぶ
       </button>
+      {soloHref ? (
+        <Link href={soloHref} className="btn-secondary btn-md px-5">
+          1人で遊ぶ
+        </Link>
+      ) : null}
       {onlineEnabled ? (
         <button
           type="button"

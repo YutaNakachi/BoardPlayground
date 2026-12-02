@@ -765,7 +765,7 @@ const games: GameMeta[] = [
     slug: "klondike",
     title: "クロンダイク",
     description:
-      "7列の場（タブロー）と組札で遊ぶ、1人用のクラシック・ソリティア。",
+      "赤と黒を交互に重ねながら、4つのマークをAからKまでそろえるトランプのソリティア。",
     origin: "classic",
     players: "1",
     playersMin: 1,
@@ -789,7 +789,7 @@ const games: GameMeta[] = [
     slug: "spider",
     title: "スパイダー",
     description:
-      "10列の場（タブロー）でK→Aの13枚列を8組完成させる1人用ソリティア（スペード1種類の簡略版）。",
+      "スペードだけを使い、10列の場でKからAまでの並びを8組作るトランプのソリティア。",
     origin: "classic",
     players: "1",
     playersMin: 1,
@@ -813,7 +813,7 @@ const games: GameMeta[] = [
     slug: "mahjong-solitaire",
     title: "麻雀ソリティア",
     description:
-      "レイヤー状に積まれた牌から同種のペアを取り除く1人用パズル。",
+      "積み重なった牌から同じ絵柄のペアを取り、18組すべてを取り除く1人用パズル。",
     origin: "classic",
     players: "1",
     playersMin: 1,

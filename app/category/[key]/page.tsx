@@ -12,6 +12,7 @@ import {
   getCategoryByKey,
   getCategoryGames,
   getVisibleCategories,
+  isSolitaireGame,
 } from "@/lib/categories";
 import { buildPageMetadata, itemListJsonLd } from "@/lib/seo";
 import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
@@ -43,6 +44,15 @@ export default async function CategoryPage({ params }: Props) {
   const games = getCategoryGames(category);
   if (games.length === 0) notFound();
 
+  const solitaireGames = key === "solo"
+    ? games.filter((game) => isSolitaireGame(game.slug) && game.status === "playable")
+    : [];
+  const groups = solitaireGames.length > 0
+    ? [
+        { heading: "ソリティア", games: solitaireGames },
+        { heading: "ほかの1人用ゲーム", games: games.filter((game) => !solitaireGames.includes(game)) },
+      ].filter((group) => group.games.length > 0)
+    : [{ heading: null, games }];
   const otherCategories = getVisibleCategories();
 
   return (
@@ -65,9 +75,16 @@ export default async function CategoryPage({ params }: Props) {
         <p className="mt-3 text-sm text-fg-muted">{games.length}件のゲーム</p>
       </header>
 
-      <div className={CATALOG_GRID_CLASS}>
-        {games.map((game) => (
-          <GameCard key={game.slug} game={game} />
+      <div className="space-y-10">
+        {groups.map((group) => (
+          <div key={group.heading ?? category.key}>
+            {group.heading ? <h2 className="mb-4 text-xl font-bold">{group.heading}</h2> : null}
+            <div className={CATALOG_GRID_CLASS}>
+              {group.games.map((game) => (
+                <GameCard key={game.slug} game={game} />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
@@ -90,7 +107,10 @@ export default async function CategoryPage({ params }: Props) {
       <JsonLd
         data={itemListJsonLd(
           category.heading,
-          games.map((game) => ({ name: game.title, path: `/games/${game.slug}` }))
+          groups.flatMap((group) => group.games.map((game) => ({
+            name: game.title,
+            path: `/games/${game.slug}`,
+          })))
         )}
       />
     </PageContainer>
