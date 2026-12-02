@@ -22,9 +22,11 @@ import { brandubhAdapter } from "./move-adapters/brandubh";
 import { senkaiSenkiAdapter } from "./move-adapters/senkai-senki";
 import { nineMensMorrisAdapter } from "./move-adapters/nine-mens-morris";
 import { seatForAttackRole } from "./game-options";
+import { seatForFiveFormsRole } from "./move-adapters/five-forms";
 import type {
   BrandubhOnlineState,
   DejarikOnlineState,
+  FiveFormsOnlineState,
   GameState,
   LudoOnlineState,
   MoveAdapter,
@@ -107,6 +109,12 @@ export function turnSeatForState(
   if (slug === "brandubh") {
     const s = state as BrandubhOnlineState;
     return seatForAttackRole(s.current, s.attackSeat);
+  }
+  if (slug === "five-forms") {
+    const s = state as FiveFormsOnlineState;
+    const starter =
+      s.starterSeat === 0 || s.starterSeat === 1 ? s.starterSeat : 0;
+    return seatForFiveFormsRole(s.current, starter);
   }
   if ("current" in state && typeof state.current === "number") {
     return state.current;

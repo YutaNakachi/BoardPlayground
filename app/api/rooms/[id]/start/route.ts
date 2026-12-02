@@ -11,7 +11,8 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
-import { createInitialState } from "@/lib/online/moves";
+import { createInitialState, turnSeatForState } from "@/lib/online/moves";
+import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
 import { startRoomGameAtomic } from "@/lib/online/room-commit";
 import { probeRoomSecretsTable } from "@/lib/online/room-secrets";
@@ -183,7 +184,9 @@ export async function POST(request: Request, { params }: Params) {
   const openingSeat =
     room.game_slug === "king-and-spy"
       ? null
-      : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
+      : room.game_slug === "five-forms"
+        ? turnSeatForState("five-forms", initialState as GameState)
+        : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
 
   // 状態・手札・ステータスを 1 トランザクションで書く。
   // 待機中・終局後の部屋だけが playing へ遷移するので、二重クリックでも 1 回しか始まらない。

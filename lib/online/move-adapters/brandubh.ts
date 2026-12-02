@@ -1,11 +1,19 @@
-import { applyBrandubhMove, initialBrandubh } from "@/lib/play/brandubh";
+import {
+  applyBrandubhMove,
+  brandubhMoves,
+  initialBrandubh,
+  SIZE,
+} from "@/lib/play/brandubh";
 import {
   parseAttackSeat,
   roleForAttackSeat,
   seatForAttackRole,
   type AttackSeat,
 } from "../game-options";
-import type { BrandubhOnlineState, MoveAdapter } from "../move-types";
+import { isBoardIndex } from "../move-validation";
+import type { BrandubhOnlineState, MoveAdapter, MovePayload } from "../move-types";
+
+const CELL_COUNT = SIZE * SIZE;
 
 function brandubhAttackSeatForState(
   state: BrandubhOnlineState,
@@ -15,6 +23,16 @@ function brandubhAttackSeatForState(
     return state.attackSeat;
   }
   return parseAttackSeat(gameOptions);
+}
+
+function parseBrandubhMove(
+  move: MovePayload
+): { from: number; to: number } | null {
+  if (move.type !== "brandubh") return null;
+  if (!isBoardIndex(move.from, CELL_COUNT) || !isBoardIndex(move.to, CELL_COUNT)) {
+    return null;
+  }
+  return { from: move.from, to: move.to };
 }
 
 export const brandubhAdapter: MoveAdapter = {
@@ -34,14 +52,19 @@ export const brandubhAdapter: MoveAdapter = {
     const s = state as BrandubhOnlineState;
     const attackSeat = brandubhAttackSeatForState(s, gameOptions);
     if (s.phase === "game-over") return { error: "Game is over" };
-    if (move.type !== "brandubh") return { error: "Invalid move type" };
+    const parsed = parseBrandubhMove(move);
+    if (!parsed) return { error: "Invalid move" };
     const core = {
       board: s.board,
       current: s.current,
       ply: s.ply,
       result: null,
     };
-    const next = applyBrandubhMove(core, { from: move.from, to: move.to });
+    const legal = brandubhMoves(core, parsed.from);
+    if (!legal.some((m) => m.from === parsed.from && m.to === parsed.to)) {
+      return { error: "Illegal move" };
+    }
+    const next = applyBrandubhMove(core, parsed);
     if (next === core) return { error: "Illegal move" };
     if (next.result) {
       return {

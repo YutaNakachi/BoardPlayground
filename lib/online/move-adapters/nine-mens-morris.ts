@@ -1,9 +1,11 @@
 import {
   clickMorris,
   initialMorrisState,
+  MORRIS_POINTS,
   type MorrisState,
 } from "@/lib/play/nine-mens-morris";
-import type { MoveAdapter, NineMensMorrisOnlineState } from "../move-types";
+import { isBoardIndex } from "../move-validation";
+import type { MoveAdapter, MovePayload, NineMensMorrisOnlineState } from "../move-types";
 
 export type MorrisStep = "place" | "move" | "remove";
 
@@ -29,6 +31,12 @@ export function fromMorrisCore(state: MorrisState): NineMensMorrisOnlineState {
   };
 }
 
+function parseMorrisPoint(move: MovePayload): number | null {
+  if (move.type !== "nine-mens-morris") return null;
+  if (!isBoardIndex(move.point, MORRIS_POINTS)) return null;
+  return move.point;
+}
+
 export const nineMensMorrisAdapter: MoveAdapter = {
   create({ firstPlayer }) {
     return fromMorrisCore({
@@ -39,9 +47,10 @@ export const nineMensMorrisAdapter: MoveAdapter = {
   apply(state, move) {
     const s = state as NineMensMorrisOnlineState;
     if (s.phase === "game-over") return { error: "Game is over" };
-    if (move.type !== "nine-mens-morris") return { error: "Invalid move type" };
+    const point = parseMorrisPoint(move);
+    if (point === null) return { error: "Invalid move" };
     const core = toMorrisCore(s);
-    const nextCore = clickMorris(core, move.point);
+    const nextCore = clickMorris(core, point);
     if (nextCore === core) return { error: "Illegal move" };
     const next = fromMorrisCore(nextCore);
     return {

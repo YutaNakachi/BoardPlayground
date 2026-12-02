@@ -1,11 +1,14 @@
 import {
   applyGivenFourMove,
+  CELL_COUNT,
   givenFourMoves,
   initialGivenFour,
+  PIECE_COUNT,
   type GivenFourMove,
   type GivenFourState,
 } from "@/lib/play/given-four";
 import { parseSquareWins } from "../game-options";
+import { isBoardIndex, isFiniteInt } from "../move-validation";
 import type { GivenFourOnlineState, MoveAdapter, MovePayload } from "../move-types";
 
 export function toGivenFourCore(state: GivenFourOnlineState): GivenFourState {
@@ -37,9 +40,13 @@ export function fromGivenFourCore(state: GivenFourState): GivenFourOnlineState {
 
 function parseGivenFourMove(move: MovePayload): GivenFourMove | null {
   if (move.type === "place") {
+    if (!isBoardIndex(move.index, CELL_COUNT)) return null;
     return { type: "place", index: move.index };
   }
   if (move.type === "give") {
+    if (!isFiniteInt(move.piece) || move.piece < 0 || move.piece >= PIECE_COUNT) {
+      return null;
+    }
     return { type: "give", piece: move.piece };
   }
   return null;
@@ -59,7 +66,7 @@ export const givenFourAdapter: MoveAdapter = {
     const s = state as GivenFourOnlineState;
     if (s.phase === "game-over") return { error: "Game is over" };
     const parsed = parseGivenFourMove(move);
-    if (!parsed) return { error: "Invalid move type" };
+    if (!parsed) return { error: "Invalid move" };
     const core = toGivenFourCore(s);
     const legal = givenFourMoves(core);
     const ok = legal.some((m) =>

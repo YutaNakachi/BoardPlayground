@@ -151,6 +151,8 @@ export type GivenFourOnlineState = {
 };
 
 export type FiveFormsOnlineState = FiveFormsState & {
+  /** 先手（盤下側・player 0）を担当する部屋の席。開始時にサーバーが抽選 */
+  starterSeat: 0 | 1;
   phase: "playing" | "game-over";
 };
 

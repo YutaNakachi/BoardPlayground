@@ -869,7 +869,7 @@ export function SenkaiSenkiGame() {
                                 key={facing}
                                 type="button"
                                 disabled={boardLocked}
-                                aria-label={`${FACING_LABEL[facing]}向きへ旋回`}
+                                aria-label={`${FACING_LABEL[showFacing]}向きへ旋回`}
                                 className={[
                                   "absolute z-20 flex h-6 w-6 items-center justify-center rounded-md border border-amber-400/80 bg-amber-950/90 text-amber-200 shadow-md hover:bg-amber-900",
                                   ROTATE_HIT[showFacing],

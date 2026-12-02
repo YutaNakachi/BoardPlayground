@@ -2,8 +2,22 @@ import {
   applyHasamiShogiMove,
   hasamiShogiMoves,
   initialHasamiShogi,
+  SIZE,
 } from "@/lib/play/hasami-shogi";
-import type { HasamiShogiOnlineState, MoveAdapter } from "../move-types";
+import { isBoardIndex } from "../move-validation";
+import type { HasamiShogiOnlineState, MoveAdapter, MovePayload } from "../move-types";
+
+const CELL_COUNT = SIZE * SIZE;
+
+function parseHasamiMove(
+  move: MovePayload
+): { from: number; to: number } | null {
+  if (move.type !== "hasami-shogi") return null;
+  if (!isBoardIndex(move.from, CELL_COUNT) || !isBoardIndex(move.to, CELL_COUNT)) {
+    return null;
+  }
+  return { from: move.from, to: move.to };
+}
 
 export const hasamiShogiAdapter: MoveAdapter = {
   create({ firstPlayer }) {
@@ -16,16 +30,15 @@ export const hasamiShogiAdapter: MoveAdapter = {
   apply(state, move) {
     const s = state as HasamiShogiOnlineState;
     if (s.phase === "game-over") return { error: "Game is over" };
-    if (move.type !== "hasami-shogi") return { error: "Invalid move type" };
+    const parsed = parseHasamiMove(move);
+    if (!parsed) return { error: "Invalid move" };
     const { phase: _phase, ...core } = s;
-    const legal = hasamiShogiMoves(core);
-    if (!legal.some((m) => m.from === move.from && m.to === move.to)) {
+    const legal = hasamiShogiMoves(core, parsed.from);
+    if (!legal.some((m) => m.from === parsed.from && m.to === parsed.to)) {
       return { error: "Illegal move" };
     }
-    const nextCore = applyHasamiShogiMove(core, {
-      from: move.from,
-      to: move.to,
-    });
+    const nextCore = applyHasamiShogiMove(core, parsed);
+    if (nextCore === core) return { error: "Illegal move" };
     if (nextCore.result) {
       return {
         state: { ...nextCore, phase: "game-over" },
