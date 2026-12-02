@@ -48,7 +48,7 @@ export function OnlineAttackSeatPicker({
             ))}
           </div>
           <p className="text-center text-xs text-fg-subtle">
-            {name(value)}：攻め側 → {name(defendSeat)}：守り側
+            {name(value)}：攻め側・{name(defendSeat)}：守り側
           </p>
         </>
       )}

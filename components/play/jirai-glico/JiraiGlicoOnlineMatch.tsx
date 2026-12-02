@@ -76,7 +76,11 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           winnersLabel={state.result.winner === null ? undefined : names[state.result.winner]}
           draw={state.result.winner === null}
           sfxSeat={seat}
-          details={state.result.winner === null ? undefined : <p>{state.result.winner === seat ? "あなたの勝ち" : "あなたの負け"}</p>}
+          details={
+            <p>{state.result.reason === "goal" && state.result.winner !== null
+              ? `${names[state.result.winner]}がゴールに到達しました。`
+              : "規定の手数が終了し、進んだ段数で結果が決まりました。"}</p>
+          }
           {...getOnlineResultReplayProps(true, online, () => online.handleRematch(), online.handleLeave)}
         />
       ) : (

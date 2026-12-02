@@ -16,6 +16,12 @@ import type { OnlineGameSlug } from "./types";
 
 for (const body of [
   null, [], "", 0, {},
+  { move: { type: "limited-element-commit", kind: "invalid" } },
+  { move: { type: "limited-element-commit" } },
+  { move: { type: "jirai-mines", steps: [1, "2", 3] } },
+  { move: { type: "jirai-mines", steps: [1, 2] } },
+  { move: { type: "jirai-hand", hand: [] } },
+  { move: { type: "jirai-hand", hand: "invalid" } },
   { move: null }, { move: [] }, { move: true }, { move: "place" },
   { move: {} }, { move: { type: 1 } }, { move: { type: "" } },
   { move: { type: "constructor" } }, { move: { type: "unknown" } },

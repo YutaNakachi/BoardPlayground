@@ -61,10 +61,9 @@ import { usePieceMoveSfx } from "@/hooks/useSfx";
 
 const PIECE_SHAPE = "[clip-path:polygon(50%_0,84%_14%,100%_100%,0_100%,16%_14%)]";
 
-const LABELS = ["先手", "後手"] as const;
 const REASONS = {
   "capture-lead": "取った駒の差が5枚以上になりました。",
-  blocked: "次の手番で動かせる駒がありません。",
+  blocked: "次の手番の側に動かせる駒がありませんでした。",
   limit: "300手に達した時点の、取った駒の枚数で決着しました。",
 };
 
@@ -331,7 +330,13 @@ export function HasamiShogiGame() {
               />
             ) : undefined
           }
-          details={<p className="text-fg-muted">{REASONS[result!.reason]}</p>}
+          details={
+            <p className="text-fg-muted">
+              {result!.reason === "blocked" && result!.winner !== null
+                ? `${playSeatLabel(isOnline, roomPlayers, 1 - result!.winner)}の動かせる駒がなくなりました。`
+                : REASONS[result!.reason]}
+            </p>
+          }
         />
       ) : (
         <TurnBanner
@@ -349,13 +354,12 @@ export function HasamiShogiGame() {
         />
       )}
       <p className="text-sm text-fg-muted">
-        先手：歩　後手：と
-        {boardFlipped ? " · 自分側を手前に表示" : ""}
+        {playSeatLabel(isOnline, roomPlayers, 0)}：歩・{playSeatLabel(isOnline, roomPlayers, 1)}：と
       </p>
       <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
-        <div className="overflow-x-auto p-1" role="group" aria-label="盤面">
+        <div className="p-1" role="group" aria-label="盤面">
           <div
-            className={`relative grid min-w-[396px] grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70 ${
+            className={`relative grid grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70 ${
               boardFlipped ? "rotate-180" : ""
             }`}
           >
@@ -378,7 +382,7 @@ export function HasamiShogiGame() {
               const label =
                 piece === null
                   ? "空き"
-                  : `${LABELS[piece]}の${piece === 0 ? "歩" : "と"}`;
+                  : `${playSeatLabel(isOnline, roomPlayers, piece)}の${piece === 0 ? "歩" : "と"}`;
               return (
                 <button
                   key={index}
@@ -387,11 +391,9 @@ export function HasamiShogiGame() {
                   aria-pressed={isSelected}
                   aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}${isLast ? "、直前の一手" : ""}`}
                   onClick={() => selectCell(index)}
-                  className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight} ${target ? "hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""}`}
+                  className={`relative grid aspect-square min-w-0 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight} ${target ? "hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""}`}
                 >
-                  <span
-                    className={`contents ${boardFlipped ? "[&>*]:rotate-180" : ""}`}
-                  >
+                  <span className="contents">
                     {piece !== null ? (
                       <span
                         aria-hidden
@@ -422,9 +424,6 @@ export function HasamiShogiGame() {
           </div>
         </div>
       </div>
-      <p className="text-center text-xs text-fg-muted min-[450px]:hidden">
-        盤面は横にスクロールできます。
-      </p>
     </div>
   );
 }

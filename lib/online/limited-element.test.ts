@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { parseMoveRequest } from "./move-request";
 import { validateGameOptions } from "./game-options";
 import { applyLimitedElementOnlineMove, initialLimitedElementOnline } from "./move-adapters/limited-element";
 import { createInitialState, type MovePayload } from "./moves";
@@ -11,7 +12,9 @@ let { state, secrets } = initialLimitedElementOnline();
 const card = (kind: ElementKind): MovePayload => ({ type: "limited-element-commit", kind });
 const project = (seat: number) => projectGameStateForSeat("limited-element", state, secrets, seat);
 function move(seat: number, kind: ElementKind) {
-  const next = applyLimitedElementOnlineMove(state, secrets, seat, card(kind));
+  const parsed = parseMoveRequest({ move: card(kind), expectedVersion: 0 });
+  assert.ok(parsed);
+  const next = applyLimitedElementOnlineMove(state, secrets, seat, parsed.move);
   if ("error" in next) throw new Error(next.error);
   ({ state, secrets } = next);
 }

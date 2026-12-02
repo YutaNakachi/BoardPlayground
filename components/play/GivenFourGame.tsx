@@ -519,7 +519,11 @@ export function GivenFourGame() {
             />
           ) : result ? null : (
             <span className="relative z-[1] max-w-[4.5rem] text-center text-[10px] leading-snug text-fg-subtle/80">
-              相手が駒を選んでいます
+              {isOnline
+                ? online.isMyTurn
+                  ? "渡す駒を選んでください"
+                  : `${playSeatLabel(true, roomPlayers, current)}が駒を選んでいます`
+                : cpuThinking ? "CPUが駒を選んでいます" : "渡す駒を選んでください"}
             </span>
           )}
         </div>

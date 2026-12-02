@@ -1,3 +1,5 @@
+import { HANDS } from "@/lib/play/jirai-glico";
+import { ELEMENT_KINDS } from "@/lib/play/limited-element/types";
 import type { MovePayload } from "./move-types";
 import { isFiniteInt } from "./move-validation";
 
@@ -6,6 +8,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const requiredFields = {
+  "limited-element-commit": { kind: (value: unknown) => ELEMENT_KINDS.some((kind) => kind === value) },
+  "jirai-mines": { steps: (value: unknown) => Array.isArray(value) && value.length === 3 && value.every(isFiniteInt) },
+  "jirai-hand": { hand: (value: unknown) => HANDS.some((hand) => hand === value) },
   place: { index: isFiniteInt },
   give: { piece: isFiniteInt },
   "five-forms": { move: isRecord },

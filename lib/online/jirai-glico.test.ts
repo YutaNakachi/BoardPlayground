@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { parseMoveRequest } from "./move-request";
 import { applyJiraiGlicoOnlineMove, initialJiraiSecrets, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { createInitialState, type MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
@@ -9,7 +10,9 @@ import { canWatchGame } from "./room-invite";
 let state = createInitialState("jirai-glico") as JiraiGlicoOnlineState;
 let secrets = initialJiraiSecrets();
 function move(seat: number, payload: MovePayload) {
-  const next = applyJiraiGlicoOnlineMove(state, secrets, seat, payload);
+  const parsed = parseMoveRequest({ move: payload, expectedVersion: 0 });
+  assert.ok(parsed);
+  const next = applyJiraiGlicoOnlineMove(state, secrets, seat, parsed.move);
   if ("error" in next) throw new Error(next.error);
   ({ state, secrets } = next);
 }

@@ -57,7 +57,7 @@ const PLAYER_LABELS = ["攻め側", "守り側"] as const;
 const REASONS: Record<BrandubhWinReason, string> = {
   escape: "王が四隅の脱出マスに到達しました。",
   "king-captured": "王が捕獲されました。",
-  blocked: "次の手番で動かせる駒がありません。",
+  blocked: "次の手番の側に動かせる駒がありませんでした。",
   limit: "200手に達しました。",
 };
 
@@ -485,11 +485,6 @@ export function BrandubhGame() {
         </div>
       </div>
 
-      {isOnline ? (
-        <p className="text-center text-xs text-fg-subtle">
-          攻め側が先手（部屋で役割を決めます）
-        </p>
-      ) : null}
     </div>
   );
 }

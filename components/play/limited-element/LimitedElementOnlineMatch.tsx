@@ -89,7 +89,6 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
           winnersLabel={state.result.winners.map(name).join("・")}
           draw={state.result.draw}
           sfxSeat={seat}
-          details={state.result.draw ? undefined : <p>{state.result.winners.includes(seat) ? "あなたの勝ち" : "あなたの負け"}</p>}
           {...getOnlineResultReplayProps(true, online, () => online.handleRematch(), online.handleLeave)}
         />
       ) : (

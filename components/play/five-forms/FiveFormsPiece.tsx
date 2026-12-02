@@ -8,7 +8,7 @@ export const FIVE_FORMS_PIECE_SHAPE =
 
 const RIM: Record<Player, string> = {
   0: "bg-sky-500",
-  1: "bg-rose-500",
+  1: "bg-accent",
 };
 
 type Props = {
@@ -36,7 +36,7 @@ export function FiveFormsPiece({ player, kind, className = "", glow = false }: P
         .filter(Boolean)
         .join(" ")}
     >
-      {/* 縁取り色で先手（青）／後手（赤）を区別。師範は金の外枠 */}
+      {/* 縁取り色で先手（青）／後手（ピンク）を区別。師範は金の外枠 */}
       <span
         className={[
           "absolute inset-0 grid place-items-center",

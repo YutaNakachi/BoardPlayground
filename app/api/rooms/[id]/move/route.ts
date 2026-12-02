@@ -5,7 +5,7 @@ import { applyMove, type GameState } from "@/lib/online/moves";
 import { parseMoveRequest } from "@/lib/online/move-request";
 import { commitRoomMove } from "@/lib/online/room-commit";
 import { ONLINE_HARDENING_MIGRATION_HINT } from "@/lib/online/room-schema";
-import { stateConflictPayload } from "@/lib/online/move-sync";
+import { MOVE_CONFLICT_NOTICE, stateConflictPayload } from "@/lib/online/move-sync";
 import { applyOnlineMoveWithSecrets } from "@/lib/online/secret-move";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
@@ -16,6 +16,8 @@ import {
 } from "@/lib/online/room-member";
 
 const moveErrorMessages = new Map([
+  ["State conflict", MOVE_CONFLICT_NOTICE],
+  ["Invalid secret game state", "対戦情報を読み込めませんでした"],
   ["Invalid move type", "この対戦では使えない操作です"],
   ["Invalid move", "手の形式が正しくありません"],
   ["Illegal move", "その手は指せません"],
@@ -126,7 +128,7 @@ export async function POST(request: Request, { params }: Params) {
       db,
       id,
       room.game_slug,
-      expectedVersion,
+      expectedVersion ?? undefined,
       player.seat_index,
       move
     );

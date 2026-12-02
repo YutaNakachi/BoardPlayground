@@ -308,15 +308,16 @@ export function NineMensMorrisGame() {
   const right = removing
     ? "相手の駒を外す"
     : placing
-      ? "空点に置く"
+      ? "空いている点に置く"
       : flying
-        ? "飛行（空点へ）"
+        ? "飛行（空いている点へ）"
         : "駒を動かして3つ並べる";
 
   const activeNotice = isOnline && onlineState ? onlineState.notice : state.notice;
 
   const seatLabel = (seat: Player) =>
     playSeatLabel(isOnline, roomPlayers, seat);
+  const losingPlayer: Player = winners?.[0] === 0 ? 1 : 0;
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -338,7 +339,11 @@ export function NineMensMorrisGame() {
           }
           details={
             <p className="text-fg-muted">
-              {activeNotice ?? "相手の駒が足りないか、動けなくなりました。"}
+              {winners.length === 1
+                ? coreState.board.filter((piece) => piece === losingPlayer).length < 3
+                  ? `${seatLabel(losingPlayer)}の駒が2個以下になりました。`
+                  : `${seatLabel(losingPlayer)}の動ける駒がなくなりました。`
+                : activeNotice}
             </p>
           }
         />
@@ -425,7 +430,7 @@ export function NineMensMorrisGame() {
                       ? `${ownerName ?? localSeatLabel(1)}の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                       : isDest
                         ? "移動先"
-                        : "空点"
+                        : "空いている点"
                 }
               >
                 <span

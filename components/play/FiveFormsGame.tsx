@@ -77,8 +77,8 @@ const UNOFFICIAL =
   "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
 const SETUP_DESCRIPTION = `${UNOFFICIAL} 5×5の盤で師範と弟子を動かし、型札の通りに進めて相手の師範を取るか門へ入れます。`;
 const REASONS = {
-  capture: "相手の師範を取りました。",
-  temple: "自分の師範を相手陣の門へ入れました。",
+  capture: "師範の捕獲で決着しました。",
+  temple: "師範が敵陣の門に到達しました。",
   limit: "200手に達したため引き分けです。",
 } as const;
 
@@ -350,7 +350,7 @@ export function FiveFormsGame() {
         extra={
           <PlaySetupSection label="先手">
             <p className="text-center text-sm font-medium text-white">
-              配札後、開始側を下側の先手に割り当てます
+              先手は開始時にランダムで決まります。
             </p>
           </PlaySetupSection>
         }
@@ -381,7 +381,7 @@ export function FiveFormsGame() {
                       先手（下側）から開始
                     </p>
                     <p className="text-xs text-fg-subtle">
-                      配札後、開始側を下側の先手席に割り当てます
+                      配札で先手を決めます。
                     </p>
                   </PlaySetupSection>
                 ) : (
@@ -422,6 +422,12 @@ export function FiveFormsGame() {
 
   const { current, result } = activeCore;
   const roomPlayers = isOnline ? online.players : [];
+  const winnersLabel = winnerSeats.length ? playWinnersLabel(isOnline, roomPlayers, winnerSeats) : undefined;
+  const resultDetail = result && winnersLabel && result.reason !== "limit"
+    ? result.reason === "capture"
+      ? `${winnersLabel}が師範を取りました。`
+      : `${winnersLabel}の師範が敵陣の門に到達しました。`
+    : result && REASONS[result.reason];
   const topPlayer = opponentOf(bottomPlayer);
   const turnSeat = isOnline
     ? seatForFiveFormsRole(current, starterSeat)
@@ -507,20 +513,17 @@ export function FiveFormsGame() {
           sfx={false}
           variant="inline"
           winners={winnerSeats}
+          winnerColorIndex={isOnline && result.winner !== null ? 1 - result.winner : undefined}
           draw={result.winner === null}
-          winnersLabel={
-            result.winner === null
-              ? undefined
-              : playWinnersLabel(isOnline, roomPlayers, winnerSeats)
-          }
+          winnersLabel={winnersLabel}
           {...replayProps}
-          details={<p className="text-fg-muted">{REASONS[result.reason]}</p>}
+          details={<p className="text-fg-muted">{resultDetail}</p>}
         />
       ) : (
         <TurnBanner
           compact
           myTurn={isOnline ? online.isMyTurn : undefined}
-          playerIndex={turnSeat}
+          playerIndex={isOnline ? 1 - current : turnSeat}
           playerLabel={localCpuTurnLabel(
             matchKind,
             turnSeat,
@@ -587,9 +590,7 @@ export function FiveFormsGame() {
                         : "from-board-kaya to-board-kaya-dark"
                     } ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight}`}
                   >
-                    <span
-                      className={`contents ${boardFlipped ? "[&>*]:rotate-180" : ""}`}
-                    >
+                    <span className="contents">
                       {isTemple ? <TempleMark /> : null}
                       {piece ? (
                         <span
@@ -645,7 +646,7 @@ export function FiveFormsGame() {
 
       <div className={BOARD_ACTIONS_CLASS}>
         <p className="text-center text-[10px] text-fg-muted sm:text-xs">
-          先手：青縁（開始側）・後手：赤縁・師＝師範・弟＝弟子・鳥居＝門
+          先手：青縁（開始側）・後手：ピンク縁・師＝師範・弟＝弟子・鳥居＝門
           {boardFlipped ? " · 自分側を手前に表示" : ""}
         </p>
       </div>
