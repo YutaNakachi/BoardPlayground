@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
@@ -74,6 +75,11 @@ import {
 type OnlinePhase = "idle" | "waiting" | "playing" | "finished";
 
 const EMPTY_PLAYERS: RoomPlayer[] = [];
+
+/** クライアントでは常に true。SSR / ハイドレーション中は server snapshot の false を使う。 */
+const subscribeStorageReady = () => () => {};
+const getStorageReadyClient = () => true;
+const getStorageReadyServer = () => false;
 
 export function useOnlineRoom(gameSlug: string) {
   const router = useRouter();
@@ -513,9 +519,20 @@ export function useOnlineRoom(gameSlug: string) {
   const autoJoinGaveUp =
     autoJoinFailureCode != null && autoJoinFailureCode === joinCodeFromUrl;
 
+  // localStorage / sessionStorage は SSR では読めない。初回描画で参照すると
+  // PendingJoinConnecting（部屋に入る）と OnlineSetupPanel（ゲーム名）が食い違い、
+  // ?room= 付きのハイドレーションで Recoverable Error（1 Issue）になる。
+  // useSyncExternalStore の server snapshot を false にして、ハイドレーション中は SSR と同じく false。
+  const storageReady = useSyncExternalStore(
+    subscribeStorageReady,
+    getStorageReadyClient,
+    getStorageReadyServer
+  );
+
   const completingPendingJoin = useMemo(() => {
     if (autoJoinGaveUp || error) return false;
     if (watchCode !== null) return !room || room.code !== normalizeRoomCodeInput(watchCode) || mySeat >= 0;
+    if (!storageReady) return false;
     const pending = pendingJoinMatchesUrlCode(joinCodeFromUrl);
     return shouldResumeFromRoomUrl({
       roomCode: joinCodeFromUrl,
@@ -523,7 +540,7 @@ export function useOnlineRoom(gameSlug: string) {
       hasRoom: room != null,
       displayName: pending?.displayName ?? readLastDisplayName(),
     });
-  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat]);
+  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat, storageReady]);
 
   useEffect(() => {
     if (autoJoinGaveUp || error) return;
