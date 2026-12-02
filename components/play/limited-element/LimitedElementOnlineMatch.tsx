@@ -95,8 +95,8 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
         <TurnBanner
           compact
           playerIndex={bannerSeat}
-          playerLabel={bannerSeat === seat ? "あなた" : name(bannerSeat)}
-          showTurnPhrase={!showcase}
+          playerLabel={name(bannerSeat)}
+          showTurnPhrase={false}
           stats={`勝負 ${showcase?.before.round ?? state.round}/${state.maxRounds}`}
           action={showcase ? "公開中" : confirmed ? "相手の選択待ち" : "カードを選ぶ"}
           notice={online.moveError ?? notice}

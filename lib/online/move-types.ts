@@ -30,6 +30,10 @@ import type { FoxHoundsWinReason, Player as FoxHoundsPlayer } from "@/lib/play/f
 import type { MiniShogiMove, MiniShogiState } from "@/lib/play/mini-shogi";
 import type { CreatureType } from "@/lib/play/dejarik/board";
 import type { DejarikState } from "@/lib/play/dejarik/state";
+import type { JankenHand } from "@/lib/play/jirai-glico";
+import type { ElementKind } from "@/lib/play/limited-element/types";
+import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import type { LimitedElementOnlineState } from "./move-adapters/limited-element";
 
 export type ReversiState = {
   board: ReversiBoard;
@@ -186,11 +190,6 @@ export type NineMensMorrisOnlineState = MorrisState & {
   step: MorrisStep;
   phase: "playing" | "game-over";
 };
-import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
-import type { JankenHand } from "@/lib/play/jirai-glico";
-
-import type { LimitedElementOnlineState } from "./move-adapters/limited-element";
-import type { ElementKind } from "@/lib/play/limited-element/types";
 
 export type GameState =
   | LimitedElementOnlineState
