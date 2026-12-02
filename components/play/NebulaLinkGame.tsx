@@ -20,6 +20,11 @@ import {
   useNebulaFx,
 } from "@/components/play/nebula-link/NebulaFx";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import {
@@ -227,6 +232,8 @@ export function NebulaLinkGame() {
   const [onlinePlayerCount, setOnlinePlayerCount] =
     useState<PlayerCountOption>(2);
   const [playerCount, setPlayerCount] = useState(2);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [localPhase, setLocalPhase] = useState<Phase>("setup");
   const [localGame, setLocalGame] = useState<NebulaState | null>(null);
 
@@ -273,14 +280,19 @@ export function NebulaLinkGame() {
 
   const startGame = useCallback(() => {
     recordLocalPlay();
-    setLocalGame(initialNebulaLink(playerCount));
+    const base = initialNebulaLink(playerCount);
+    const openingSeat = resolveFirstPlayerChoice(
+      localFirstChoice,
+      playerCount
+    );
+    setLocalGame({ ...base, currentPlayer: openingSeat });
     setNotice(null);
     setSelectedPieceId(null);
     setRotation(0);
     setSpinning(false);
     setHoverIndex(null);
     setLocalPhase("playing");
-  }, [recordLocalPlay, playerCount]);
+  }, [recordLocalPlay, playerCount, localFirstChoice]);
 
   const allowedPieces = useMemo(() => {
     if (!game) return [NEBULA_MONO_ID];
@@ -495,7 +507,17 @@ export function NebulaLinkGame() {
             <OnlinePlayerCountPicker
               value={playerCount as PlayerCountOption}
               options={[2, 3, 4]}
-              onChange={setPlayerCount}
+              onChange={(n) => {
+                setPlayerCount(n);
+                setLocalFirstChoice((prev) =>
+                  prev === "random" || prev < n ? prev : 0
+                );
+              }}
+            />
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+              seatCount={playerCount}
             />
             {setupHint}
           </>

@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -72,6 +77,8 @@ export function ReversiGame() {
   const [board, setBoard] = useState<Board>(initialReversiBoard);
   const [current, setCurrent] = useState<Player>(0);
   const [passNotice, setPassNotice] = useState<string | null>(null);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
 
   const isOnlinePlay =
     online.phase === "playing" || online.phase === "finished";
@@ -85,7 +92,8 @@ export function ReversiGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -111,11 +119,15 @@ export function ReversiGame() {
       recordLocalPlay();
       prepareLocalStart(kind);
       setBoard(initialReversiBoard());
-      setCurrent(0);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setCurrent(starter);
       setPassNotice(null);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuReversi = useCallback(
@@ -268,15 +280,22 @@ export function ReversiGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
             />
-        )}
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}

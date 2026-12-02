@@ -13,6 +13,11 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -163,6 +168,8 @@ export function MancalaGame() {
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [pits, setPits] = useState<number[]>(initialMancala);
   const [animatedPits, setAnimatedPits] = useState<number[]>(initialMancala);
   const [current, setCurrent] = useState<Player>(0);
@@ -202,7 +209,8 @@ export function MancalaGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -230,13 +238,17 @@ export function MancalaGame() {
       const initial = initialMancala();
       setPits(initial);
       setAnimatedPits(initial);
-      setCurrent(0);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setCurrent(starter);
       setNotice(null);
       setPulseIndex(null);
       setIsAnimating(false);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const boardRef = useRef<HTMLDivElement>(null);
@@ -628,15 +640,22 @@ export function MancalaGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
             />
-        )}
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}

@@ -4,6 +4,11 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -168,6 +173,8 @@ export function MiniShogiGame() {
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [state, setState] = useState<MiniShogiState>(initialMiniShogiState);
   const [selected, setSelected] = useState<number | null>(null);
   const [dropPiece, setDropPiece] = useState<Droppable | null>(null);
@@ -187,7 +194,8 @@ export function MiniShogiGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -212,7 +220,10 @@ export function MiniShogiGame() {
     (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       prepareLocalStart(kind);
-      setState(initialMiniShogiState());
+      const base = initialMiniShogiState();
+      const starter =
+        kind === "pvp" ? resolveFirstPlayerChoice(localFirstChoice, 2) : 0;
+      setState({ ...base, current: starter as MiniShogiState["current"] });
       setSelected(null);
       setDropPiece(null);
       setLocalWinner(null);
@@ -220,7 +231,7 @@ export function MiniShogiGame() {
       setPendingPromotion(null);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const isOnline =
@@ -469,15 +480,22 @@ export function MiniShogiGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
-          />
-        )}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+            />
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}

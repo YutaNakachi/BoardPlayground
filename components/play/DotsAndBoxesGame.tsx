@@ -4,6 +4,11 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -128,6 +133,8 @@ export function DotsAndBoxesGame() {
     useOnlineDotsBoxesSize(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [size, setSize] = useState<DotsBoxesSize>(4);
   const [state, setState] = useState<DotsBoxesState>(() => initialDotsBoxes(4));
 
@@ -143,7 +150,8 @@ export function DotsAndBoxesGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -168,10 +176,13 @@ export function DotsAndBoxesGame() {
     (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       prepareLocalStart(kind);
-      setState(initialDotsBoxes(size));
+      const base = initialDotsBoxes(size);
+      const starter =
+        kind === "pvp" ? resolveFirstPlayerChoice(localFirstChoice, 2) : 0;
+      setState({ ...base, current: starter as DotsBoxesState["current"] });
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, size]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart, size]
   );
 
   const applyCpuDraw = useCallback(
@@ -361,13 +372,20 @@ export function DotsAndBoxesGame() {
             ? (kind) => (
                 <PlaySetupStack>
                   {sizeSelector}
-                  <LocalCpuSetupExtra
-                    kind={kind}
-                    difficulty={cpuDifficulty}
-                    onDifficultyChange={setCpuDifficulty}
-                    humanSeat={humanSeat}
-                    onHumanSeatChange={setHumanSeat}
+                  {kind === "pvp" ? (
+                    <LocalFirstPlayerPicker
+                      value={localFirstChoice}
+                      onChange={setLocalFirstChoice}
                     />
+                  ) : (
+                    <LocalCpuSetupExtra
+                      kind={kind}
+                      difficulty={cpuDifficulty}
+                      onDifficultyChange={setCpuDifficulty}
+                      humanSeat={humanSeatPreference}
+                      onHumanSeatChange={setHumanSeatPreference}
+                    />
+                  )}
                 </PlaySetupStack>
               )
             : undefined

@@ -45,7 +45,7 @@ export function BrandubhGame() {
   const [started, setStarted] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
-  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, setHumanSeat, humanTurn, isCpuMatch, prepareLocalStart } = useLocalCpuMatch({
+  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, humanSeatPreference, setHumanSeatPreference, humanTurn, isCpuMatch, prepareLocalStart } = useLocalCpuMatch({
     mode: playMode.mode,
     setPlayMode,
     isOnline: false,
@@ -136,8 +136,8 @@ export function BrandubhGame() {
               </div>
             </PlaySetupSection>
             <LocalCpuHumanSeatPicker
-              humanSeat={humanSeat}
-              onHumanSeatChange={setHumanSeat}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
               labels={{ first: "攻め側（先手）", second: "守り側（後手）" }}
             />
           </>

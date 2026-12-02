@@ -5,7 +5,11 @@ import { useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { getGameBySlug } from "@/lib/games";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { PlaySetupCard, PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import type { BinaryPlayer, CpuDifficulty } from "@/lib/play/cpu/types";
 import {
@@ -51,7 +55,7 @@ export function SetupPanel({
   const [localMatchKind, setLocalMatchKind] =
     useState<LocalMatchSetupKind>("pvp");
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
-  const [humanSeat, setHumanSeat] = useState<BinaryPlayer>(0);
+  const [humanSeat, setHumanSeat] = useState<HumanSeatPreference>(0);
 
   const showLocalMatchTabs =
     showPlayModeTabs && localOnlineMode === "local";
@@ -104,7 +108,13 @@ export function SetupPanel({
       ) : null}
       <button
         type="button"
-        onClick={() => onStart(localMatchKind, cpuDifficulty, humanSeat)}
+        onClick={() =>
+          onStart(
+            localMatchKind,
+            cpuDifficulty,
+            resolveHumanSeatPreference(humanSeat)
+          )
+        }
         className="btn-game"
       >
         ゲーム開始

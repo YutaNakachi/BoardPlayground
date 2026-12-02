@@ -46,7 +46,7 @@ export function HasamiShogiGame() {
   const [started, setStarted] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
-  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, setHumanSeat, humanTurn, isCpuMatch, prepareLocalStart } = useLocalCpuMatch({
+  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, humanSeatPreference, setHumanSeatPreference, humanTurn, isCpuMatch, prepareLocalStart } = useLocalCpuMatch({
     mode: playMode.mode,
     setPlayMode,
     isOnline: false,
@@ -129,7 +129,7 @@ export function HasamiShogiGame() {
                 ))}
               </div>
             </PlaySetupSection>
-            <LocalCpuHumanSeatPicker humanSeat={humanSeat} onHumanSeatChange={setHumanSeat} />
+            <LocalCpuHumanSeatPicker humanSeat={humanSeatPreference} onHumanSeatChange={setHumanSeatPreference} />
           </>
         )}
         <button className="btn-primary btn-lg" type="button" onClick={startGame}>ゲーム開始</button>

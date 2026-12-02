@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -72,6 +77,8 @@ export function CheckersGame() {
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [board, setBoard] = useState<Board>(initialCheckersBoard);
   const [current, setCurrent] = useState<Player>(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -92,7 +99,8 @@ export function CheckersGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -118,7 +126,11 @@ export function CheckersGame() {
       recordLocalPlay();
       prepareLocalStart(kind);
       setBoard(initialCheckersBoard());
-      setCurrent(0);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setCurrent(starter);
       setSelected(null);
       setLocalSelected(null);
       setLockFrom(null);
@@ -126,7 +138,7 @@ export function CheckersGame() {
       setNotice(null);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const isOnline = isOnlinePlay;
@@ -356,15 +368,22 @@ export function CheckersGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
             />
-        )}
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}

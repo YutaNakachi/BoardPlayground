@@ -22,7 +22,11 @@ import {
 } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import {
   CELL_FOCUS_CLASS,
@@ -288,6 +292,8 @@ export function SenkaiSenkiGame() {
   const [setupMatchKind, setSetupMatchKind] =
     useState<LocalMatchSetupKind>("pvp");
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
+  const [humanSeatPreference, setHumanSeatPreference] =
+    useState<HumanSeatPreference>(0);
   const [humanSeat, setHumanSeat] = useState<Player>(0);
   const [matchKind, setMatchKind] = useState<MatchKind>("pvp");
   const [state, setState] = useState<SenkaiState>(() => initialSenkaiSenki());
@@ -376,9 +382,11 @@ export function SenkaiSenkiGame() {
   const startGame = useCallback(() => {
     recordLocalPlay();
     setMatchKind(setupMatchKind);
+    const seat = resolveHumanSeatPreference(humanSeatPreference);
+    setHumanSeat(seat);
     setPlayMode(
       setupMatchKind === "cpu"
-        ? { mode: "cpu", humanSeat }
+        ? { mode: "cpu", humanSeat: seat }
         : { mode: "local" }
     );
     setState(initialSenkaiSenki());
@@ -387,7 +395,7 @@ export function SenkaiSenkiGame() {
     setFx(null);
     setWreckCell(null);
     setPhase("playing");
-  }, [recordLocalPlay, setPlayMode, setupMatchKind, humanSeat]);
+  }, [recordLocalPlay, setPlayMode, setupMatchKind, humanSeatPreference]);
 
   const humanTurn =
     matchKind !== "cpu" || (phase === "playing" && state.current === humanSeat);
@@ -594,8 +602,8 @@ export function SenkaiSenkiGame() {
               />
             </PlaySetupSection>
             <LocalCpuHumanSeatPicker
-              humanSeat={humanSeat}
-              onHumanSeatChange={setHumanSeat}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
             />
           </>
         ) : null}

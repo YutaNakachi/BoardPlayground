@@ -63,7 +63,6 @@ export function NineMensMorrisGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -92,13 +91,12 @@ export function NineMensMorrisGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialMorrisState());
       setPhase("playing");
     },
-    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
+    [setCpuDifficulty, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuMorris = useCallback(

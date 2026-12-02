@@ -53,7 +53,6 @@ export function BackgammonGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -68,14 +67,13 @@ export function BackgammonGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialBackgammon());
       setSelected(null);
       setPhase("playing");
     },
-    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
+    [setCpuDifficulty, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuBackgammon = useCallback(

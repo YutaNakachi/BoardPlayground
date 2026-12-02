@@ -17,11 +17,17 @@ import {
 } from "@/components/play/shared/board-ui";
 import { selectableClass } from "@/lib/chip-styles";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
-  PlaySetupSection,
-  setupPillClass,
-} from "@/components/play/shared/PlaySetupCard";
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
+import { PlaySetupSection } from "@/components/play/shared/PlaySetupCard";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -129,7 +135,11 @@ export function DejarikGame() {
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
   const [matchKind, setMatchKind] = useState<MatchKind>("pvp");
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
+  const [humanSeatPreference, setHumanSeatPreference] =
+    useState<HumanSeatPreference>(0);
   const [humanSeat, setHumanSeat] = useState<Player>(0);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [state, setState] = useState<DejarikState | null>(null);
   const [pieceSelection, setPieceSelection] = useState<{
     turnPlayer: number;
@@ -172,16 +182,24 @@ export function DejarikGame() {
     (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       setMatchKind(kind);
+      const seat = resolveHumanSeatPreference(humanSeatPreference);
+      setHumanSeat(seat);
       setPlayMode(
-        kind === "cpu" ? { mode: "cpu", humanSeat } : { mode: "local" }
+        kind === "cpu" ? { mode: "cpu", humanSeat: seat } : { mode: "local" }
       );
-      setState(initialDejarik());
+      const first =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : Math.random() < 0.5
+            ? 0
+            : 1;
+      setState(initialDejarik(first));
       setPieceSelection(null);
       setPlacementType(null);
       setPlacementHint(null);
       setLocalPhase("active");
     },
-    [recordLocalPlay, setPlayMode, humanSeat]
+    [recordLocalPlay, setPlayMode, humanSeatPreference, localFirstChoice]
   );
 
   const isOnline =
@@ -495,7 +513,12 @@ export function DejarikGame() {
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
         extra={(kind) =>
-          kind === "cpu" ? (
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+            />
+          ) : (
             <>
               <PlaySetupSection label="CPUの強さ">
                 <CpuDifficultyPicker
@@ -504,11 +527,11 @@ export function DejarikGame() {
                 />
               </PlaySetupSection>
               <LocalCpuHumanSeatPicker
-                humanSeat={humanSeat}
-                onHumanSeatChange={setHumanSeat}
+                humanSeat={humanSeatPreference}
+                onHumanSeatChange={setHumanSeatPreference}
               />
             </>
-          ) : null
+          )
         }
       />
     );

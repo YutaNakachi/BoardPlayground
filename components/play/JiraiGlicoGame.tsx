@@ -7,7 +7,10 @@ import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
   PlayModeLocalMatchTabs,
   type LocalMatchSetupKind,
@@ -97,7 +100,8 @@ export function JiraiGlicoGame() {
     cpuDifficulty,
     setCpuDifficulty,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
     cpuSeat,
     isCpuMatch,
     prepareLocalStart,
@@ -165,21 +169,23 @@ export function JiraiGlicoGame() {
 
   const startGame = useCallback(() => {
     recordLocalPlay();
-    prepareLocalStart(setupKind);
-    beginMinePlacement(setupKind, humanSeat, cpuDifficulty);
+    const seat = resolveHumanSeatPreference(humanSeatPreference);
+    prepareLocalStart(setupKind, seat);
+    beginMinePlacement(setupKind, seat, cpuDifficulty);
   }, [
     recordLocalPlay,
     prepareLocalStart,
     setupKind,
-    humanSeat,
+    humanSeatPreference,
     cpuDifficulty,
     beginMinePlacement,
   ]);
 
   const replay = useCallback(() => {
-    prepareLocalStart(setupKind);
-    beginMinePlacement(setupKind, humanSeat, cpuDifficulty);
-  }, [prepareLocalStart, setupKind, humanSeat, cpuDifficulty, beginMinePlacement]);
+    const seat = resolveHumanSeatPreference(humanSeatPreference);
+    prepareLocalStart(setupKind, seat);
+    beginMinePlacement(setupKind, seat, cpuDifficulty);
+  }, [prepareLocalStart, setupKind, humanSeatPreference, cpuDifficulty, beginMinePlacement]);
 
   const toggleMine = useCallback(
     (step: number) => {
@@ -438,8 +444,8 @@ export function JiraiGlicoGame() {
               </div>
             </PlaySetupSection>
             <LocalCpuHumanSeatPicker
-              humanSeat={humanSeat}
-              onHumanSeatChange={setHumanSeat}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
               labels={{ first: "プレイヤー1", second: "プレイヤー2" }}
             />
           </>

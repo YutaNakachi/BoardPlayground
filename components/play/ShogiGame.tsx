@@ -50,7 +50,6 @@ export function ShogiGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -65,16 +64,15 @@ export function ShogiGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialShogiState());
       setSelected(null);
       setDropPiece(null);
       setWinner(null);
       setPhase("playing");
     },
-    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
+    [setCpuDifficulty, recordLocalPlay, prepareLocalStart]
   );
 
   const moves = useMemo(

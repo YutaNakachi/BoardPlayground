@@ -47,7 +47,6 @@ export function ChessGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -62,15 +61,14 @@ export function ChessGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialChessState());
       setSelected(null);
       setResult(null);
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty, setHumanSeat]
+    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
   );
 
   const moves = useMemo(

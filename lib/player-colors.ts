@@ -21,6 +21,18 @@ export type PlayerTurnStyle = {
   bannerGradient: string;
 };
 
+/** 準備画面の先手選びなどで使う色の呼び名（PLAYER_TURN_STYLES と同じ順） */
+export const PLAYER_COLOR_NAMES = [
+  "ピンク",
+  "ブルー",
+  "エメラルド",
+  "アンバー",
+] as const;
+
+export function getPlayerColorName(playerIndex: number): string {
+  return PLAYER_COLOR_NAMES[playerIndex % PLAYER_COLOR_NAMES.length];
+}
+
 export const PLAYER_TURN_STYLES: PlayerTurnStyle[] = [
   {
     border: "border-accent/70",
