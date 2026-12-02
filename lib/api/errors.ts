@@ -1,5 +1,6 @@
 export const API_ERROR = {
   ONLINE_NOT_CONFIGURED: "オンライン対戦は現在利用できません（サーバー設定を確認してください）",
+  ONLINE_GAME_UNSUPPORTED: "オンライン対戦に対応していないゲームです",
   STATS_NOT_CONFIGURED: "プレイ回数の記録は現在利用できません",
   DB_UNAVAILABLE: "データベースに接続できません。Supabase のマイグレーションを実行してください",
   INVALID_JSON: "リクエストが不正です",

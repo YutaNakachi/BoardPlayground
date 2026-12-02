@@ -74,7 +74,6 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           >
             <PlayerAvatar playerIndex={p.seatIndex} label={p.displayName} size="sm" />
             <span className="min-w-0 flex-1 truncate">
-              <span className="text-fg-muted">席{p.seatIndex + 1}：</span>
               {p.displayName}
             </span>
             {p.seatIndex === room.hostSeat ? (

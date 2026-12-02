@@ -50,11 +50,11 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const parsed = await request.json();
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+      return apiError(API_ERROR.INVALID_JSON, 400);
     }
     body = parsed;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return apiError(API_ERROR.INVALID_JSON, 400);
   }
 
   const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions, roundId } =
@@ -140,7 +140,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (!isOnlineGame(room.game_slug)) {
-    return NextResponse.json({ error: "Unsupported game" }, { status: 400 });
+    return apiError(API_ERROR.ONLINE_GAME_UNSUPPORTED, 400);
   }
 
   const optionPatch: Record<string, unknown> = { ...(requestedOptions ?? {}) };
@@ -176,7 +176,7 @@ export async function POST(request: Request, { params }: Params) {
   } else {
     const openingFromOptions = parseOpeningSeat(gameOptions, maxPlayers);
     if (openingFromOptions === null) {
-      return NextResponse.json({ error: "Invalid firstPlayer" }, { status: 400 });
+      return apiError("最初の手番の設定が正しくありません", 400);
     }
     initialState = createInitialState(room.game_slug, gameOptions, maxPlayers);
   }
