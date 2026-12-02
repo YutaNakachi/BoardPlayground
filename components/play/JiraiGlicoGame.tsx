@@ -475,6 +475,9 @@ export function JiraiGlicoGame() {
   }
 
   const positions = animation?.positions ?? state.positions;
+  const firstStatsSeat = isCpuMatch ? humanSeat : 0;
+  const secondStatsSeat = firstStatsSeat === 0 ? 1 : 0;
+  const stats = `${label(firstStatsSeat)} ${Math.min(positions[firstStatsSeat], GOAL_STEP)}段・${label(secondStatsSeat)} ${Math.min(positions[secondStatsSeat], GOAL_STEP)}段`;
   const event = phase === "reveal" ? state.lastEvent : null;
   const revealed = animation?.revealed ?? state.revealed;
   const goal = state.result?.reason === "goal" && positions.some((step) => step >= GOAL_STEP);
@@ -513,7 +516,7 @@ export function JiraiGlicoGame() {
           playerIndex={bannerSeat}
           playerLabel={label(bannerSeat)}
           showTurnPhrase={phase !== "reveal"}
-          stats={phase === "mine-place" ? undefined : `${Math.min(positions[0], GOAL_STEP)}段 vs ${Math.min(positions[1], GOAL_STEP)}段`}
+          stats={phase === "mine-place" ? undefined : stats}
           action={phase === "reveal" && faceUp ? roundNotice : action}
           notice={phase === "duel-pick" ? notice : undefined}
         />

@@ -85,7 +85,7 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           playerIndex={bannerSeat}
           playerLabel={bannerSeat === seat ? "あなた" : names[bannerSeat]}
           showTurnPhrase={!showcase}
-          stats={placing ? undefined : `${Math.min(positions[0], GOAL_STEP)}段 vs ${Math.min(positions[1], GOAL_STEP)}段`}
+          stats={placing ? undefined : `あなた ${Math.min(positions[seat], GOAL_STEP)}段・${names[opponent]} ${Math.min(positions[opponent], GOAL_STEP)}段`}
           action={action}
           notice={online.moveError ?? eventNotice ?? (opponentReady ? "相手は選択済み" : undefined)}
           myTurn={choosing && !online.movePending}
