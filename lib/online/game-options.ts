@@ -41,6 +41,12 @@ export type FoxHoundsGameOptions = {
   houndsSeat?: HoundsSeat;
 };
 
+export type AttackSeat = 0 | 1;
+
+export type BrandubhGameOptions = {
+  attackSeat?: AttackSeat;
+};
+
 export type GivenFourGameOptions = CommonGameOptions & {
   squareWins?: boolean;
 };
@@ -49,6 +55,7 @@ export type OnlineGameOptions =
   | TicTacToeGameOptions
   | DotsBoxesGameOptions
   | FoxHoundsGameOptions
+  | BrandubhGameOptions
   | GivenFourGameOptions
   | VariablePlayerGameOptions
   | KingAndSpyStoredOptions
@@ -80,6 +87,25 @@ export function seatForRole(role: 0 | 1, houndsSeat: HoundsSeat): HoundsSeat {
   return role === 0 ? houndsSeat : houndsSeat === 0 ? 1 : 0;
 }
 
+export function parseAttackSeat(raw: unknown): AttackSeat {
+  if (raw && typeof raw === "object" && "attackSeat" in raw) {
+    const attackSeat = (raw as { attackSeat: unknown }).attackSeat;
+    if (attackSeat === 0 || attackSeat === 1) {
+      return attackSeat;
+    }
+  }
+  return 0;
+}
+
+/** 攻め側(0)・守り側(1) の役割と seat の対応 */
+export function roleForAttackSeat(seat: number, attackSeat: AttackSeat): 0 | 1 {
+  return seat === attackSeat ? 0 : 1;
+}
+
+export function seatForAttackRole(role: 0 | 1, attackSeat: AttackSeat): AttackSeat {
+  return role === 0 ? attackSeat : attackSeat === 0 ? 1 : 0;
+}
+
 export function initialCurrentPlayerSeat(
   slug: OnlineGameSlug,
   gameOptions: unknown,
@@ -88,6 +114,9 @@ export function initialCurrentPlayerSeat(
   const seatCount = requiredPlayerCountFromRoom(slug, gameOptions, maxPlayers);
   if (slug === "fox-hounds") {
     return parseHoundsSeat(gameOptions);
+  }
+  if (slug === "brandubh") {
+    return parseAttackSeat(gameOptions);
   }
   if (slug === "dejarik") {
     return secondPlayer(parseFirstPlayer(gameOptions));
@@ -130,6 +159,15 @@ function parseFoxHoundsGameOptions(raw: unknown): FoxHoundsGameOptions | null {
   if (!keys.every((key) => key === "houndsSeat")) return null;
   const houndsSeat = parseHoundsSeat(raw);
   return houndsSeat === 1 ? { houndsSeat: 1 } : {};
+}
+
+function parseBrandubhGameOptions(raw: unknown): BrandubhGameOptions | null {
+  if (raw == null) return {};
+  if (typeof raw !== "object") return null;
+  const keys = Object.keys(raw as object);
+  if (!keys.every((key) => key === "attackSeat")) return null;
+  const attackSeat = parseAttackSeat(raw);
+  return attackSeat === 1 ? { attackSeat: 1 } : {};
 }
 
 export function parseFirstPlayer(raw: unknown): FirstPlayerSeat {
@@ -257,7 +295,12 @@ export function validateGameOptions(
     case "mancala":
     case "dejarik":
     case "mini-shogi":
+    case "hasami-shogi":
+    case "senkai-senki":
+    case "nine-mens-morris":
       return parseCommonGameOptions(raw);
+    case "brandubh":
+      return parseBrandubhGameOptions(raw);
     case "five-forms": {
       // 配札と先手はサーバー側。先手オプションは受け取らない
       if (raw == null) return {};
@@ -334,6 +377,8 @@ export function hasNonDefaultGameOptions(
       return parseSquareWins(options);
     case "fox-hounds":
       return parseHoundsSeat(options) === 1;
+    case "brandubh":
+      return parseAttackSeat(options) === 1;
     case "ludo":
     case "nebula-link": {
       const count = parsePlayerCount(options) as PlayerCountOption | undefined;

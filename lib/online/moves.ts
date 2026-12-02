@@ -17,7 +17,13 @@ import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
 import { givenFourAdapter } from "./move-adapters/given-four";
 import { fiveFormsAdapter } from "./move-adapters/five-forms";
+import { hasamiShogiAdapter } from "./move-adapters/hasami-shogi";
+import { brandubhAdapter } from "./move-adapters/brandubh";
+import { senkaiSenkiAdapter } from "./move-adapters/senkai-senki";
+import { nineMensMorrisAdapter } from "./move-adapters/nine-mens-morris";
+import { seatForAttackRole } from "./game-options";
 import type {
+  BrandubhOnlineState,
   DejarikOnlineState,
   GameState,
   LudoOnlineState,
@@ -49,6 +55,10 @@ export type {
   OverheatOnlineState,
   GivenFourOnlineState,
   FiveFormsOnlineState,
+  HasamiShogiOnlineState,
+  BrandubhOnlineState,
+  SenkaiSenkiOnlineState,
+  NineMensMorrisOnlineState,
   GameState,
   MovePayload,
 } from "./move-types";
@@ -72,6 +82,10 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "overheat-chicken": overheatChickenAdapter,
   "given-four": givenFourAdapter,
   "five-forms": fiveFormsAdapter,
+  "hasami-shogi": hasamiShogiAdapter,
+  "brandubh": brandubhAdapter,
+  "senkai-senki": senkaiSenkiAdapter,
+  "nine-mens-morris": nineMensMorrisAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */
@@ -89,6 +103,10 @@ export function turnSeatForState(
   if (slug === "ludo") {
     const s = state as LudoOnlineState;
     return ludoSeatForPlayer(s, s.current);
+  }
+  if (slug === "brandubh") {
+    const s = state as BrandubhOnlineState;
+    return seatForAttackRole(s.current, s.attackSeat);
   }
   if ("current" in state && typeof state.current === "number") {
     return state.current;

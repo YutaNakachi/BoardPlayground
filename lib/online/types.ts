@@ -52,6 +52,10 @@ export const ONLINE_GAME_SLUGS = [
   "overheat-chicken",
   "given-four",
   "five-forms",
+  "hasami-shogi",
+  "brandubh",
+  "senkai-senki",
+  "nine-mens-morris",
 ] as const;
 
 export type OnlineGameSlug = (typeof ONLINE_GAME_SLUGS)[number];

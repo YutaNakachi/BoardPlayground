@@ -12,13 +12,20 @@ import type {
   FiveFormsState,
   Move as FiveFormsMove,
 } from "@/lib/play/five-forms";
+import type { HasamiShogiState } from "@/lib/play/hasami-shogi";
+import type { BrandubhState } from "@/lib/play/brandubh";
+import type {
+  SenkaiAction,
+  SenkaiState,
+} from "@/lib/play/senkai-senki";
+import type { MorrisState } from "@/lib/play/nine-mens-morris";
 import type { ChipSize, OverheatState } from "@/lib/play/overheat-chicken";
 import type { Board as ReversiBoard } from "@/lib/play/reversi";
 import type { Board as TttBoard, TttHistories, TttMode } from "@/lib/play/tic-tac-toe";
 import type { LudoState } from "@/lib/play/ludo";
 import type { NebulaState } from "@/lib/play/nebula-link";
 import type { KingAndSpyPublicState } from "@/lib/play/king-and-spy/types";
-import type { HoundsSeat } from "./game-options";
+import type { AttackSeat, HoundsSeat } from "./game-options";
 import type { FoxHoundsWinReason, Player as FoxHoundsPlayer } from "@/lib/play/fox-hounds";
 import type { MiniShogiMove, MiniShogiState } from "@/lib/play/mini-shogi";
 import type { CreatureType } from "@/lib/play/dejarik/board";
@@ -147,6 +154,37 @@ export type FiveFormsOnlineState = FiveFormsState & {
   phase: "playing" | "game-over";
 };
 
+export type HasamiShogiOnlineState = HasamiShogiState & {
+  phase: "playing" | "game-over";
+};
+
+export type BrandubhWinReason =
+  | "escape"
+  | "king-captured"
+  | "blocked"
+  | "limit";
+
+export type BrandubhOnlineState = {
+  board: BrandubhState["board"];
+  current: Player;
+  ply: number;
+  attackSeat: AttackSeat;
+  phase: "playing" | "game-over";
+  winner: Player | null;
+  winReason: BrandubhWinReason | null;
+};
+
+export type SenkaiSenkiOnlineState = SenkaiState & {
+  phase: "playing" | "game-over";
+};
+
+export type MorrisStep = "place" | "move" | "remove";
+
+export type NineMensMorrisOnlineState = MorrisState & {
+  step: MorrisStep;
+  phase: "playing" | "game-over";
+};
+
 export type GameState =
   | ReversiState
   | TttState
@@ -165,12 +203,20 @@ export type GameState =
   | KingAndSpyOnlineState
   | OverheatOnlineState
   | GivenFourOnlineState
-  | FiveFormsOnlineState;
+  | FiveFormsOnlineState
+  | HasamiShogiOnlineState
+  | BrandubhOnlineState
+  | SenkaiSenkiOnlineState
+  | NineMensMorrisOnlineState;
 
 export type MovePayload =
   | { type: "place"; index: number }
   | { type: "give"; piece: number }
   | { type: "five-forms"; move: FiveFormsMove }
+  | { type: "hasami-shogi"; from: number; to: number }
+  | { type: "brandubh"; from: number; to: number }
+  | { type: "senkai-senki"; pieceId: number; action: SenkaiAction }
+  | { type: "nine-mens-morris"; point: number }
   | { type: "drop"; col: number }
   | { type: "nim"; heapIndex: number; count: number }
   | { type: "checkers"; move: CheckersMove }
