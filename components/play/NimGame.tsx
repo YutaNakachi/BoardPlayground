@@ -30,10 +30,10 @@ import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import type { NimState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
-  formatSeatLabel,
-  formatWinnersWithNames,
-  getSeatDisplayName,
-} from "@/lib/online/player-labels";
+  playSeatDisplayName,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -304,9 +304,7 @@ export function NimGame() {
           sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -319,7 +317,13 @@ export function NimGame() {
           }
           details={
             <p className="text-fg-muted">
-              最後の石を取った {getSeatDisplayName(roomPlayers, Number(activeWinner))} の勝ちです。
+              最後の石を取った{" "}
+              {playSeatDisplayName(
+                isOnline,
+                roomPlayers,
+                Number(activeWinner)
+              )}{" "}
+              の勝ちです。
             </p>
           }
         />
@@ -330,8 +334,8 @@ export function NimGame() {
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-            formatSeatLabel(roomPlayers, activeCurrent)
-          )}
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
+        )}
           action={
             cpuThinking
               ? "CPUの手番…"

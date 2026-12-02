@@ -41,10 +41,11 @@ import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import { winnerIndices } from "@/lib/game-engine";
 import type { ReversiState } from "@/lib/online/moves";
 import {
-  formatSeatLabel,
-  formatWinnersWithNames,
-  localizePlayerNotice,
-} from "@/lib/online/player-labels";
+  localSeatLabel,
+  playPlayerNotice,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -143,8 +144,10 @@ export function ReversiGame() {
         return;
       }
       if (nextPlayer === snapshot.current) {
-        const passer = snapshot.current === 0 ? 2 : 1;
-        setPassNotice(`プレイヤー${passer}は置ける場所がないためパス`);
+        const passerSeat = snapshot.current === 0 ? 1 : 0;
+        setPassNotice(
+          `${localSeatLabel(passerSeat)}は置ける場所がないためパス`
+        );
       } else {
         setPassNotice(null);
       }
@@ -214,8 +217,10 @@ export function ReversiGame() {
         return;
       }
       if (nextPlayer === current) {
-        const passer = current === 0 ? 2 : 1;
-        setPassNotice(`プレイヤー${passer}は置ける場所がないためパス`);
+        const passerSeat = current === 0 ? 1 : 0;
+        setPassNotice(
+          `${localSeatLabel(passerSeat)}は置ける場所がないためパス`
+        );
       } else {
         setPassNotice(null);
       }
@@ -238,7 +243,11 @@ export function ReversiGame() {
     fx.flips.forEach((delayMs) => playSfx("flip", { delayMs }));
   });
   const roomPlayers = isOnline ? online.players : [];
-  const displayPassNotice = localizePlayerNotice(activePassNotice, roomPlayers);
+  const displayPassNotice = playPlayerNotice(
+    isOnline,
+    roomPlayers,
+    activePassNotice
+  );
 
   const { reset: resetOnline } = online;
   const reset = useCallback(() => {
@@ -326,14 +335,12 @@ export function ReversiGame() {
             <ReversiScoreCountUp
               counts={counts}
               labels={[
-                formatSeatLabel(roomPlayers, 0),
-                formatSeatLabel(roomPlayers, 1),
+                playSeatLabel(isOnline, roomPlayers, 0),
+                playSeatLabel(isOnline, roomPlayers, 1),
               ]}
             />
           }
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -352,7 +359,7 @@ export function ReversiGame() {
       <TurnBanner
         playerIndex={activeCurrent}
         playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-          formatSeatLabel(roomPlayers, activeCurrent)
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
         )}
         action={
           cpuThinking

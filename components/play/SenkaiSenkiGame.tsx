@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import {
   useCallback,
   useEffect,
@@ -638,7 +640,7 @@ export function SenkaiSenkiGame() {
               ? "CPU"
               : matchKind === "cpu" && state.current === humanSeat
                 ? "あなた"
-                : `プレイヤー${state.current + 1}`
+                : localSeatLabel(state.current)
           }
           action={
             cpuThinking

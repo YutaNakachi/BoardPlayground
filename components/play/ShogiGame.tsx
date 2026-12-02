@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -219,7 +221,7 @@ export function ShogiGame() {
       <TurnBanner
         playerIndex={current}
         playerLabel={localCpuTurnLabel(matchKind, current, humanSeat,
-          `プレイヤー${current + 1}`
+          localSeatLabel(current)
         )}
         action={
           cpuThinking
@@ -234,7 +236,7 @@ export function ShogiGame() {
       )}
 
       <section className="rounded-xl border border-surface-border bg-surface-raised p-3">
-        <h3 className="mb-2 text-sm font-medium text-fg-muted">持ち駒（プレイヤー{current + 1}）</h3>
+        <h3 className="mb-2 text-sm font-medium text-fg-muted">持ち駒（{localSeatLabel(current)}）</h3>
         <div className="flex flex-wrap gap-2">
           {droppables.length === 0 ? (
             <span className="text-sm text-fg-subtle">なし</span>

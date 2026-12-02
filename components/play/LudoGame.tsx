@@ -30,13 +30,16 @@ import {
   parsePlayerCount,
   type PlayerCountOption,
 } from "@/lib/online/game-options";
-import { getSeatDisplayName } from "@/lib/online/player-labels";
 import type { LudoOnlineState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
   formatSeatLabel,
   formatWinnersWithNames,
 } from "@/lib/online/player-labels";
+import {
+  formatLocalWinnersLabel,
+  localSeatLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
@@ -844,11 +847,15 @@ export function LudoGame() {
   const displayDiceFace =
     diceAnimating ? diceFace : (confirmedRoll ?? diceFace);
 
+  const ludoColorOpts = {
+    colorIndexForSeat: (player: number) => LUDO_STYLE_INDEX[player] ?? 0,
+  };
+
   const tokenAriaLabel = (player: number, count: number) => {
     const seat = state.activePlayers.indexOf(player);
     const name = isOnline
-      ? getSeatDisplayName(online.players, seat)
-      : `プレイヤー${seat + 1}`;
+      ? formatSeatLabel(online.players, seat)
+      : localSeatLabel(player, ludoColorOpts);
     return count > 1 ? `${name}のコマ ${count}個` : `${name}のコマ`;
   };
 
@@ -872,11 +879,13 @@ export function LudoGame() {
   const isGameOver = phase === "game-over" && state.winner != null;
   const winners = isGameOver ? [state.winner!] : null;
   const winnerLabels =
-    isOnline && isGameOver && winners
-      ? formatWinnersWithNames(
-          online.players,
-          winners.map((w) => state.activePlayers.indexOf(w))
-        )
+    isGameOver && winners
+      ? isOnline
+        ? formatWinnersWithNames(
+            online.players,
+            winners.map((w) => state.activePlayers.indexOf(w))
+          )
+        : formatLocalWinnersLabel(winners, ludoColorOpts)
       : null;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
@@ -926,7 +935,7 @@ export function LudoGame() {
                     online.players,
                     state.activePlayers.indexOf(state.current)
                   )
-                : `プレイヤー${state.activePlayers.indexOf(state.current) + 1}`
+                : localSeatLabel(state.current, ludoColorOpts)
           }
           action={
             isOnline && !online.roomSyncReady

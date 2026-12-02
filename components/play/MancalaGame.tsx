@@ -43,6 +43,11 @@ import {
   formatWinnersWithNames,
   localizePlayerNotice,
 } from "@/lib/online/player-labels";
+import {
+  localSeatLabel,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -671,9 +676,7 @@ export function MancalaGame() {
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -689,13 +692,13 @@ export function MancalaGame() {
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 0)
-                  : "プレイヤー1"}
+                  : localSeatLabel(0)}
                 のゴール：{displayPits[6]}個
               </li>
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 1)
-                  : "プレイヤー2"}
+                  : localSeatLabel(1)}
                 のゴール：{displayPits[13]}個
               </li>
             </ul>
@@ -708,8 +711,8 @@ export function MancalaGame() {
           myTurn={isOnline ? online.isMyTurn && !onlineSowVisual : undefined}
           playerIndex={bannerCurrent}
           playerLabel={localCpuTurnLabel(matchKind, bannerCurrent, humanSeat,
-            formatSeatLabel(roomPlayers, bannerCurrent)
-          )}
+          playSeatLabel(isOnline, roomPlayers, bannerCurrent)
+        )}
           notice={activeNotice ?? undefined}
           action={
             cpuThinking

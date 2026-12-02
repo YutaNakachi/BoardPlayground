@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
+import { formatLocalWinnersLabel } from "@/lib/local-seat-label";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { formatResultWinnersLabel } from "@/lib/play/result-winners";
 import { playSfx, resolveOutcomeSfx } from "@/lib/sfx";
@@ -65,7 +66,10 @@ export function ResultPanel({
   });
   const inline = variant === "inline";
   const winnerLine =
-    winnersLabel ?? formatResultWinnersLabel(winners, playMode);
+    winnersLabel ??
+    (playMode.mode === "local"
+      ? formatLocalWinnersLabel(winners)
+      : formatResultWinnersLabel(winners, playMode));
   const singleWinner = !solo && !draw && winners.length === 1 ? winners[0]! : null;
   const style = singleWinner !== null ? getPlayerTurnStyle(singleWinner) : null;
   const humanLost =

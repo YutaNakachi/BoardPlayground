@@ -1,5 +1,6 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -215,7 +216,7 @@ export function BackgammonGame() {
       <TurnBanner
         playerIndex={player}
         playerLabel={localCpuTurnLabel(matchKind, player, humanSeat,
-          `プレイヤー${player + 1}`
+          localSeatLabel(player)
         )}
         action={
           cpuThinking

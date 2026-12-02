@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -150,7 +152,7 @@ export function StarTradeGame() {
     return (
       <HandoffGate
         eyebrow={`ラウンド${round}/3 · 山札${deck.length}枚`}
-        title={`プレイヤー${currentPlayer + 1}の番です`}
+        title={`${localSeatLabel(currentPlayer)}の番です`}
         description="端末を渡したら、手札を見る準備ができてから開始してください。"
         onContinue={() => setPhase("playing")}
       />
@@ -166,7 +168,7 @@ export function StarTradeGame() {
         <ul className="mt-4 space-y-1 text-slate-300">
           {scores.map((s, i) => (
             <li key={i}>
-              プレイヤー{i + 1}：このラウンド{lastRoundScores[i] ?? 0}点 · 累計{s}点
+              {localSeatLabel(i)}：このラウンド{lastRoundScores[i] ?? 0}点 · 累計{s}点
             </li>
           ))}
         </ul>
@@ -192,7 +194,7 @@ export function StarTradeGame() {
             <ul className="space-y-1 text-fg-muted">
               {scores.map((s, i) => (
                 <li key={i}>
-                  プレイヤー{i + 1}：{s}点
+                  {localSeatLabel(i)}：{s}点
                 </li>
               ))}
             </ul>
@@ -203,7 +205,7 @@ export function StarTradeGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={currentPlayer}
-        playerLabel={`プレイヤー${currentPlayer + 1}`}
+        playerLabel={localSeatLabel(currentPlayer)}
         stats={`ラウンド${round}/3 · 山札${deck.length}枚`}
         action={turnStep === "draw" ? "山札から引く" : "手札を1枚出す"}
       />
@@ -224,7 +226,7 @@ export function StarTradeGame() {
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
-                プレイヤー{playerIndex + 1}
+                {localSeatLabel(playerIndex)}
               </h3>
               <span className="text-sm text-fg-subtle">
                 累計{scores[playerIndex]}点

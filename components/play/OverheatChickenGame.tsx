@@ -19,6 +19,7 @@ import {
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
   CELL_FOCUS_CLASS,
@@ -53,7 +54,7 @@ const SETUP_DESCRIPTION =
   "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
 
 function playerLabel(player: PlayerId): string {
-  return `プレイヤー${player + 1}`;
+  return localSeatLabel(player);
 }
 
 export function OverheatChickenGame() {

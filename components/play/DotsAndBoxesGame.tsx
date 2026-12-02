@@ -40,10 +40,10 @@ import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import type { DotsBoxesOnlineState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
-  formatSeatLabel,
-  formatWinnersWithNames,
-  getSeatDisplayName,
-} from "@/lib/online/player-labels";
+  playSeatDisplayName,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -414,9 +414,7 @@ export function DotsAndBoxesGame() {
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -439,10 +437,12 @@ export function DotsAndBoxesGame() {
           details={
             <ul className="space-y-1 text-fg-muted">
               <li>
-                {getSeatDisplayName(roomPlayers, 0)}：{activeState.scores[0]}箱
+                {playSeatDisplayName(isOnline, roomPlayers, 0)}：
+                {activeState.scores[0]}箱
               </li>
               <li>
-                {getSeatDisplayName(roomPlayers, 1)}：{activeState.scores[1]}箱
+                {playSeatDisplayName(isOnline, roomPlayers, 1)}：
+                {activeState.scores[1]}箱
               </li>
             </ul>
           }
@@ -453,8 +453,11 @@ export function DotsAndBoxesGame() {
         <TurnBanner
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={bannerSeat}
-          playerLabel={localCpuTurnLabel(matchKind, bannerSeat as 0 | 1, humanSeat,
-            formatSeatLabel(roomPlayers, bannerSeat)
+          playerLabel={localCpuTurnLabel(
+            matchKind,
+            bannerSeat as 0 | 1,
+            humanSeat,
+            playSeatLabel(isOnline, roomPlayers, bannerSeat)
           )}
           action={
             cpuThinking

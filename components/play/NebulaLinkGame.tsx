@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import {
@@ -394,7 +396,7 @@ export function NebulaLinkGame() {
     }
     const next = applyNebulaPass(game);
     if (!next) return;
-    setNotice(`プレイヤー${game.currentPlayer + 1}がパスしました。`);
+    setNotice(`${localSeatLabel(game.currentPlayer)}がパスしました。`);
     setSelectedPieceId(null);
     setRotation(0);
     setHoverIndex(null);
@@ -694,7 +696,7 @@ export function NebulaLinkGame() {
               ? "…"
               : isOnline
                 ? formatSeatLabel(online.players, game.currentPlayer)
-                : `プレイヤー${game.currentPlayer + 1}`
+                : localSeatLabel(game.currentPlayer)
           }
           subtitleLines={2}
           stats={`ホーム辺：${homeEdgeLabel(home)} · 置ける手 ${legalMoves.length}`}
@@ -780,7 +782,7 @@ export function NebulaLinkGame() {
                   ? "星核"
                   : empty
                     ? "空マス"
-                    : `プレイヤー${owner + 1}${lastPlaced.has(index) ? "（直前の一手）" : ""}`
+                    : `${localSeatLabel(owner)}${lastPlaced.has(index) ? "（直前の一手）" : ""}`
               }
             >
               {isCore ? "★" : null}

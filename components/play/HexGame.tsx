@@ -28,6 +28,7 @@ import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import type { HexState as OnlineHexState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import {
   formatSeatLabel,
   formatWinnersWithNames,
@@ -74,7 +75,7 @@ const VIEW_BOX = hexViewBox(1.6);
 
 function stoneLabel(state: LocalHexState, player: Player): string {
   const stone = state.playerStone[player];
-  return `プレイヤー${player + 1}（${HEX_STONE_COLORS[stone].label}）`;
+  return `${localSeatLabel(player)}（${HEX_STONE_COLORS[stone].label}）`;
 }
 
 type HexBoardProps = {

@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deriveDejarikFx } from "@/components/play/dejarik/DejarikFx";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -473,12 +475,12 @@ export function DejarikGame() {
             ? "あなたの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
-              : `プレイヤー${activeState!.winner! + 1}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+              : `${localSeatLabel(activeState!.winner!)}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUがあなたのクリーチャーをすべて除去しました。"
-              : `プレイヤー${activeState!.winner! + 1}が相手のクリーチャーをすべて除去しました。`
+              : `${localSeatLabel(activeState!.winner!)}が相手のクリーチャーをすべて除去しました。`
       : null;
 
   if (shouldShowOnlineRoomGate(online)) {
@@ -544,7 +546,7 @@ export function DejarikGame() {
       ? "CPU"
       : matchKind === "cpu" && turnPlayer === humanSeat
         ? "あなた"
-        : `プレイヤー${turnPlayer + 1}`;
+        : localSeatLabel(turnPlayer);
 
   const defaultPlayingAction =
     scoutEndVisible && selectedPieceId === null
@@ -606,12 +608,12 @@ export function DejarikGame() {
               ? `配置 ${activeState.placementStep + 1}/8 · 先手は${
                   isOnline
                     ? formatSeatLabel(roomPlayers, activeState.firstPlayer)
-                    : `プレイヤー${activeState.firstPlayer + 1}`
+                    : localSeatLabel(activeState.firstPlayer)
                 }`
               : [
                   isOnline
                     ? `先手：${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
-                    : `先手：プレイヤー${activeState.firstPlayer + 1}`,
+                    : `先手：${localSeatLabel(activeState.firstPlayer)}`,
                   stallLabelForPlayer(activeState, turnPlayer),
                 ]
                   .filter(Boolean)
@@ -629,7 +631,7 @@ export function DejarikGame() {
                 (activeState.placementStep === 0
                   ? isOnline
                     ? `配置は後手の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
-                    : `配置は後手のプレイヤー${placementSecond + 1}からです。`
+                    : `配置は後手の${localSeatLabel(placementSecond)}からです。`
                   : undefined)
               : scoutEndVisible
                 ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"

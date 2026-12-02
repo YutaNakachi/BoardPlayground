@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { JiraiGlicoHand, JiraiGlicoReveal } from "@/components/play/jirai-glico/JiraiGlicoHand";
 import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMinePicker";
@@ -65,7 +67,7 @@ function playerName(
   isCpuMatch: boolean,
   humanSeat: PlayerId
 ): string {
-  if (!isCpuMatch) return `プレイヤー${seat + 1}`;
+  if (!isCpuMatch) return localSeatLabel(seat);
   return seat === humanSeat ? "あなた" : "CPU";
 }
 
@@ -446,7 +448,7 @@ export function JiraiGlicoGame() {
             <LocalCpuHumanSeatPicker
               humanSeat={humanSeatPreference}
               onHumanSeatChange={setHumanSeatPreference}
-              labels={{ first: "プレイヤー1", second: "プレイヤー2" }}
+              labels={{ first: localSeatLabel(0), second: localSeatLabel(1) }}
             />
           </>
         )}

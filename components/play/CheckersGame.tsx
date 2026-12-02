@@ -46,6 +46,7 @@ import {
   formatWinnersWithNames,
   getSeatDisplayName,
 } from "@/lib/online/player-labels";
+import { playSeatLabel, playWinnersLabel } from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -435,7 +436,7 @@ export function CheckersGame() {
         myTurn={isOnline ? online.isMyTurn : undefined}
         playerIndex={activeCurrent}
         playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-          formatSeatLabel(roomPlayers, activeCurrent)
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
         )}
         action={
           cpuThinking

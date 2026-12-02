@@ -27,6 +27,7 @@ import {
   useStateRef,
   localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import { chooseMorrisMove } from "@/lib/play/ai/nine-mens-morris";
 import type { BinaryPlayer, CpuDifficulty } from "@/lib/play/cpu/types";
@@ -189,7 +190,7 @@ export function NineMensMorrisGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー${state.current + 1}`
+          localSeatLabel(state.current)
         )}
         action={cpuThinking ? "CPUの手番…" : right}
         notice={state.notice ?? undefined}
@@ -233,9 +234,9 @@ export function NineMensMorrisGame() {
               } ${isLast && !selected && !isDest && !canRemove ? "ring-2 ring-amber-100/70" : ""}`}
               aria-label={
                 owner === 0
-                  ? `プレイヤー1の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
+                  ? `${localSeatLabel(0)}の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                   : owner === 1
-                    ? `プレイヤー2の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
+                    ? `${localSeatLabel(1)}の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                     : isDest
                       ? "移動先"
                       : "空点"

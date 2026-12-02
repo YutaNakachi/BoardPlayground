@@ -13,6 +13,7 @@ import {
   useStateRef,
   localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   applyDominoCpuChoice,
@@ -180,7 +181,7 @@ export function DominoesGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー${state.current + 1}`
+          localSeatLabel(state.current)
         )}
         action={
           cpuThinking

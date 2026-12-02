@@ -43,6 +43,11 @@ import {
   formatWinnersWithNames,
   getSeatDisplayName,
 } from "@/lib/online/player-labels";
+import {
+  localSeatLabel,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -325,9 +330,7 @@ export function GravityFourGame() {
           variant="inline"
           winners={winners}
           draw={activeWinner === "draw"}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -353,8 +356,8 @@ export function GravityFourGame() {
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-            formatSeatLabel(roomPlayers, activeCurrent)
-          )}
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
+        )}
           action={
             cpuThinking
               ? "CPUの手番…"
@@ -424,9 +427,9 @@ export function GravityFourGame() {
                   }`}
                   aria-label={
                     cell === 0
-                      ? `プレイヤー1の石${isLast ? "（直前の一手）" : ""}`
+                      ? `${localSeatLabel(0)}の石${isLast ? "（直前の一手）" : ""}`
                       : cell === 1
-                        ? `プレイヤー2の石${isLast ? "（直前の一手）" : ""}`
+                        ? `${localSeatLabel(1)}の石${isLast ? "（直前の一手）" : ""}`
                         : "空き"
                   }
                 >

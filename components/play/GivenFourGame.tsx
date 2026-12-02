@@ -56,11 +56,12 @@ import {
   pieceAriaLabel,
   sharedTraitLabels,
 } from "@/lib/play/given-four/labels";
+import { localSeatLabel } from "@/lib/local-seat-label";
 
 const UNOFFICIAL =
   "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
 
-const LABELS = ["プレイヤー1", "プレイヤー2"] as const;
+const LABELS = [localSeatLabel(0), localSeatLabel(1)] as const;
 
 export function GivenFourGame() {
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
