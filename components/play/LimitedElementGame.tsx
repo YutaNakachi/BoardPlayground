@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { usePlayStats } from "@/components/PlayStatsProvider";
+import { OnlineRoomGate, shouldShowOnlineRoomGate } from "@/components/play/shared/OnlineRoomGate";
+import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
+import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
+import { LimitedElementOnlineMatch } from "@/components/play/limited-element/LimitedElementOnlineMatch";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import { LimitedElementBoard } from "@/components/play/limited-element/LimitedElementBoard";
 import {
   LE_FLIP_MS,
@@ -59,7 +65,10 @@ function prefersReducedMotion(): boolean {
 }
 
 export function LimitedElementGame() {
-  const { recordLocalPlay, setPlayMode } = usePlayPage();
+  const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
+  const online = useOnlineRoom("limited-element");
+  const { onlineEnabled, backendLoading } = usePlayStats();
+  const onlineActive = online.phase !== "idle";
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [gameMode, setGameMode] = useState<LimitedElementMode>("duel");
@@ -109,7 +118,12 @@ export function LimitedElementGame() {
     setPlayMode({ mode: "local" });
   }, [setPlayMode]);
 
-  usePlaySetupNavigation(phase === "setup", resetToSetup);
+  usePlaySetupNavigation(onlineActive || phase === "setup", resetToSetup);
+
+  useEffect(() => {
+    if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });
+    else if (online.joinCodeFromUrl) setPlayMode({ mode: "online" });
+  }, [online.room?.code, online.joinCodeFromUrl, setPlayMode]);
 
   const startGame = useCallback(() => {
     recordLocalPlay();
@@ -279,9 +293,38 @@ export function LimitedElementGame() {
     [displayState]
   );
 
+  if (shouldShowOnlineRoomGate(online)) {
+    return <OnlineRoomGate online={online} onStart={() => online.handleStart()} />;
+  }
+
+  if (online.phase === "playing" || online.phase === "finished") {
+    if (!online.gameState || !("totals" in online.gameState) ||
+        (online.mySeat !== 0 && online.mySeat !== 1)) return null;
+    return <LimitedElementOnlineMatch key={online.room?.roundId} online={online} state={online.gameState} seat={online.mySeat} />;
+  }
+
+  if (phase === "setup" && onlineEnabled && playMode.mode === "online") {
+    return (
+      <OnlineSetupPanel
+        title="限定ジャンケン"
+        description={GAME_DESCRIPTION}
+        mode="online"
+        onModeChange={(mode) => setPlayMode({ mode })}
+        onlineSupported
+        onCreateRoom={online.handleCreate}
+        onJoinRoom={online.handleJoin}
+        onStartLocal={startGame}
+        initialJoinCode={online.joinCodeFromUrl}
+        loading={online.loading}
+        error={online.error}
+      />
+    );
+  }
+
   if (phase === "setup") {
     return (
       <PlaySetupCard title="限定ジャンケン" description={GAME_DESCRIPTION}>
+        <PlayModeLocalOnlineTabs mode="local" onModeChange={(mode) => setPlayMode({ mode })} onlineSupported={onlineEnabled} onlineCapable onlineStatusLoading={backendLoading} />
         <div className="le-setup-preview" aria-hidden="true">
           <div><ElementCard kind="rock" /></div>
           <div><ElementCard kind="scissors" /></div>

@@ -3,6 +3,7 @@ import {
   applyKingAndSpyOnlineMove,
   parseKingAndSpySecrets,
 } from "./king-and-spy-online";
+import { applyLimitedElementOnlineMove, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { applyJiraiGlicoOnlineMove, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import type { GameState, MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
@@ -81,13 +82,17 @@ async function commitSecretMoveSerialized(
           move
         );
       } else {
-        const state = stateRow.state as JiraiGlicoOnlineState;
+        const state = stateRow.state as JiraiGlicoOnlineState | LimitedElementOnlineState;
         if (!acceptSimultaneousMoveVersion(expectedVersion, stateRow.version, state.committedReady, seatIndex)) {
           return { error: "State conflict" };
         }
-        result = applyJiraiGlicoOnlineMove(
-          state, secretsRow.payload as Parameters<typeof applyJiraiGlicoOnlineMove>[1], seatIndex, move
-        );
+        result = slug === "jirai-glico"
+          ? applyJiraiGlicoOnlineMove(
+              state as JiraiGlicoOnlineState, secretsRow.payload as Parameters<typeof applyJiraiGlicoOnlineMove>[1], seatIndex, move
+            )
+          : applyLimitedElementOnlineMove(
+              state as LimitedElementOnlineState, secretsRow.payload as Parameters<typeof applyLimitedElementOnlineMove>[1], seatIndex, move
+            );
       }
     } catch {
       return { error: "Invalid secret game state" };

@@ -50,6 +50,7 @@ export const ONLINE_GAME_SLUGS = [
   "nebula-link",
   "king-and-spy",
   "jirai-glico",
+  "limited-element",
   "overheat-chicken",
 ] as const;
 

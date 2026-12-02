@@ -4,6 +4,7 @@ import type {
   KingAndSpySecrets,
   KingAndSpyViewState,
 } from "@/lib/play/king-and-spy/types";
+import { projectLimitedElement, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { projectJiraiGlico, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { isOnlineSecretGame } from "./secret-games";
 import type { GameState } from "./moves";
@@ -16,6 +17,9 @@ export function projectGameStateForSeat(
 ): GameState {
   if (!isOnlineSecretGame(slug)) {
     return state;
+  }
+  if (slug === "limited-element") {
+    return projectLimitedElement(state as LimitedElementOnlineState, secretsPayload as Parameters<typeof projectLimitedElement>[1], seatIndex);
   }
   if (slug === "jirai-glico") {
     return projectJiraiGlico(state as JiraiGlicoOnlineState, secretsPayload as Parameters<typeof projectJiraiGlico>[1], seatIndex);
@@ -37,9 +41,9 @@ export function isKingAndSpyViewState(
   return (
     typeof state === "object" &&
     state !== null &&
+    "kingRoleSeat" in state &&
     "myHand" in state &&
-    Array.isArray((state as KingAndSpyViewState).myHand) &&
-    "kingRoleSeat" in state
+    Array.isArray(state.myHand)
   );
 }
 

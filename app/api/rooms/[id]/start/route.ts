@@ -11,6 +11,7 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
+import { initialLimitedElementOnline } from "@/lib/online/move-adapters/limited-element";
 import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
 import { createInitialState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
@@ -173,6 +174,11 @@ export async function POST(request: Request, { params }: Params) {
     gameOptionsToStore = { ...gameOptions, kingRoleSeat };
     initialState = initialKingAndSpyPublicState(kingRoleSeat);
     secretsPayload = initialKingAndSpySecrets(kingRoleSeat);
+  } else if (room.game_slug === "limited-element") {
+    if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
+    const initial = initialLimitedElementOnline();
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
   } else {
     const openingFromOptions = parseOpeningSeat(gameOptions, maxPlayers);
     if (openingFromOptions === null) {
