@@ -16,6 +16,7 @@ import { nebulaLinkAdapter } from "./move-adapters/nebula-link";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
 import { givenFourAdapter } from "./move-adapters/given-four";
+import { fiveFormsAdapter } from "./move-adapters/five-forms";
 import type {
   DejarikOnlineState,
   GameState,
@@ -47,6 +48,7 @@ export type {
   KingAndSpyOnlineState,
   OverheatOnlineState,
   GivenFourOnlineState,
+  FiveFormsOnlineState,
   GameState,
   MovePayload,
 } from "./move-types";
@@ -69,6 +71,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "king-and-spy": kingAndSpyAdapter,
   "overheat-chicken": overheatChickenAdapter,
   "given-four": givenFourAdapter,
+  "five-forms": fiveFormsAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */

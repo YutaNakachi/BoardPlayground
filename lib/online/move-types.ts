@@ -8,6 +8,10 @@ import type {
   GivenFourResult,
   PieceId,
 } from "@/lib/play/given-four";
+import type {
+  FiveFormsState,
+  Move as FiveFormsMove,
+} from "@/lib/play/five-forms";
 import type { ChipSize, OverheatState } from "@/lib/play/overheat-chicken";
 import type { Board as ReversiBoard } from "@/lib/play/reversi";
 import type { Board as TttBoard, TttHistories, TttMode } from "@/lib/play/tic-tac-toe";
@@ -139,6 +143,10 @@ export type GivenFourOnlineState = {
   phase: "playing" | "game-over";
 };
 
+export type FiveFormsOnlineState = FiveFormsState & {
+  phase: "playing" | "game-over";
+};
+
 export type GameState =
   | ReversiState
   | TttState
@@ -156,11 +164,13 @@ export type GameState =
   | NebulaOnlineState
   | KingAndSpyOnlineState
   | OverheatOnlineState
-  | GivenFourOnlineState;
+  | GivenFourOnlineState
+  | FiveFormsOnlineState;
 
 export type MovePayload =
   | { type: "place"; index: number }
   | { type: "give"; piece: number }
+  | { type: "five-forms"; move: FiveFormsMove }
   | { type: "drop"; col: number }
   | { type: "nim"; heapIndex: number; count: number }
   | { type: "checkers"; move: CheckersMove }

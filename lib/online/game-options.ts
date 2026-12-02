@@ -258,6 +258,12 @@ export function validateGameOptions(
     case "dejarik":
     case "mini-shogi":
       return parseCommonGameOptions(raw);
+    case "five-forms": {
+      // 配札と先手はサーバー側。先手オプションは受け取らない
+      if (raw == null) return {};
+      if (typeof raw !== "object") return null;
+      return Object.keys(raw as object).length === 0 ? {} : null;
+    }
     case "dots-and-boxes":
       return parseDotsBoxesGameOptions(raw);
     case "given-four":
