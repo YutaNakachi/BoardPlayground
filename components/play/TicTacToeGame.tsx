@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -45,6 +50,7 @@ import {
   formatWinnersWithNames,
   getSeatDisplayName,
 } from "@/lib/online/player-labels";
+import { playSeatLabel, playWinnersLabel } from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -124,6 +130,8 @@ export function TicTacToeGame() {
   const [mode, setMode] = useState<PlayMode>("local");
   const [gameMode, setGameMode] = useState<TttMode>("classic");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [board, setBoard] = useState<Board>(emptyTttBoard);
   const [histories, setHistories] = useState<TttHistories>(emptyTttHistories);
   const [current, setCurrent] = useState<Player>(0);
@@ -141,7 +149,8 @@ export function TicTacToeGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -173,11 +182,15 @@ export function TicTacToeGame() {
       prepareLocalStart(kind);
       setBoard(emptyTttBoard());
       setHistories(emptyTttHistories());
-      setCurrent(0);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setCurrent(starter);
       setWinner(null);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuTtt = useCallback(
@@ -367,13 +380,20 @@ export function TicTacToeGame() {
             ? (kind) => (
                 <PlaySetupStack>
                   {ruleExtra}
-                  <LocalCpuSetupExtra
-                    kind={kind}
-                    difficulty={cpuDifficulty}
-                    onDifficultyChange={setCpuDifficulty}
-                    humanSeat={humanSeat}
-                    onHumanSeatChange={setHumanSeat}
+                  {kind === "pvp" ? (
+                    <LocalFirstPlayerPicker
+                      value={localFirstChoice}
+                      onChange={setLocalFirstChoice}
                     />
+                  ) : (
+                    <LocalCpuSetupExtra
+                      kind={kind}
+                      difficulty={cpuDifficulty}
+                      onDifficultyChange={setCpuDifficulty}
+                      humanSeat={humanSeatPreference}
+                      onHumanSeatChange={setHumanSeatPreference}
+                    />
+                  )}
                 </PlaySetupStack>
               )
             : undefined
@@ -411,9 +431,7 @@ export function TicTacToeGame() {
           variant="inline"
           winners={winners}
           draw={activeWinner === "draw"}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={isOnline && online.isHost ? hostLobbyExtra : undefined}
           details={
@@ -431,8 +449,8 @@ export function TicTacToeGame() {
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-            formatSeatLabel(roomPlayers, activeCurrent)
-          )}
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
+        )}
           action={
             cpuThinking
               ? "CPUの手番…"

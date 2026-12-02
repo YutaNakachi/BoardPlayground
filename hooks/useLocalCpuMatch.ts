@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import {
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import type { PlayMode } from "@/lib/online/types";
 import { cpuThinkDelayMs } from "@/lib/play/cpu/difficulty";
 import type { BinaryPlayer, CpuDifficulty } from "@/lib/play/cpu/types";
@@ -31,17 +35,24 @@ export function useLocalCpuMatch({
 }: UseLocalCpuMatchOptions) {
   const [matchKind, setMatchKind] = useState<LocalMatchSetupKind>("pvp");
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
+  const [humanSeatPreference, setHumanSeatPreference] =
+    useState<HumanSeatPreference>(0);
   const [humanSeat, setHumanSeat] = useState<BinaryPlayer>(0);
   const cpuSeat: BinaryPlayer = humanSeat === 0 ? 1 : 0;
 
   const prepareLocalStart = useCallback(
-    (kind: LocalMatchSetupKind) => {
+    (kind: LocalMatchSetupKind, seatOverride?: BinaryPlayer) => {
+      const seat =
+        seatOverride !== undefined
+          ? seatOverride
+          : resolveHumanSeatPreference(humanSeatPreference);
+      setHumanSeat(seat);
       setMatchKind(kind);
       setPlayMode(
-        kind === "cpu" ? { mode: "cpu", humanSeat } : { mode: "local" }
+        kind === "cpu" ? { mode: "cpu", humanSeat: seat } : { mode: "local" }
       );
     },
-    [humanSeat, setPlayMode]
+    [humanSeatPreference, setPlayMode]
   );
 
   useEffect(() => {
@@ -67,6 +78,9 @@ export function useLocalCpuMatch({
     cpuDifficulty,
     setCpuDifficulty,
     humanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
+    /** 確定席を直接セット（SetupPanel など、開始時に席が決まっている場合） */
     setHumanSeat,
     cpuSeat,
     humanTurn,

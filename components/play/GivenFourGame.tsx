@@ -5,6 +5,11 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
+import {
   PlayModeLocalMatchTabs,
   type LocalMatchSetupKind,
 } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -51,18 +56,20 @@ import {
   pieceAriaLabel,
   sharedTraitLabels,
 } from "@/lib/play/given-four/labels";
+import { localSeatLabel } from "@/lib/local-seat-label";
 
 const UNOFFICIAL =
   "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
 
-const LABELS = ["プレイヤー1", "プレイヤー2"] as const;
+const LABELS = [localSeatLabel(0), localSeatLabel(1)] as const;
 
 export function GivenFourGame() {
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
   const [started, setStarted] = useState(false);
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
   const [squareWins, setSquareWins] = useState(false);
-  const [firstPlayer, setFirstPlayer] = useState<Player>(0);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [state, setState] = useState<GivenFourState>(() => initialGivenFour());
   const [lastPlaced, setLastPlaced] = useState<number | null>(null);
   const [hoverPiece, setHoverPiece] = useState<number | null>(null);
@@ -74,7 +81,8 @@ export function GivenFourGame() {
     setCpuDifficulty,
     cpuThinking,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
     humanTurn,
     isCpuMatch,
     prepareLocalStart,
@@ -121,7 +129,10 @@ export function GivenFourGame() {
     setState(
       initialGivenFour({
         squareWins,
-        firstPlayer: setupKind === "pvp" ? firstPlayer : 0,
+        firstPlayer:
+          setupKind === "pvp"
+            ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+            : 0,
       })
     );
     setLastPlaced(null);
@@ -163,7 +174,7 @@ export function GivenFourGame() {
   if (!started) {
     return (
       <PlaySetupCard
-        title="渡す四目"
+        title="シェア四目"
         description={`${UNOFFICIAL} 相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ちです。`}
       >
         <PlayModeLocalMatchTabs
@@ -195,24 +206,10 @@ export function GivenFourGame() {
           </div>
         </PlaySetupSection>
         {setupKind === "pvp" ? (
-          <PlaySetupSection label="先手">
-            <div className="flex justify-center gap-2">
-              <button
-                type="button"
-                className={setupPillClass(firstPlayer === 0)}
-                onClick={() => setFirstPlayer(0)}
-              >
-                プレイヤー1
-              </button>
-              <button
-                type="button"
-                className={setupPillClass(firstPlayer === 1)}
-                onClick={() => setFirstPlayer(1)}
-              >
-                プレイヤー2
-              </button>
-            </div>
-          </PlaySetupSection>
+          <LocalFirstPlayerPicker
+            value={localFirstChoice}
+            onChange={setLocalFirstChoice}
+          />
         ) : (
           <>
             <PlaySetupSection label="CPUの強さ">
@@ -236,8 +233,8 @@ export function GivenFourGame() {
               </div>
             </PlaySetupSection>
             <LocalCpuHumanSeatPicker
-              humanSeat={humanSeat}
-              onHumanSeatChange={setHumanSeat}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
             />
           </>
         )}

@@ -4,6 +4,11 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
@@ -35,10 +40,10 @@ import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import type { DotsBoxesOnlineState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
-  formatSeatLabel,
-  formatWinnersWithNames,
-  getSeatDisplayName,
-} from "@/lib/online/player-labels";
+  playSeatDisplayName,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -128,6 +133,8 @@ export function DotsAndBoxesGame() {
     useOnlineDotsBoxesSize(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [size, setSize] = useState<DotsBoxesSize>(4);
   const [state, setState] = useState<DotsBoxesState>(() => initialDotsBoxes(4));
 
@@ -143,7 +150,8 @@ export function DotsAndBoxesGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -168,10 +176,13 @@ export function DotsAndBoxesGame() {
     (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       prepareLocalStart(kind);
-      setState(initialDotsBoxes(size));
+      const base = initialDotsBoxes(size);
+      const starter =
+        kind === "pvp" ? resolveFirstPlayerChoice(localFirstChoice, 2) : 0;
+      setState({ ...base, current: starter as DotsBoxesState["current"] });
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, size]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart, size]
   );
 
   const applyCpuDraw = useCallback(
@@ -361,13 +372,20 @@ export function DotsAndBoxesGame() {
             ? (kind) => (
                 <PlaySetupStack>
                   {sizeSelector}
-                  <LocalCpuSetupExtra
-                    kind={kind}
-                    difficulty={cpuDifficulty}
-                    onDifficultyChange={setCpuDifficulty}
-                    humanSeat={humanSeat}
-                    onHumanSeatChange={setHumanSeat}
+                  {kind === "pvp" ? (
+                    <LocalFirstPlayerPicker
+                      value={localFirstChoice}
+                      onChange={setLocalFirstChoice}
                     />
+                  ) : (
+                    <LocalCpuSetupExtra
+                      kind={kind}
+                      difficulty={cpuDifficulty}
+                      onDifficultyChange={setCpuDifficulty}
+                      humanSeat={humanSeatPreference}
+                      onHumanSeatChange={setHumanSeatPreference}
+                    />
+                  )}
                 </PlaySetupStack>
               )
             : undefined
@@ -396,9 +414,7 @@ export function DotsAndBoxesGame() {
           variant="inline"
           winners={winners}
           draw={winners.length > 1}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -421,10 +437,12 @@ export function DotsAndBoxesGame() {
           details={
             <ul className="space-y-1 text-fg-muted">
               <li>
-                {getSeatDisplayName(roomPlayers, 0)}：{activeState.scores[0]}箱
+                {playSeatDisplayName(isOnline, roomPlayers, 0)}：
+                {activeState.scores[0]}箱
               </li>
               <li>
-                {getSeatDisplayName(roomPlayers, 1)}：{activeState.scores[1]}箱
+                {playSeatDisplayName(isOnline, roomPlayers, 1)}：
+                {activeState.scores[1]}箱
               </li>
             </ul>
           }
@@ -435,8 +453,11 @@ export function DotsAndBoxesGame() {
         <TurnBanner
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={bannerSeat}
-          playerLabel={localCpuTurnLabel(matchKind, bannerSeat as 0 | 1, humanSeat,
-            formatSeatLabel(roomPlayers, bannerSeat)
+          playerLabel={localCpuTurnLabel(
+            matchKind,
+            bannerSeat as 0 | 1,
+            humanSeat,
+            playSeatLabel(isOnline, roomPlayers, bannerSeat)
           )}
           action={
             cpuThinking

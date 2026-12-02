@@ -4,17 +4,18 @@ import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicke
 import {
   LocalCpuHumanSeatPicker,
   type CpuSeatLabels,
+  type HumanSeatPreference,
 } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import { PlaySetupSection } from "@/components/play/shared/PlaySetupCard";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
-import type { BinaryPlayer, CpuDifficulty } from "@/lib/play/cpu/types";
+import type { CpuDifficulty } from "@/lib/play/cpu/types";
 
 type Props = {
   kind: LocalMatchSetupKind;
   difficulty: CpuDifficulty;
   onDifficultyChange: (value: CpuDifficulty) => void;
-  humanSeat: BinaryPlayer;
-  onHumanSeatChange: (seat: BinaryPlayer) => void;
+  humanSeat: HumanSeatPreference;
+  onHumanSeatChange: (seat: HumanSeatPreference) => void;
   seatLabels?: CpuSeatLabels;
 };
 

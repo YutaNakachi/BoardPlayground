@@ -99,7 +99,8 @@ export function FoxHoundsGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -362,8 +363,8 @@ export function FoxHoundsGame() {
             kind={kind}
             difficulty={cpuDifficulty}
             onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
+            humanSeat={humanSeatPreference}
+            onHumanSeatChange={setHumanSeatPreference}
             seatLabels={{ first: "猟犬（先手）", second: "ウサギ（後手）" }}
           />
         )}

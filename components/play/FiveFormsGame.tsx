@@ -75,7 +75,7 @@ export function FiveFormsGame() {
   const handSlotRefs = useRef<Partial<Record<string, HTMLElement | null>>>({});
   const sharedSlotRef = useRef<HTMLElement | null>(null);
 
-  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, setHumanSeat, humanTurn, isCpuMatch, prepareLocalStart } =
+  const { cpuDifficulty, setCpuDifficulty, cpuThinking, humanSeat, humanSeatPreference, setHumanSeatPreference, humanTurn, isCpuMatch, prepareLocalStart } =
     useLocalCpuMatch({
       mode: playMode.mode,
       setPlayMode,
@@ -244,7 +244,7 @@ export function FiveFormsGame() {
                 ))}
               </div>
             </PlaySetupSection>
-            <LocalCpuHumanSeatPicker humanSeat={humanSeat} onHumanSeatChange={setHumanSeat} />
+            <LocalCpuHumanSeatPicker humanSeat={humanSeatPreference} onHumanSeatChange={setHumanSeatPreference} />
           </>
         )}
         <button className="btn-primary btn-lg" type="button" onClick={startGame}>

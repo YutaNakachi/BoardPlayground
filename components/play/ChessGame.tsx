@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -47,7 +49,6 @@ export function ChessGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -62,15 +63,14 @@ export function ChessGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialChessState());
       setSelected(null);
       setResult(null);
       setPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart, setCpuDifficulty, setHumanSeat]
+    [recordLocalPlay, prepareLocalStart, setCpuDifficulty]
   );
 
   const moves = useMemo(
@@ -200,7 +200,7 @@ export function ChessGame() {
       <TurnBanner
         playerIndex={current}
         playerLabel={localCpuTurnLabel(matchKind, current, humanSeat,
-          `プレイヤー${current + 1}`
+          localSeatLabel(current)
         )}
         action={
           cpuThinking ? "CPUの手番…" : inCheck ? "チェック" : undefined
@@ -225,7 +225,7 @@ export function ChessGame() {
               }`}
               aria-label={
                 piece
-                  ? `プレイヤー${piece.player + 1} ${chessPieceLabel(piece)}`
+                  ? `${localSeatLabel(piece.player)} ${chessPieceLabel(piece)}`
                   : isDest
                     ? "移動先"
                     : "空マス"

@@ -5,6 +5,11 @@ import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DiceFace } from "@/components/play/shared/DiceFace";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import {
@@ -12,7 +17,6 @@ import {
   shouldShowOnlineRoomGate,
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
-import { SetupPanel } from "@/components/play/shared/SetupPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import {
   CELL_FOCUS_CLASS,
@@ -26,13 +30,16 @@ import {
   parsePlayerCount,
   type PlayerCountOption,
 } from "@/lib/online/game-options";
-import { getSeatDisplayName } from "@/lib/online/player-labels";
 import type { LudoOnlineState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
   formatSeatLabel,
   formatWinnersWithNames,
 } from "@/lib/online/player-labels";
+import {
+  formatLocalWinnersLabel,
+  localSeatLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
@@ -49,6 +56,7 @@ import {
   LUDO_STYLE_INDEX,
   LUDO_YARD,
   LUDO_YARD_BG,
+  ludoActivePlayers,
   ludoStartCoord,
   type Coord,
 } from "@/lib/play/ludo-board";
@@ -250,6 +258,8 @@ export function LudoGame() {
     useState<PlayerCountOption>(2);
   const [localPhase, setLocalPhase] = useState<Phase>("setup");
   const [playerCount, setPlayerCount] = useState(2);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [localState, setLocalState] = useState<LudoState>(initialLudo(2));
 
   const isOnlinePlay =
@@ -276,9 +286,16 @@ export function LudoGame() {
 
   const startGame = useCallback(() => {
     recordLocalPlay();
-    setLocalState(initialLudo(playerCount));
+    const base = initialLudo(playerCount);
+    const openingSeat = resolveFirstPlayerChoice(
+      localFirstChoice,
+      playerCount
+    );
+    const current =
+      base.activePlayers[openingSeat] ?? base.activePlayers[0];
+    setLocalState({ ...base, current });
     setLocalPhase("playing");
-  }, [recordLocalPlay, playerCount]);
+  }, [recordLocalPlay, playerCount, localFirstChoice]);
 
   const moves = useMemo(
     () =>
@@ -801,11 +818,27 @@ export function LudoGame() {
           />
         }
         extra={
-          <OnlinePlayerCountPicker
-            value={playerCount as PlayerCountOption}
-            options={[2, 3, 4]}
-            onChange={setPlayerCount}
-          />
+          <>
+            <OnlinePlayerCountPicker
+              value={playerCount as PlayerCountOption}
+              options={[2, 3, 4]}
+              onChange={(n) => {
+                setPlayerCount(n);
+                setLocalFirstChoice((prev) =>
+                  prev === "random" || prev < n ? prev : 0
+                );
+              }}
+            />
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+              seatCount={playerCount}
+              colorIndexForSeat={(seat) => {
+                const player = ludoActivePlayers(playerCount)[seat] ?? 0;
+                return LUDO_STYLE_INDEX[player] ?? 0;
+              }}
+            />
+          </>
         }
       />
     );
@@ -814,11 +847,15 @@ export function LudoGame() {
   const displayDiceFace =
     diceAnimating ? diceFace : (confirmedRoll ?? diceFace);
 
+  const ludoColorOpts = {
+    colorIndexForSeat: (player: number) => LUDO_STYLE_INDEX[player] ?? 0,
+  };
+
   const tokenAriaLabel = (player: number, count: number) => {
     const seat = state.activePlayers.indexOf(player);
     const name = isOnline
-      ? getSeatDisplayName(online.players, seat)
-      : `プレイヤー${seat + 1}`;
+      ? formatSeatLabel(online.players, seat)
+      : localSeatLabel(player, ludoColorOpts);
     return count > 1 ? `${name}のコマ ${count}個` : `${name}のコマ`;
   };
 
@@ -842,11 +879,13 @@ export function LudoGame() {
   const isGameOver = phase === "game-over" && state.winner != null;
   const winners = isGameOver ? [state.winner!] : null;
   const winnerLabels =
-    isOnline && isGameOver && winners
-      ? formatWinnersWithNames(
-          online.players,
-          winners.map((w) => state.activePlayers.indexOf(w))
-        )
+    isGameOver && winners
+      ? isOnline
+        ? formatWinnersWithNames(
+            online.players,
+            winners.map((w) => state.activePlayers.indexOf(w))
+          )
+        : formatLocalWinnersLabel(winners, ludoColorOpts)
       : null;
   const replayProps = getOnlineResultReplayProps(
     isOnline,
@@ -896,7 +935,7 @@ export function LudoGame() {
                     online.players,
                     state.activePlayers.indexOf(state.current)
                   )
-                : `プレイヤー${state.activePlayers.indexOf(state.current) + 1}`
+                : localSeatLabel(state.current, ludoColorOpts)
           }
           action={
             isOnline && !online.roomSyncReady

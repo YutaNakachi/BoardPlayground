@@ -13,6 +13,7 @@ import {
   useStateRef,
   localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   applyDominoCpuChoice,
@@ -56,7 +57,6 @@ export function DominoesGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -71,14 +71,13 @@ export function DominoesGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialDominoes());
       setNotice(null);
       setPhase("playing");
     },
-    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
+    [setCpuDifficulty, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuDomino = useCallback(
@@ -182,7 +181,7 @@ export function DominoesGame() {
       <TurnBanner
         playerIndex={state.current}
         playerLabel={localCpuTurnLabel(matchKind, state.current, humanSeat,
-          `プレイヤー${state.current + 1}`
+          localSeatLabel(state.current)
         )}
         action={
           cpuThinking

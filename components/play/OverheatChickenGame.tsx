@@ -6,18 +6,20 @@ import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OverheatGlass } from "@/components/play/overheat-chicken/OverheatGlass";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import {
   OnlineRoomGate,
   shouldShowOnlineRoomGate,
 } from "@/components/play/shared/OnlineRoomGate";
-import {
-  PlaySetupSection,
-  setupPillClass,
-} from "@/components/play/shared/PlaySetupCard";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
+import { localSeatLabel } from "@/lib/local-seat-label";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
   CELL_FOCUS_CLASS,
@@ -52,7 +54,7 @@ const SETUP_DESCRIPTION =
   "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
 
 function playerLabel(player: PlayerId): string {
-  return `プレイヤー${player + 1}`;
+  return localSeatLabel(player);
 }
 
 export function OverheatChickenGame() {
@@ -62,7 +64,8 @@ export function OverheatChickenGame() {
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
-  const [localFirst, setLocalFirst] = useState<PlayerId>(0);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [localState, setLocalState] = useState<OverheatState | null>(null);
 
   const isOnline = online.phase === "playing" || online.phase === "finished";
@@ -96,10 +99,14 @@ export function OverheatChickenGame() {
     (_kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       setPlayMode({ mode: "local" });
-      setLocalState(createOverheat(localFirst));
+      const first = resolveFirstPlayerChoice(
+        localFirstChoice,
+        2
+      ) as PlayerId;
+      setLocalState(createOverheat(first));
       setLocalPhase("playing");
     },
-    [localFirst, recordLocalPlay, setPlayMode]
+    [localFirstChoice, recordLocalPlay, setPlayMode]
   );
 
   const place = useCallback(
@@ -160,20 +167,10 @@ export function OverheatChickenGame() {
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
         extra={() => (
-          <PlaySetupSection label="先手">
-            <div className="flex justify-center gap-2">
-              {([0, 1] as const).map((player) => (
-                <button
-                  key={player}
-                  type="button"
-                  onClick={() => setLocalFirst(player)}
-                  className={setupPillClass(localFirst === player)}
-                >
-                  {playerLabel(player)}
-                </button>
-              ))}
-            </div>
-          </PlaySetupSection>
+          <LocalFirstPlayerPicker
+            value={localFirstChoice}
+            onChange={setLocalFirstChoice}
+          />
         )}
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}

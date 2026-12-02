@@ -1,5 +1,6 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -53,7 +54,6 @@ export function BackgammonGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -68,14 +68,13 @@ export function BackgammonGame() {
   const startGame = useCallback(
     (kind: LocalMatchSetupKind, difficulty: CpuDifficulty, seat: BinaryPlayer) => {
       setCpuDifficulty(difficulty);
-      setHumanSeat(seat);
       recordLocalPlay();
-      prepareLocalStart(kind);
+      prepareLocalStart(kind, seat);
       setState(initialBackgammon());
       setSelected(null);
       setPhase("playing");
     },
-    [setCpuDifficulty, setHumanSeat, recordLocalPlay, prepareLocalStart]
+    [setCpuDifficulty, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuBackgammon = useCallback(
@@ -217,7 +216,7 @@ export function BackgammonGame() {
       <TurnBanner
         playerIndex={player}
         playerLabel={localCpuTurnLabel(matchKind, player, humanSeat,
-          `プレイヤー${player + 1}`
+          localSeatLabel(player)
         )}
         action={
           cpuThinking

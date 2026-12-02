@@ -51,7 +51,7 @@ import type {
 type Phase = "setup" | "handoff" | "playing" | "game-over";
 
 const GAME_DESCRIPTION =
-  "漫画『賭博黙示録カイジ』の限定ジャンケンをモチーフにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。";
+  "漫画『賭博黙示録カイジ』に登場する限定ジャンケンをもとにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。";
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -281,7 +281,7 @@ export function LimitedElementGame() {
 
   if (phase === "setup") {
     return (
-      <PlaySetupCard title="リミテッド・エレメント" description={GAME_DESCRIPTION}>
+      <PlaySetupCard title="限定ジャンケン" description={GAME_DESCRIPTION}>
         <div className="le-setup-preview" aria-hidden="true">
           <div><ElementCard kind="rock" /></div>
           <div><ElementCard kind="scissors" /></div>

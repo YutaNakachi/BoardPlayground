@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deriveDejarikFx } from "@/components/play/dejarik/DejarikFx";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -17,11 +19,17 @@ import {
 } from "@/components/play/shared/board-ui";
 import { selectableClass } from "@/lib/chip-styles";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
-  PlaySetupSection,
-  setupPillClass,
-} from "@/components/play/shared/PlaySetupCard";
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
+import { PlaySetupSection } from "@/components/play/shared/PlaySetupCard";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
@@ -129,7 +137,11 @@ export function DejarikGame() {
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
   const [matchKind, setMatchKind] = useState<MatchKind>("pvp");
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>("normal");
+  const [humanSeatPreference, setHumanSeatPreference] =
+    useState<HumanSeatPreference>(0);
   const [humanSeat, setHumanSeat] = useState<Player>(0);
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [state, setState] = useState<DejarikState | null>(null);
   const [pieceSelection, setPieceSelection] = useState<{
     turnPlayer: number;
@@ -172,16 +184,24 @@ export function DejarikGame() {
     (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       setMatchKind(kind);
+      const seat = resolveHumanSeatPreference(humanSeatPreference);
+      setHumanSeat(seat);
       setPlayMode(
-        kind === "cpu" ? { mode: "cpu", humanSeat } : { mode: "local" }
+        kind === "cpu" ? { mode: "cpu", humanSeat: seat } : { mode: "local" }
       );
-      setState(initialDejarik());
+      const first =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : Math.random() < 0.5
+            ? 0
+            : 1;
+      setState(initialDejarik(first));
       setPieceSelection(null);
       setPlacementType(null);
       setPlacementHint(null);
       setLocalPhase("active");
     },
-    [recordLocalPlay, setPlayMode, humanSeat]
+    [recordLocalPlay, setPlayMode, humanSeatPreference, localFirstChoice]
   );
 
   const isOnline =
@@ -455,12 +475,12 @@ export function DejarikGame() {
             ? "あなたの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
-              : `プレイヤー${activeState!.winner! + 1}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+              : `${localSeatLabel(activeState!.winner!)}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
               ? "CPUがあなたのクリーチャーをすべて除去しました。"
-              : `プレイヤー${activeState!.winner! + 1}が相手のクリーチャーをすべて除去しました。`
+              : `${localSeatLabel(activeState!.winner!)}が相手のクリーチャーをすべて除去しました。`
       : null;
 
   if (shouldShowOnlineRoomGate(online)) {
@@ -495,7 +515,12 @@ export function DejarikGame() {
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
         extra={(kind) =>
-          kind === "cpu" ? (
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+            />
+          ) : (
             <>
               <PlaySetupSection label="CPUの強さ">
                 <CpuDifficultyPicker
@@ -504,11 +529,11 @@ export function DejarikGame() {
                 />
               </PlaySetupSection>
               <LocalCpuHumanSeatPicker
-                humanSeat={humanSeat}
-                onHumanSeatChange={setHumanSeat}
+                humanSeat={humanSeatPreference}
+                onHumanSeatChange={setHumanSeatPreference}
               />
             </>
-          ) : null
+          )
         }
       />
     );
@@ -521,7 +546,7 @@ export function DejarikGame() {
       ? "CPU"
       : matchKind === "cpu" && turnPlayer === humanSeat
         ? "あなた"
-        : `プレイヤー${turnPlayer + 1}`;
+        : localSeatLabel(turnPlayer);
 
   const defaultPlayingAction =
     scoutEndVisible && selectedPieceId === null
@@ -583,12 +608,12 @@ export function DejarikGame() {
               ? `配置 ${activeState.placementStep + 1}/8 · 先手は${
                   isOnline
                     ? formatSeatLabel(roomPlayers, activeState.firstPlayer)
-                    : `プレイヤー${activeState.firstPlayer + 1}`
+                    : localSeatLabel(activeState.firstPlayer)
                 }`
               : [
                   isOnline
                     ? `先手：${formatSeatLabel(roomPlayers, activeState.firstPlayer)}`
-                    : `先手：プレイヤー${activeState.firstPlayer + 1}`,
+                    : `先手：${localSeatLabel(activeState.firstPlayer)}`,
                   stallLabelForPlayer(activeState, turnPlayer),
                 ]
                   .filter(Boolean)
@@ -606,7 +631,7 @@ export function DejarikGame() {
                 (activeState.placementStep === 0
                   ? isOnline
                     ? `配置は後手の${formatSeatLabel(roomPlayers, placementSecond)} からです。`
-                    : `配置は後手のプレイヤー${placementSecond + 1}からです。`
+                    : `配置は後手の${localSeatLabel(placementSecond)}からです。`
                   : undefined)
               : scoutEndVisible
                 ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"

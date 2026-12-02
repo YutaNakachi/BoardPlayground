@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { JiraiGlicoHand, JiraiGlicoReveal } from "@/components/play/jirai-glico/JiraiGlicoHand";
 import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMinePicker";
@@ -7,7 +9,10 @@ import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
-import { LocalCpuHumanSeatPicker } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import {
+  LocalCpuHumanSeatPicker,
+  resolveHumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
 import {
   PlayModeLocalMatchTabs,
   type LocalMatchSetupKind,
@@ -62,7 +67,7 @@ function playerName(
   isCpuMatch: boolean,
   humanSeat: PlayerId
 ): string {
-  if (!isCpuMatch) return `プレイヤー${seat + 1}`;
+  if (!isCpuMatch) return localSeatLabel(seat);
   return seat === humanSeat ? "あなた" : "CPU";
 }
 
@@ -97,7 +102,8 @@ export function JiraiGlicoGame() {
     cpuDifficulty,
     setCpuDifficulty,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
     cpuSeat,
     isCpuMatch,
     prepareLocalStart,
@@ -165,21 +171,23 @@ export function JiraiGlicoGame() {
 
   const startGame = useCallback(() => {
     recordLocalPlay();
-    prepareLocalStart(setupKind);
-    beginMinePlacement(setupKind, humanSeat, cpuDifficulty);
+    const seat = resolveHumanSeatPreference(humanSeatPreference);
+    prepareLocalStart(setupKind, seat);
+    beginMinePlacement(setupKind, seat, cpuDifficulty);
   }, [
     recordLocalPlay,
     prepareLocalStart,
     setupKind,
-    humanSeat,
+    humanSeatPreference,
     cpuDifficulty,
     beginMinePlacement,
   ]);
 
   const replay = useCallback(() => {
-    prepareLocalStart(setupKind);
-    beginMinePlacement(setupKind, humanSeat, cpuDifficulty);
-  }, [prepareLocalStart, setupKind, humanSeat, cpuDifficulty, beginMinePlacement]);
+    const seat = resolveHumanSeatPreference(humanSeatPreference);
+    prepareLocalStart(setupKind, seat);
+    beginMinePlacement(setupKind, seat, cpuDifficulty);
+  }, [prepareLocalStart, setupKind, humanSeatPreference, cpuDifficulty, beginMinePlacement]);
 
   const toggleMine = useCallback(
     (step: number) => {
@@ -438,9 +446,9 @@ export function JiraiGlicoGame() {
               </div>
             </PlaySetupSection>
             <LocalCpuHumanSeatPicker
-              humanSeat={humanSeat}
-              onHumanSeatChange={setHumanSeat}
-              labels={{ first: "プレイヤー1", second: "プレイヤー2" }}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+              labels={{ first: localSeatLabel(0), second: localSeatLabel(1) }}
             />
           </>
         )}

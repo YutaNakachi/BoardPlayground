@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  LocalFirstPlayerPicker,
+  resolveFirstPlayerChoice,
+  type FirstPlayerChoice,
+} from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -25,10 +30,10 @@ import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import type { NimState } from "@/lib/online/moves";
 import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import {
-  formatSeatLabel,
-  formatWinnersWithNames,
-  getSeatDisplayName,
-} from "@/lib/online/player-labels";
+  playSeatDisplayName,
+  playSeatLabel,
+  playWinnersLabel,
+} from "@/lib/local-seat-label";
 import type { PlayMode } from "@/lib/online/types";
 import {
   useCpuTurnScheduler,
@@ -56,6 +61,8 @@ export function NimGame() {
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
+  const [localFirstChoice, setLocalFirstChoice] =
+    useState<FirstPlayerChoice>(0);
   const [heaps, setHeaps] = useState<number[]>(initialNim);
   const [current, setCurrent] = useState<Player>(0);
   const [selectedHeap, setSelectedHeap] = useState<number | null>(null);
@@ -75,7 +82,8 @@ export function NimGame() {
     cpuSeat,
     prepareLocalStart,
     humanSeat,
-    setHumanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
   } = useLocalCpuMatch({
     mode,
     setPlayMode,
@@ -92,12 +100,16 @@ export function NimGame() {
       recordLocalPlay();
       prepareLocalStart(kind);
       setHeaps(initialNim());
-      setCurrent(0);
+      const starter =
+        kind === "pvp"
+          ? (resolveFirstPlayerChoice(localFirstChoice, 2) as Player)
+          : 0;
+      setCurrent(starter);
       setSelectedHeap(null);
       setWinner(null);
       setLocalPhase("playing");
     },
-    [recordLocalPlay, prepareLocalStart]
+    [localFirstChoice, recordLocalPlay, prepareLocalStart]
   );
 
   const applyCpuNim = useCallback(
@@ -253,15 +265,22 @@ export function NimGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeat}
-            onHumanSeatChange={setHumanSeat}
+        extra={(kind) =>
+          kind === "pvp" ? (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
             />
-        )}
+          ) : (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
@@ -285,9 +304,7 @@ export function NimGame() {
           sfxSeat={isOnline ? online.mySeat : undefined}
           variant="inline"
           winners={winners}
-          winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
-          }
+          winnersLabel={playWinnersLabel(isOnline, roomPlayers, winners)}
           {...replayProps}
           replayExtra={
             isOnline && online.isHost ? (
@@ -300,7 +317,13 @@ export function NimGame() {
           }
           details={
             <p className="text-fg-muted">
-              最後の石を取った {getSeatDisplayName(roomPlayers, Number(activeWinner))} の勝ちです。
+              最後の石を取った{" "}
+              {playSeatDisplayName(
+                isOnline,
+                roomPlayers,
+                Number(activeWinner)
+              )}{" "}
+              の勝ちです。
             </p>
           }
         />
@@ -311,8 +334,8 @@ export function NimGame() {
           myTurn={isOnline ? online.isMyTurn : undefined}
           playerIndex={activeCurrent}
           playerLabel={localCpuTurnLabel(matchKind, activeCurrent, humanSeat,
-            formatSeatLabel(roomPlayers, activeCurrent)
-          )}
+          playSeatLabel(isOnline, roomPlayers, activeCurrent)
+        )}
           action={
             cpuThinking
               ? "CPUの手番…"

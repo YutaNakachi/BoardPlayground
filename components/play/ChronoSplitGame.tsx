@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -95,7 +97,7 @@ export function ChronoSplitGame() {
             <ul className="space-y-2 text-left text-sm text-fg-muted">
               {breakdown.map((b, i) => (
                 <li key={i}>
-                  プレイヤー{i + 1}：{b.total}点（本体{b.base}・共鳴{b.adjacent}・時代
+                  {localSeatLabel(i)}：{b.total}点（本体{b.base}・共鳴{b.adjacent}・時代
                   {b.eraBonus}・増加{b.increaseBonus}）
                 </li>
               ))}
@@ -107,7 +109,7 @@ export function ChronoSplitGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={game.currentPlayer}
-        playerLabel={`プレイヤー${game.currentPlayer + 1}`}
+        playerLabel={localSeatLabel(game.currentPlayer)}
         stats={`山札${game.deck.length}枚`}
         action={selectedId ? "空枠を選ぶ" : "場のカードを選ぶ"}
       />
@@ -146,7 +148,7 @@ export function ChronoSplitGame() {
         >
           <div className="mb-3 flex items-center justify-between">
             <h3 className={`font-semibold ${isCurrent ? playerStyle.label : ""}`}>
-              プレイヤー{playerIndex + 1}
+              {localSeatLabel(playerIndex)}
             </h3>
             <span className="text-sm text-fg-subtle">
               見込み{scoreChronoTimeline(line).total}点

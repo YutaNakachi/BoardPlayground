@@ -1,5 +1,7 @@
 "use client";
 
+import { localSeatLabel } from "@/lib/local-seat-label";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -93,7 +95,7 @@ export function ChineseCheckersGame() {
       {!isGameOver && (
       <TurnBanner
         playerIndex={state.current}
-        playerLabel={`プレイヤー${state.current + 1}`}
+        playerLabel={localSeatLabel(state.current)}
       />
       )}
 
@@ -117,7 +119,7 @@ export function ChineseCheckersGame() {
                 } ${isSel ? "ring-2 ring-accent" : ""} ${
                   piece ? "" : "bg-white/5"
                 }`}
-                aria-label={piece ? `プレイヤー${piece.player + 1}` : "空き"}
+                aria-label={piece ? localSeatLabel(piece.player) : "空き"}
               >
                 {piece ? (
                   <span
