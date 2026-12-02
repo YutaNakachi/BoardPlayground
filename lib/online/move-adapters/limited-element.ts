@@ -53,12 +53,12 @@ export function projectLimitedElement(
 export function applyLimitedElementOnlineMove(
   state: LimitedElementOnlineState, secrets: Secrets, seat: number, move: MovePayload,
 ): ReturnType<typeof split> | { error: string } {
-  if (seat !== 0 && seat !== 1) return { error: "Invalid seat" };
+  if (seat !== 0 && seat !== 1) return { error: "この対局には参加していません" };
   if (state.phase !== "selecting" || state.committedReady[seat]) {
-    return { error: "Cannot submit a card now" };
+    return { error: "いまはカードを確定できません" };
   }
   if (move.type !== "limited-element-commit" || !ELEMENT_KINDS.includes(move.kind)) {
-    return { error: "Invalid card" };
+    return { error: "そのカードは出せません" };
   }
   // ローカルの選択席は端末の受け渡し用。オンラインでは未確定ならどちらの席からでも送れる。
   const full: LimitedElementState = {
@@ -71,7 +71,7 @@ export function applyLimitedElementOnlineMove(
     selectingSeat: seat,
   };
   const next = commitAndResolve(full, seat, move.kind);
-  if (!next) return { error: "Card unavailable" };
+  if (!next) return { error: "そのカードは手元にありません" };
   // 同期が次の確定まで飛んでも、直前の公開結果を受け取れるようにする。
   return split({ ...next, lastReveal: next.lastReveal ?? state.lastReveal });
 }
