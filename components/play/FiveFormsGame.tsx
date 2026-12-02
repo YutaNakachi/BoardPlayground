@@ -204,6 +204,20 @@ export function FiveFormsGame() {
   const handsForFx = activeCore?.hands ?? state.hands;
   const sharedForFx = activeCore?.shared ?? state.shared;
   const resultForFx = activeCore?.result ?? null;
+  const starterSeat =
+    isOnline && onlineState && (onlineState.starterSeat === 0 || onlineState.starterSeat === 1)
+      ? onlineState.starterSeat
+      : 0;
+  // オンラインでは自分の役割側を手前に。観戦・ローカルは先手を下側のまま
+  const bottomPlayer: Player =
+    isOnline && online.mySeat >= 0
+      ? roleForFiveFormsSeat(online.mySeat, starterSeat)
+      : 0;
+  const boardFlipped = bottomPlayer === 1;
+  const winner = resultForFx?.winner;
+  const winnerSeats = winner == null
+    ? []
+    : [isOnline ? seatForFiveFormsRole(winner, starterSeat) : winner];
 
   const { fx, finale, cardSwap } = useFiveFormsFx(
     boardForFx,
@@ -231,7 +245,7 @@ export function FiveFormsGame() {
     }
     if (reason !== "capture" && reason !== "temple") return;
     const outcome = resolveOutcomeSfx({
-      winners: resultForFx?.winner == null ? [] : [resultForFx.winner],
+      winners: winnerSeats,
       draw: resultForFx?.winner == null,
       perspectiveSeat: isOnline
         ? online.mySeat
@@ -408,17 +422,7 @@ export function FiveFormsGame() {
 
   const { current, result } = activeCore;
   const roomPlayers = isOnline ? online.players : [];
-  const starterSeat =
-    isOnline && onlineState && (onlineState.starterSeat === 0 || onlineState.starterSeat === 1)
-      ? onlineState.starterSeat
-      : 0;
-  // オンラインでは自分の役割側を手前に。観戦・ローカルは先手を下側のまま
-  const bottomPlayer: Player =
-    isOnline && online.mySeat >= 0
-      ? roleForFiveFormsSeat(online.mySeat, starterSeat)
-      : 0;
   const topPlayer = opponentOf(bottomPlayer);
-  const boardFlipped = bottomPlayer === 1;
   const turnSeat = isOnline
     ? seatForFiveFormsRole(current, starterSeat)
     : current;
@@ -474,7 +478,8 @@ export function FiveFormsGame() {
             >
               <FormCardView
                 cardId={cardId}
-                viewer={player}
+                player={player}
+                boardFlipped={boardFlipped}
                 flipped={side === "top"}
                 selected={handInteractive(player) && selectedCard === index}
                 disabled={!handInteractive(player)}
@@ -493,35 +498,23 @@ export function FiveFormsGame() {
     );
   }
 
-  const isGameOver = result !== null;
-  const winnerSeats =
-    result == null
-      ? null
-      : result.winner === null
-        ? []
-        : [
-            isOnline
-              ? seatForFiveFormsRole(result.winner, starterSeat)
-              : result.winner,
-          ];
-
   return (
     <div className="mx-auto w-full max-w-xl space-y-1.5 sm:space-y-3">
-      <FiveFormsCardSwapLayer swap={cardSwap} />
-      {isGameOver && winnerSeats !== null ? (
+      <FiveFormsCardSwapLayer swap={cardSwap} boardFlipped={boardFlipped} />
+      {result ? (
         <ResultPanel
           sfxSeat={isOnline ? online.mySeat : undefined}
           sfx={false}
           variant="inline"
           winners={winnerSeats}
-          draw={result!.winner === null}
+          draw={result.winner === null}
           winnersLabel={
-            result!.winner === null
+            result.winner === null
               ? undefined
               : playWinnersLabel(isOnline, roomPlayers, winnerSeats)
           }
           {...replayProps}
-          details={<p className="text-fg-muted">{REASONS[result!.reason]}</p>}
+          details={<p className="text-fg-muted">{REASONS[result.reason]}</p>}
         />
       ) : (
         <TurnBanner
@@ -639,7 +632,8 @@ export function FiveFormsGame() {
           >
             <FormCardView
               cardId={activeCore.shared}
-              viewer={current}
+              player={current}
+              boardFlipped={boardFlipped}
               ghost={cardSwap != null}
               label="場の型札"
             />

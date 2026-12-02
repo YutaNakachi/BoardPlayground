@@ -334,6 +334,17 @@ export function cardMovesForPlayer(cardId: FormCardId, player: Player): Offset[]
   return getFormCard(cardId).moves.map((offset) => boardDelta(player, offset));
 }
 
+/** 盤の表示向きに合わせた型札の移動方向。 */
+export function displayedFormOffsets(
+  cardId: FormCardId,
+  player: Player,
+  boardFlipped: boolean
+): Offset[] {
+  return cardMovesForPlayer(cardId, player).map((offset) =>
+    boardDelta(boardFlipped ? 1 : 0, offset)
+  );
+}
+
 function destinationIndex(from: number, delta: Offset): number | null {
   const row = rowOf(from) + delta.dy;
   const col = colOf(from) + delta.dx;

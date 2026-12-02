@@ -17,6 +17,7 @@ assert(parseOpeningSeat({}, 4) === 0, "default opening");
 assert(parseOpeningSeat({ firstPlayer: 3 }, 4) === 3, "opening 3");
 assert(parseOpeningSeat({ firstPlayer: 4 }, 4) === null, "invalid opening");
 assert(resolveMaxPlayers("reversi", {}) === 2, "2p game");
+assert(resolveMaxPlayers("five-forms", {}) === 2, "登録済みの未掲載ゲームでも部屋を作れる");
 assert(resolveMaxPlayers("ludo", { playerCount: 4 }) === 4, "ludo 4");
 assert(resolveMaxPlayers("ludo", {}) === null, "ludo needs count");
 

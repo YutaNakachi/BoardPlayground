@@ -52,25 +52,25 @@ export async function POST(request: Request) {
   }
 
   if (!isOnlineGame(gameSlug)) {
-    return NextResponse.json({ error: "Game does not support online play" }, { status: 400 });
+    return NextResponse.json({ error: "オンライン対戦に対応していないゲームです" }, { status: 400 });
   }
 
   const validatedOptions = validateGameOptions(gameSlug as OnlineGameSlug, gameOptions);
   if (validatedOptions === null) {
-    return NextResponse.json({ error: "Invalid game options" }, { status: 400 });
+    return NextResponse.json({ error: "対戦設定が正しくありません" }, { status: 400 });
   }
 
   // 非掲載でも登録済みなら部屋を作る。一覧用の getGameBySlug は listed だけを返す。
   const game = getRegisteredGameBySlug(gameSlug);
   if (!game || game.status !== "playable") {
-    return NextResponse.json({ error: "Unknown game" }, { status: 404 });
+    return NextResponse.json({ error: "ゲームが見つかりません" }, { status: 404 });
   }
 
   const maxPlayers = resolveMaxPlayers(gameSlug, validatedOptions);
   if (maxPlayers === null) {
     const message = gameAllowsVariablePlayerCount(game)
       ? "人数（2〜4）を選んでください"
-      : "Invalid game options";
+      : "対戦設定が正しくありません";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

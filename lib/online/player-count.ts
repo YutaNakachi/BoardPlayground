@@ -1,4 +1,4 @@
-import { getGameBySlug, type GameMeta } from "@/lib/games";
+import { getGameBySlug, getRegisteredGameBySlug, type GameMeta } from "@/lib/games";
 
 export type PlayerCountOption = 2 | 3 | 4;
 
@@ -19,7 +19,7 @@ export function resolveMaxPlayers(
   gameSlug: string,
   gameOptions: unknown
 ): number | null {
-  const game = getGameBySlug(gameSlug);
+  const game = getRegisteredGameBySlug(gameSlug);
   if (!game) return null;
   if (!gameAllowsVariablePlayerCount(game)) {
     return game.playersMax;

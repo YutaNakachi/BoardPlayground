@@ -1,15 +1,15 @@
 "use client";
 
-import { getFormCard, type FormCardId, type Player } from "@/lib/play/five-forms";
+import { displayedFormOffsets, getFormCard, type FormCardId, type Player } from "@/lib/play/five-forms";
 
 type Props = {
   cardId: FormCardId;
-  /** 表示向き。後手の手札は反転した型で見せる */
-  viewer: Player;
+  player: Player;
+  boardFlipped: boolean;
   selected?: boolean;
   disabled?: boolean;
   dimmed?: boolean;
-  /** 相手手札など、カード全体を 180° 回転 */
+  /** 奥の手札では札名を相手側に向ける */
   flipped?: boolean;
   /** 交換演出中に実体を隠す */
   ghost?: boolean;
@@ -27,7 +27,8 @@ const WASHI_BG =
 
 export function FormCardView({
   cardId,
-  viewer,
+  player,
+  boardFlipped,
   selected = false,
   disabled = false,
   dimmed = false,
@@ -39,9 +40,7 @@ export function FormCardView({
 }: Props) {
   const card = getFormCard(cardId);
   const marks = new Set<string>();
-  for (const move of card.moves) {
-    const dx = viewer === 0 ? move.dx : -move.dx;
-    const dy = viewer === 0 ? move.dy : -move.dy;
+  for (const { dx, dy } of displayedFormOffsets(cardId, player, boardFlipped)) {
     const col = CENTER + dx;
     const row = CENTER + dy;
     if (row >= 0 && row < GRID && col >= 0 && col < GRID) {
@@ -61,7 +60,7 @@ export function FormCardView({
       aria-label={label ?? `型札「${card.name}」`}
       className={[
         // 375px で 72px 以上・1280px で 96px 以上
-        "relative flex w-[4.5rem] flex-col items-center gap-0.5 rounded-lg border-2 px-1 py-1 sm:w-24 sm:gap-1.5 sm:px-2 sm:py-2",
+        "relative flex w-[4.5rem] items-center gap-0.5 rounded-lg border-2 px-1 py-1 sm:w-24 sm:gap-1.5 sm:px-2 sm:py-2",
         WASHI_BG,
         "text-board-ink shadow-[0_2px_6px_rgba(40,24,8,0.28),inset_0_1px_0_rgba(255,255,255,0.55)]",
         "transition-[transform,box-shadow,border-color,opacity] duration-200 ease-out motion-reduce:transition-none",
@@ -70,7 +69,7 @@ export function FormCardView({
           : "border-[#c4b49a]/90",
         dimmed ? "opacity-55" : "",
         ghost ? "opacity-0" : "",
-        flipped ? "rotate-180" : "",
+        flipped ? "flex-col-reverse" : "flex-col",
         interactive
           ? "min-h-11 cursor-pointer hover:-translate-y-0.5 hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           : "",
@@ -80,7 +79,7 @@ export function FormCardView({
         .join(" ")}
     >
       <span
-        className="font-serif text-lg font-black leading-none tracking-wide text-[#3b2a1a] sm:text-2xl"
+        className={`font-serif text-lg font-black leading-none tracking-wide text-[#3b2a1a] sm:text-2xl ${flipped ? "rotate-180" : ""}`}
         style={{ textShadow: "0 1px 0 rgba(255,255,255,0.35)" }}
       >
         {card.name}

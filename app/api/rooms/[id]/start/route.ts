@@ -150,7 +150,7 @@ export async function POST(request: Request, { params }: Params) {
   const gameOptions = mergeGameOptions(room.game_slug, room.game_options, optionPatch);
 
   if (gameOptions === null) {
-    return NextResponse.json({ error: "Invalid game options" }, { status: 400 });
+    return NextResponse.json({ error: "対戦設定が正しくありません" }, { status: 400 });
   }
 
   const { data: seatPlayers } = await db
