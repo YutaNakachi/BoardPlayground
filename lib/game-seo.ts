@@ -18,6 +18,15 @@ const GAME_ALIASES: Record<string, readonly string[]> = {
   "slide-puzzle": ["15パズル", "スライディングパズル"],
 };
 
+const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> = {
+  "tic-tac-toe":
+    "2人で3×3のマスに○と×を交互に置き、縦・横・斜めに先に3つ並べた方の勝ちです。",
+  "fox-hounds":
+    "猟犬は3匹でウサギを囲んで動けなくすれば勝ち。ウサギは猟犬をかわして左端の列に着けば勝ちです。",
+  "dots-and-boxes":
+    "隣り合う点を結んで箱を作ります。箱を完成させたら得点してもう一手。最後に箱が多い方の勝ちです。",
+};
+
 export function getGameAliases(slug: string): readonly string[] {
   return GAME_ALIASES[slug] ?? [];
 }
@@ -68,8 +77,16 @@ function describeModes(game: GameMeta): string {
   return `${labels.join("・")}に対応。`;
 }
 
+export function getGameRulesIntro(game: GameMeta): string | undefined {
+  const explanation = GAME_RULES_QUICK_EXPLANATIONS[game.slug];
+  if (!explanation) return undefined;
+  return `${explanation}登録不要で、ブラウザから無料で遊べます。${describeModes(game)}`;
+}
+
 /** ルールページの meta description */
 export function buildGameRulesDescription(game: GameMeta): string {
+  const intro = getGameRulesIntro(game);
+  if (intro) return `${game.title}のルールと遊び方。${intro}`;
   const aliases = getGameAliases(game.slug);
   const aliasText = aliases.length > 0 ? `（別名: ${aliases.join("、")}）` : "";
   return `${game.title}${aliasText}のルールと遊び方。${game.description}${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}登録不要・無料でブラウザからすぐ遊べます。`;

@@ -24,6 +24,7 @@ import {
   buildGameRulesTitle,
   getGameAliases,
   getGameKeywords,
+  getGameRulesIntro,
 } from "@/lib/game-seo";
 import {
   getAllRegisteredGames,
@@ -71,6 +72,8 @@ export default async function GameDetailPage({ params }: Props) {
   const originCategory = getOriginCategory(game.origin);
   const related = getRelatedGames(game, 4);
   const playable = game.status === "playable";
+  const rulesIntro = getGameRulesIntro(game);
+  const playLabel = rulesIntro ? "無料で遊ぶ" : "遊ぶ！";
   const playHref = `/play/${game.slug}`;
   const path = `/games/${game.slug}`;
 
@@ -131,7 +134,7 @@ export default async function GameDetailPage({ params }: Props) {
               href={playHref}
               className="btn-play inline-flex min-h-11 w-full shrink-0 items-center justify-center px-8 py-3 text-base sm:w-auto"
             >
-              遊ぶ！
+              {playLabel}
             </Link>
           ) : null}
         </div>
@@ -139,7 +142,7 @@ export default async function GameDetailPage({ params }: Props) {
           <p className="mt-3 text-sm text-fg-muted">別名: {aliases.join("、")}</p>
         ) : null}
         <p className="mt-4 text-lg leading-relaxed text-fg">
-          {game.description}
+          {rulesIntro ?? game.description}
         </p>
       </header>
 
@@ -152,7 +155,7 @@ export default async function GameDetailPage({ params }: Props) {
           href={playHref}
           className="btn-play inline-flex min-h-11 w-full items-center justify-center px-8 py-3 text-base sm:w-auto"
         >
-          遊ぶ！
+          {playLabel}
         </Link>
       ) : (
         <p className="text-fg-muted">プレイ実装は準備中です。</p>
