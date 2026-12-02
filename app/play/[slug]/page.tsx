@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PlayPageShell } from "@/components/play/PlayPageShell";
+import { isSolitaireGame, SOLO_CATEGORY_PATH } from "@/lib/categories";
 import { loadGameRules } from "@/lib/game-rules";
 import { buildGamePlayDescription } from "@/lib/game-seo";
 import { getRegisteredGameBySlug } from "@/lib/games";
@@ -43,6 +45,19 @@ export default async function PlayPage({ params }: Props) {
       ) : (
         <p className="text-fg-muted">このゲームのプレイ実装は準備中です。</p>
       )}
+      {game.listed && Play && isSolitaireGame(slug) ? (
+        <nav
+          aria-label="ソリティアの関連ページ"
+          className="mt-8 flex flex-wrap gap-2 border-t border-surface-border pt-4"
+        >
+          <Link href={`/games/${slug}`} className="btn-secondary btn-md">
+            ルールと遊び方
+          </Link>
+          <Link href={SOLO_CATEGORY_PATH} className="btn-secondary btn-md">
+            1人で遊べるゲームを見る
+          </Link>
+        </nav>
+      ) : null}
     </PlayPageShell>
   );
 }

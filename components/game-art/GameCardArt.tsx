@@ -332,8 +332,12 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "mahjong-solitaire": mahjongSolitaireCover,
 };
 
+export function getGameCatalogCover(slug: string): StaticImageData | undefined {
+  return CATALOG_COVERS[slug];
+}
+
 export function GameCardArt({ game }: Props) {
-  const cover = CATALOG_COVERS[game.slug];
+  const cover = getGameCatalogCover(game.slug);
   const Preview = PREVIEWS[game.slug];
   const showFullBoard = showFullCatalogCover(game.slug);
 

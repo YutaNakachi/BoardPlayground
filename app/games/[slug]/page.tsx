@@ -16,6 +16,8 @@ import {
   getOriginCategory,
   getRelatedGames,
   getTagCategory,
+  isSolitaireGame,
+  SOLO_CATEGORY_PATH,
 } from "@/lib/categories";
 import { TAG_CHIP_CLASS } from "@/lib/chip-styles";
 import { extractGameFaq } from "@/lib/game-faq";
@@ -28,6 +30,7 @@ import {
   getGameRulesIntro,
 } from "@/lib/game-seo";
 import {
+  getAllGames,
   getAllRegisteredGames,
   getRegisteredGameBySlug,
 } from "@/lib/games";
@@ -71,10 +74,15 @@ export default async function GameDetailPage({ params }: Props) {
   const faq = extractGameFaq(rules.sections);
   const aliases = getGameAliases(game.slug);
   const originCategory = getOriginCategory(game.origin);
-  const related = getRelatedGames(game, 4);
+  const solitaire = game.listed && isSolitaireGame(game.slug);
+  const related = solitaire
+    ? getAllGames().filter((other) =>
+        other.slug !== slug && isSolitaireGame(other.slug) && other.status === "playable"
+      )
+    : getRelatedGames(game, 4);
   const playable = game.status === "playable";
   const rulesIntro = getGameRulesIntro(game);
-  const playLabel = rulesIntro ? "無料で遊ぶ" : "遊ぶ！";
+  const playLabel = rulesIntro || solitaire ? "無料で遊ぶ" : "遊ぶ！";
   const trackPlayClick = game.listed && process.env.VERCEL_ENV === "production";
   const path = `/games/${game.slug}`;
 
@@ -167,7 +175,7 @@ export default async function GameDetailPage({ params }: Props) {
       {related.length > 0 ? (
         <section className="mt-14" aria-labelledby="related-games">
           <h2 id="related-games" className="mb-4 text-xl font-bold">
-            似ているゲーム
+            {solitaire ? "ほかのソリティア" : "似ているゲーム"}
           </h2>
           <div className={CATALOG_GRID_CLASS}>
             {related.map((other) => (
@@ -175,8 +183,11 @@ export default async function GameDetailPage({ params }: Props) {
             ))}
           </div>
           <p className="mt-6 text-sm">
-            <Link href={CATEGORY_INDEX_PATH} className="text-accent hover:underline">
-              カテゴリからほかのゲームを探す
+            <Link
+              href={solitaire ? SOLO_CATEGORY_PATH : CATEGORY_INDEX_PATH}
+              className="inline-flex min-h-11 items-center text-accent hover:underline"
+            >
+              {solitaire ? "1人で遊べるゲームを見る" : "カテゴリからほかのゲームを探す"}
             </Link>
           </p>
         </section>

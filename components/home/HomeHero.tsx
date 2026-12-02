@@ -3,10 +3,11 @@ import { SITE_NAME, SITE_NAME_EN } from "@/lib/site";
 
 type Props = {
   playableSlugs: string[];
+  soloHref?: string;
 };
 
 /** トップのコンパクトなヒーロー。モバイルでも最初のカードが折り返し付近に見える高さに抑える */
-export function HomeHero({ playableSlugs }: Props) {
+export function HomeHero({ playableSlugs, soloHref }: Props) {
   return (
     <section
       aria-labelledby="home-hero-title"
@@ -28,13 +29,18 @@ export function HomeHero({ playableSlugs }: Props) {
           id="home-hero-title"
           className="font-display text-2xl font-extrabold leading-tight tracking-tight text-balance sm:text-4xl"
         >
-          ブラウザで、<span className="text-accent">パッ！</span>と遊べるボードゲーム
+          <span className="inline-block">
+            ブラウザで{" "}<span className="text-accent">パッ！</span>
+          </span>{" "}
+          <span className="inline-block">と遊べる</span>
+          <span className="inline-block">ボードゲーム</span>
         </h1>
         <p className="mt-1.5 text-sm text-fg-muted sm:mt-2 sm:text-base">
-          無料・登録不要・インストール不要。友だちとオンライン対戦も、CPU対戦も。
+          <span className="inline-block">登録不要・インストール不要！</span>
+          <span className="inline-block">ブラウザだけですぐに遊べる！</span>
         </p>
         <div className="mt-4 sm:mt-5">
-          <HomeHeroActions playableSlugs={playableSlugs} />
+          <HomeHeroActions playableSlugs={playableSlugs} soloHref={soloHref} />
         </div>
       </div>
     </section>
