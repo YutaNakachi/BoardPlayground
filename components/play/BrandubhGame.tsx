@@ -47,7 +47,7 @@ import {
 } from "@/lib/online/player-labels";
 import type { PlayMode } from "@/lib/online/types";
 import { chooseMove } from "@/lib/play/brandubh/ai";
-import { LIMIT, SIZE, THRONE, applyBrandubhMove, brandubhMoves, initialBrandubh, isEscape, type Move } from "@/lib/play/brandubh";
+import { LIMIT, SIZE, THRONE, applyBrandubhMove, brandubhMoves, initialBrandubh, isEscape, type BrandubhState, type Move } from "@/lib/play/brandubh";
 import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing";
@@ -171,42 +171,27 @@ export function BrandubhGame() {
   const activeCurrent =
     isOnline && onlineState ? onlineState.current : state.current;
   const activePly = isOnline && onlineState ? onlineState.ply : state.ply;
-  const activeResult = isOnline && onlineState
-    ? onlineState.phase === "game-over"
-      ? {
-          winner: onlineState.winner,
-          reason: onlineState.winReason ?? "limit",
-        }
-      : null
-    : state.result;
+  const onlineFinished = onlineState?.phase === "game-over";
+  const onlineWinner = onlineState?.winner ?? null;
+  const onlineWinReason = onlineState?.winReason ?? "limit";
+  const onlineResult = useMemo<BrandubhState["result"]>(
+    () => onlineFinished ? { winner: onlineWinner, reason: onlineWinReason } : null,
+    [onlineFinished, onlineWinner, onlineWinReason]
+  );
+  const activeResult = isOnline && onlineState ? onlineResult : state.result;
   const activeLastMove = isOnline ? null : lastMove;
 
-  const playCore = useMemo(
+  const playCore = useMemo<BrandubhState>(
     () => ({
       board: activeBoard,
       current: activeCurrent,
       ply: activePly,
-      result: null as typeof state.result,
+      result: activeResult,
     }),
-    [activeBoard, activeCurrent, activePly]
+    [activeBoard, activeCurrent, activePly, activeResult]
   );
 
-  const { fx, finale } = useBrandubhFx(
-    isOnline && onlineState
-      ? {
-          board: onlineState.board,
-          current: onlineState.current,
-          ply: onlineState.ply,
-          result:
-            onlineState.phase === "game-over"
-              ? {
-                  winner: onlineState.winner,
-                  reason: onlineState.winReason ?? "limit",
-                }
-              : null,
-        }
-      : state
-  );
+  const { fx, finale } = useBrandubhFx(playCore);
 
   const sfxCells = useMemo(
     () => activeBoard.map((p) => (p ? `${p.player}${p.king ? "k" : ""}` : null)),
