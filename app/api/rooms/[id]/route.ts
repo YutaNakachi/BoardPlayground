@@ -144,12 +144,15 @@ export async function GET(request: Request, { params }: Params) {
     let secretsRow: Awaited<ReturnType<typeof loadRoomSecrets>> = null;
     try {
       secretsRow = await loadRoomSecrets(db, id);
-    } catch (e) {
-      console.error("[rooms/get] secrets", e);
+    } catch {
+      console.error("[rooms/get] secret state read failed");
       return NextResponse.json(
         { error: "部屋情報の取得に失敗しました" },
         { status: 503 }
       );
+    }
+    if (secretsRow && secretsRow.version !== stateRow.version) {
+      return NextResponse.json({ error: "対局状態を同期中です" }, { status: 503 });
     }
     projectedState = projectGameStateForSeat(
       room.game_slug,

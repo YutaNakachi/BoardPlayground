@@ -3,13 +3,25 @@ import {
   applyKingAndSpyOnlineMove,
   parseKingAndSpySecrets,
 } from "./king-and-spy-online";
+import { applyLimitedElementOnlineMove, type LimitedElementOnlineState } from "./move-adapters/limited-element";
+import { applyJiraiGlicoOnlineMove, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import type { GameState, MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
 import { commitRoomMove } from "./room-commit";
 import { loadRoomSecrets } from "./room-secrets";
-import { isOnlineSecretGame } from "./secret-games";
+import { isOnlineSecretGame, type OnlineSecretGameSlug } from "./secret-games";
 
 const CAS_ATTEMPTS = 6;
+
+// 同じ勝負で相手が先に確定した場合だけ、1つ前の版からの送信を許可する。
+export function acceptSimultaneousMoveVersion(
+  expected: number | undefined, version: number, ready: readonly boolean[], seat: number,
+): boolean {
+  return (seat === 0 || seat === 1) && (
+    expected === version ||
+    (expected === version - 1 && !ready[seat] && ready[1 - seat] === true)
+  );
+}
 
 /**
  * 同時確定でも後着が先着を消さないよう、room_state.version で直列化する。
@@ -17,9 +29,11 @@ const CAS_ATTEMPTS = 6;
  * 状態と手札（room_secrets）は room_commit_move で同じトランザクションに書くため、
  * 片方だけ進んで version がずれたまま固まることはない。
  */
-async function commitKingAndSpySerialized(
+async function commitSecretMoveSerialized(
   db: SupabaseClient,
   roomId: string,
+  slug: OnlineSecretGameSlug,
+  expectedVersion: number | undefined,
   seatIndex: number,
   move: MovePayload
 ): Promise<
@@ -46,7 +60,7 @@ async function commitKingAndSpySerialized(
       return { error: "Game state not found" };
     }
 
-    const secretsRow = await loadRoomSecrets(db, roomId);
+    const secretsRow = await loadRoomSecrets(db, roomId).catch(() => null);
     if (!secretsRow) {
       return { error: "Secrets not found" };
     }
@@ -58,31 +72,44 @@ async function commitKingAndSpySerialized(
       continue;
     }
 
-    let secrets;
+    let result;
     try {
-      secrets = parseKingAndSpySecrets(secretsRow.payload);
+      if (slug === "king-and-spy") {
+        result = applyKingAndSpyOnlineMove(
+          stateRow.state as import("@/lib/play/king-and-spy/types").KingAndSpyPublicState,
+          parseKingAndSpySecrets(secretsRow.payload),
+          seatIndex,
+          move
+        );
+      } else {
+        const state = stateRow.state as JiraiGlicoOnlineState | LimitedElementOnlineState;
+        if (!acceptSimultaneousMoveVersion(expectedVersion, stateRow.version, state.committedReady, seatIndex)) {
+          return { error: "State conflict" };
+        }
+        result = slug === "jirai-glico"
+          ? applyJiraiGlicoOnlineMove(
+              state as JiraiGlicoOnlineState, secretsRow.payload as Parameters<typeof applyJiraiGlicoOnlineMove>[1], seatIndex, move
+            )
+          : applyLimitedElementOnlineMove(
+              state as LimitedElementOnlineState, secretsRow.payload as Parameters<typeof applyLimitedElementOnlineMove>[1], seatIndex, move
+            );
+      }
     } catch {
-      return { error: "Invalid secrets" };
+      return { error: "Invalid secret game state" };
     }
-
-    const result = applyKingAndSpyOnlineMove(
-      stateRow.state as import("@/lib/play/king-and-spy/types").KingAndSpyPublicState,
-      secrets,
-      seatIndex,
-      move
-    );
     if ("error" in result) {
       return { error: result.error };
     }
 
     const finished = result.state.phase === "game-over";
+    const discardSecrets = finished && slug === "king-and-spy";
     const committed = await commitRoomMove(db, {
       roomId,
       expectedVersion: stateRow.version,
       state: result.state,
       currentPlayer: null,
       finished,
-      secrets: finished
+      secrets: discardSecrets
         ? { mode: "delete" }
         : { mode: "save", payload: result.secrets },
     });
@@ -95,14 +122,14 @@ async function commitKingAndSpySerialized(
       if (committed.reason === "not-playing") {
         return { error: "Game is not in progress" };
       }
-      console.error("[rooms/move] king-and-spy commit", committed.message);
+      console.error("[rooms/move] secret game commit failed");
       return { error: "手の保存に失敗しました" };
     }
     const newVersion = committed.version;
     const projected = projectGameStateForSeat(
-      "king-and-spy",
+      slug,
       result.state,
-      finished ? null : result.secrets,
+      discardSecrets ? null : result.secrets,
       seatIndex
     );
     return {
@@ -127,8 +154,7 @@ export async function applyOnlineMoveWithSecrets(
   db: SupabaseClient,
   roomId: string,
   slug: string,
-  _publicState: GameState,
-  _stateVersion: number,
+  expectedVersion: number | undefined,
   seatIndex: number,
   move: MovePayload
 ): Promise<
@@ -145,9 +171,5 @@ export async function applyOnlineMoveWithSecrets(
     return { error: "Not a secret game" };
   }
 
-  if (slug === "king-and-spy") {
-    return commitKingAndSpySerialized(db, roomId, seatIndex, move);
-  }
-
-  return { error: "Unsupported secret game" };
+  return commitSecretMoveSerialized(db, roomId, slug, expectedVersion, seatIndex, move);
 }

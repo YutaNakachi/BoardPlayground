@@ -316,6 +316,9 @@ export function validateGameOptions(
     case "ludo":
     case "nebula-link":
       return parseVariablePlayerGameOptions(raw);
+    case "limited-element":
+    case "jirai-glico":
+      return raw == null || (typeof raw === "object" && !Array.isArray(raw) && Object.keys(raw).length === 0) ? {} : null;
     case "king-and-spy": {
       if (raw == null) return { hostStartsAsKing: true };
       if (typeof raw !== "object") return null;

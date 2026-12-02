@@ -49,6 +49,8 @@ export const ONLINE_GAME_SLUGS = [
   "ludo",
   "nebula-link",
   "king-and-spy",
+  "jirai-glico",
+  "limited-element",
   "overheat-chicken",
   "given-four",
   "five-forms",

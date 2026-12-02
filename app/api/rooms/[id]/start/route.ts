@@ -11,6 +11,8 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
+import { initialLimitedElementOnline } from "@/lib/online/move-adapters/limited-element";
+import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
 import { createInitialState, turnSeatForState } from "@/lib/online/moves";
 import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
@@ -173,16 +175,22 @@ export async function POST(request: Request, { params }: Params) {
     gameOptionsToStore = { ...gameOptions, kingRoleSeat };
     initialState = initialKingAndSpyPublicState(kingRoleSeat);
     secretsPayload = initialKingAndSpySecrets(kingRoleSeat);
+  } else if (room.game_slug === "limited-element") {
+    if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
+    const initial = initialLimitedElementOnline();
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
   } else {
     const openingFromOptions = parseOpeningSeat(gameOptions, maxPlayers);
     if (openingFromOptions === null) {
       return apiError("最初の手番の設定が正しくありません", 400);
     }
     initialState = createInitialState(room.game_slug, gameOptions, maxPlayers);
+    if (room.game_slug === "jirai-glico") secretsPayload = initialJiraiSecrets();
   }
 
   const openingSeat =
-    room.game_slug === "king-and-spy"
+    isOnlineSecretGame(room.game_slug)
       ? null
       : room.game_slug === "five-forms"
         ? turnSeatForState("five-forms", initialState as GameState)
@@ -207,7 +215,8 @@ export async function POST(request: Request, { params }: Params) {
     if (started.reason === "not-startable") {
       return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
     }
-    console.error("[rooms/start]", started.message);
+    if (isOnlineSecretGame(room.game_slug)) console.error("[rooms/start] secret game commit failed");
+    else console.error("[rooms/start]", started.message);
     return NextResponse.json(
       {
         error: started.missingMigration

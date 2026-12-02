@@ -186,8 +186,15 @@ export type NineMensMorrisOnlineState = MorrisState & {
   step: MorrisStep;
   phase: "playing" | "game-over";
 };
+import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import type { JankenHand } from "@/lib/play/jirai-glico";
+
+import type { LimitedElementOnlineState } from "./move-adapters/limited-element";
+import type { ElementKind } from "@/lib/play/limited-element/types";
 
 export type GameState =
+  | LimitedElementOnlineState
+  | JiraiGlicoOnlineState
   | ReversiState
   | TttState
   | GomokuState
@@ -212,6 +219,9 @@ export type GameState =
   | NineMensMorrisOnlineState;
 
 export type MovePayload =
+  | { type: "limited-element-commit"; kind: ElementKind }
+  | { type: "jirai-mines"; steps: number[] }
+  | { type: "jirai-hand"; hand: JankenHand }
   | { type: "place"; index: number }
   | { type: "give"; piece: number }
   | { type: "five-forms"; move: FiveFormsMove }

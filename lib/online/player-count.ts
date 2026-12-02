@@ -1,4 +1,4 @@
-import { getGameBySlug, getRegisteredGameBySlug, type GameMeta } from "@/lib/games";
+import { getRegisteredGameBySlug, type GameMeta } from "@/lib/games";
 
 export type PlayerCountOption = 2 | 3 | 4;
 
@@ -11,7 +11,7 @@ export function parsePlayerCount(raw: unknown): PlayerCountOption | undefined {
 }
 
 export function gameAllowsVariablePlayerCount(game: GameMeta): boolean {
-  return game.playersMax > 2;
+  return game.slug !== "limited-element" && game.playersMax > 2;
 }
 
 /** 部屋の目標人数（create / start の正本） */
@@ -21,6 +21,7 @@ export function resolveMaxPlayers(
 ): number | null {
   const game = getRegisteredGameBySlug(gameSlug);
   if (!game) return null;
+  if (gameSlug === "limited-element") return 2;
   if (!gameAllowsVariablePlayerCount(game)) {
     return game.playersMax;
   }
@@ -35,10 +36,11 @@ export function requiredPlayerCountFromRoom(
   gameOptions: unknown,
   maxPlayers?: number
 ): number {
+  if (gameSlug === "limited-element") return 2;
   if (maxPlayers !== undefined && maxPlayers >= 2) {
     return maxPlayers;
   }
-  const game = getGameBySlug(gameSlug);
+  const game = getRegisteredGameBySlug(gameSlug);
   if (!game) return 2;
   if (!gameAllowsVariablePlayerCount(game)) return game.playersMax;
   return parsePlayerCount(gameOptions) ?? 2;

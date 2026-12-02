@@ -1,10 +1,11 @@
-﻿import type { CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { ELEMENT_LABEL } from "@/lib/play/limited-element/labels";
 import {
   ELEMENT_KINDS,
   type ElementHand,
   type LimitedElementState,
   type PlayerId,
+  type PlayerSnapshot,
 } from "@/lib/play/limited-element";
 import { ElementCard, StarBadge } from "./ElementCard";
 
@@ -45,7 +46,11 @@ function LedNumber({ value, decreased }: { value: number; decreased: boolean }) 
 }
 
 type Props = {
-  state: LimitedElementState;
+  state: Omit<LimitedElementState, "players" | "commits" | "selectingSeat" | "maxRounds" | "round"> & {
+    players: (Omit<PlayerSnapshot, "hand"> & { hand?: ElementHand })[];
+    commits?: LimitedElementState["commits"];
+  };
+  onlineReady?: readonly boolean[];
   board: ElementHand;
   previousBoard: ElementHand | null;
   seatLabel: (seat: PlayerId) => string;
@@ -57,6 +62,7 @@ type Props = {
 
 export function LimitedElementBoard({
   state, board, previousBoard, seatLabel, revealing, revealed, settled, starTransfer,
+  onlineReady,
 }: Props) {
   const finished = state.phase === "game-over";
   const reveal = settled || finished ? state.lastReveal : null;
@@ -71,7 +77,7 @@ export function LimitedElementBoard({
   const verdict = humanResult
     ? humanResult.eliminated ? "脱落" : humanResult.survived ? "生き残り" : "生存（星3つ未満）"
     : state.result?.draw ? "引き分け"
-      : state.result?.winners.map((seat) => `${seatLabel(seat)}の勝利`).join("・");
+      : state.result?.winners.map((seat) => `${seatLabel(seat)}の${onlineReady ? "勝ち" : "勝利"}`).join("・");
 
   return (
     <div className="space-y-2">
@@ -98,7 +104,7 @@ export function LimitedElementBoard({
           const seat = index as PlayerId;
           const [x, y] = seatPoints[seat];
           const active = state.activePair?.a === seat || state.activePair?.b === seat;
-          const total = ELEMENT_KINDS.reduce((sum, kind) => sum + player.hand[kind], 0);
+          const total = player.hand ? ELEMENT_KINDS.reduce((sum, kind) => sum + (player.hand?.[kind] ?? 0), 0) : null;
           return (
             <div
               key={seat}
@@ -109,16 +115,18 @@ export function LimitedElementBoard({
             >
               <span>{seatLabel(seat)}{player.eliminated ? "・脱落" : state.byeSeat === seat ? "・休み" : ""}</span>
               <span className="le-seat-stars"><StarBadge /> <span>星{player.stars}</span></span>
-              <span className="le-seat-total">残り{total}枚</span>
+              {total !== null && <span className="le-seat-total">残り{total}枚</span>}
             </div>
           );
         })}
 
         <div className="le-field" aria-label="勝負の場">
           {pair && ([pair.a, pair.b] as const).map((seat, index) => {
-            const committed = state.commits[seat] !== undefined;
+            const committed = onlineReady?.[seat] ?? (state.commits?.[seat] !== undefined);
             // 公開時刻までカードの種類を描画に渡さない。
-            const kind = finished ? reveal?.plays[index] : revealed ? state.commits[seat] : undefined;
+            const kind = finished ? reveal?.plays[index] : revealed
+              ? onlineReady ? state.lastReveal?.plays[index] : state.commits?.[seat]
+              : undefined;
             const outcome = reveal?.winner === seat ? "le-win" : reveal?.loser === seat ? "le-lose" : "";
             return (
               <div key={seat} className="le-field-entry">
