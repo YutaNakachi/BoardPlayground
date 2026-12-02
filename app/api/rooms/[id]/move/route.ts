@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
 import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
-import { applyMove, type GameState, type MovePayload } from "@/lib/online/moves";
+import { applyMove, type GameState } from "@/lib/online/moves";
+import { parseMoveRequest } from "@/lib/online/move-request";
 import { commitRoomMove } from "@/lib/online/room-commit";
 import { ONLINE_HARDENING_MIGRATION_HINT } from "@/lib/online/room-schema";
-import { stateConflictPayload } from "@/lib/online/move-sync";
+import { MOVE_CONFLICT_NOTICE, stateConflictPayload } from "@/lib/online/move-sync";
 import { applyOnlineMoveWithSecrets } from "@/lib/online/secret-move";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
@@ -13,6 +14,33 @@ import {
   isRoomExpired,
   roomExpiredResponse,
 } from "@/lib/online/room-member";
+
+const moveErrorMessages = new Map([
+  ["State conflict", MOVE_CONFLICT_NOTICE],
+  ["Invalid secret game state", "対戦情報を読み込めませんでした"],
+  ["Invalid move type", "この対戦では使えない操作です"],
+  ["Invalid move", "手の形式が正しくありません"],
+  ["Illegal move", "その手は指せません"],
+  ["Game is over", "対戦は終了しています"],
+  ["Not your turn", "自分の手番ではありません"],
+  ["Cell occupied", "そのマスは埋まっています"],
+  ["Already rolled", "すでにサイコロを振っています"],
+  ["Cannot roll now", "今はサイコロを振れません"],
+  ["Cannot end turn", "今は手番を終えられません"],
+  ["Cannot spin", "今は回転できません"],
+  ["Illegal placement", "その位置には置けません"],
+  ["Cannot pass", "今はパスできません"],
+  ["Already committed", "すでに札を出しています"],
+  ["Card not in hand", "その札は手札にありません"],
+  ["Not committed", "まだ札を出していません"],
+  ["Game state not found", "対戦の状態が見つかりません"],
+  ["Game is not in progress", "対戦は進行中ではありません"],
+  ["Secrets not found", "手札情報が見つかりません"],
+  ["Invalid secrets", "手札情報が正しくありません"],
+  ["Secret state required", "手札情報が必要です"],
+  ["Not a secret game", "この対戦では使えない操作です"],
+  ["Unsupported secret game", "この対戦では使えない操作です"],
+]);
 
 function conflictResponse(row: {
   state: unknown;
@@ -37,20 +65,18 @@ export async function POST(request: Request, { params }: Params) {
 
   const { id } = await params;
 
-  let body: {
-    move?: MovePayload;
-    expectedVersion?: number;
-  };
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "リクエストの形式が正しくありません" }, { status: 400 });
   }
 
-  const { move, expectedVersion } = body;
-  if (!move) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  const parsed = parseMoveRequest(body);
+  if (!parsed) {
+    return NextResponse.json({ error: "手の形式が正しくありません" }, { status: 400 });
   }
+  const { move, expectedVersion } = parsed;
 
   const { data: room } = await db
     .from("rooms")
@@ -63,11 +89,11 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (!room || room.status !== "playing") {
-    return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
+    return NextResponse.json({ error: "対戦は進行中ではありません" }, { status: 409 });
   }
 
   if (!isOnlineGame(room.game_slug)) {
-    return NextResponse.json({ error: "Unsupported game" }, { status: 400 });
+    return NextResponse.json({ error: "オンライン対戦に対応していないゲームです" }, { status: 400 });
   }
 
   // 席はトークンから決める（クライアントが送る playerId・席番号は信用しない）
@@ -82,7 +108,7 @@ export async function POST(request: Request, { params }: Params) {
     .single();
 
   if (!stateRow) {
-    return NextResponse.json({ error: "Game state not found" }, { status: 404 });
+    return NextResponse.json({ error: "対戦の状態が見つかりません" }, { status: 404 });
   }
 
   const secretGame = isOnlineSecretGame(room.game_slug);
@@ -102,8 +128,7 @@ export async function POST(request: Request, { params }: Params) {
       db,
       id,
       room.game_slug,
-      baseState,
-      stateRow.version,
+      expectedVersion ?? undefined,
       player.seat_index,
       move
     );
@@ -113,7 +138,10 @@ export async function POST(request: Request, { params }: Params) {
         secretResult.error === "Game is not in progress"
           ? 409
           : 400;
-      return NextResponse.json({ error: secretResult.error }, { status });
+      return NextResponse.json(
+        { error: moveErrorMessages.get(secretResult.error) ?? secretResult.error },
+        { status }
+      );
     }
     return NextResponse.json({
       gameState: {
@@ -121,7 +149,7 @@ export async function POST(request: Request, { params }: Params) {
         version: secretResult.newVersion,
         currentPlayer: secretResult.currentPlayer,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const result = applyMove(
@@ -133,7 +161,10 @@ export async function POST(request: Request, { params }: Params) {
   );
 
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json(
+      { error: moveErrorMessages.get(result.error) ?? result.error },
+      { status: 400 }
+    );
   }
 
   // 状態の更新と終局時の rooms.status = finished を同じトランザクションで行う
@@ -147,7 +178,7 @@ export async function POST(request: Request, { params }: Params) {
 
   if (!committed.ok) {
     if (committed.reason === "not-playing") {
-      return NextResponse.json({ error: "Game is not in progress" }, { status: 409 });
+      return NextResponse.json({ error: "対戦は進行中ではありません" }, { status: 409 });
     }
     if (committed.reason === "error") {
       console.error("[rooms/move]", committed.message);
@@ -166,7 +197,7 @@ export async function POST(request: Request, { params }: Params) {
       .eq("room_id", id)
       .maybeSingle();
     if (!latest) {
-      return NextResponse.json({ error: "Game state not found" }, { status: 404 });
+      return NextResponse.json({ error: "対戦の状態が見つかりません" }, { status: 404 });
     }
     return conflictResponse(latest);
   }

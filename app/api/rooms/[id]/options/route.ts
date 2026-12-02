@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
 import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { mergeGameOptions } from "@/lib/online/game-options";
@@ -26,12 +27,12 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return apiError(API_ERROR.INVALID_JSON, 400);
   }
 
   const { gameOptions } = body;
   if (!gameOptions) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    return apiError(API_ERROR.MISSING_FIELDS, 400);
   }
 
   const roomSelectWithOptions = await db
@@ -88,12 +89,12 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   if (!isOnlineGame(room.game_slug)) {
-    return NextResponse.json({ error: "Unsupported game" }, { status: 400 });
+    return apiError(API_ERROR.ONLINE_GAME_UNSUPPORTED, 400);
   }
 
   const merged = mergeGameOptions(room.game_slug, room.game_options, gameOptions);
   if (merged === null) {
-    return NextResponse.json({ error: "Invalid game options" }, { status: 400 });
+    return apiError("対戦設定が正しくありません", 400);
   }
 
   const { data: updated, error } = await db

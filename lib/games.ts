@@ -362,7 +362,8 @@ const games: GameMeta[] = [
       "上級ルール（任意）では、隣り合う2×2の正方形も勝ち判定に含める。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "dots-and-boxes",
@@ -524,7 +525,8 @@ const games: GameMeta[] = [
       "2人対戦は12回勝負で星が多い方の勝ち（同数は引き分け）。途中で星0なら即負け。テーブルはあなた＋CPU3人で、生存者を組んで勝負し、星3つ以上が生き残り。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "overheat-chicken",
@@ -569,7 +571,8 @@ const games: GameMeta[] = [
       "あいこはやり直し。200回の勝負で決着しなければ、段の高い方の勝ち（同じなら引き分け）。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
   {
     slug: "dominoes",
@@ -875,7 +878,8 @@ const games: GameMeta[] = [
       "相手の師範を取るか、自分の師範を相手陣の門へ入れたら勝ち。200手で引き分け。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-02",
   },
 ];
 

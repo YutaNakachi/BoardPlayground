@@ -13,10 +13,22 @@ import { dejarikAdapter, dejarikTurnSeat } from "./move-adapters/dejarik";
 import { miniShogiAdapter } from "./move-adapters/mini-shogi";
 import { ludoAdapter, ludoSeatForPlayer } from "./move-adapters/ludo";
 import { nebulaLinkAdapter } from "./move-adapters/nebula-link";
+import { limitedElementAdapter } from "./move-adapters/limited-element";
+import { jiraiGlicoAdapter } from "./move-adapters/jirai-glico";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
+import { givenFourAdapter } from "./move-adapters/given-four";
+import { fiveFormsAdapter } from "./move-adapters/five-forms";
+import { hasamiShogiAdapter } from "./move-adapters/hasami-shogi";
+import { brandubhAdapter } from "./move-adapters/brandubh";
+import { senkaiSenkiAdapter } from "./move-adapters/senkai-senki";
+import { nineMensMorrisAdapter } from "./move-adapters/nine-mens-morris";
+import { seatForAttackRole } from "./game-options";
+import { seatForFiveFormsRole } from "./move-adapters/five-forms";
 import type {
+  BrandubhOnlineState,
   DejarikOnlineState,
+  FiveFormsOnlineState,
   GameState,
   LudoOnlineState,
   MoveAdapter,
@@ -45,6 +57,12 @@ export type {
   NebulaOnlineState,
   KingAndSpyOnlineState,
   OverheatOnlineState,
+  GivenFourOnlineState,
+  FiveFormsOnlineState,
+  HasamiShogiOnlineState,
+  BrandubhOnlineState,
+  SenkaiSenkiOnlineState,
+  NineMensMorrisOnlineState,
   GameState,
   MovePayload,
 } from "./move-types";
@@ -65,7 +83,15 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "ludo": ludoAdapter,
   "nebula-link": nebulaLinkAdapter,
   "king-and-spy": kingAndSpyAdapter,
+  "jirai-glico": jiraiGlicoAdapter,
+  "limited-element": limitedElementAdapter,
   "overheat-chicken": overheatChickenAdapter,
+  "given-four": givenFourAdapter,
+  "five-forms": fiveFormsAdapter,
+  "hasami-shogi": hasamiShogiAdapter,
+  "brandubh": brandubhAdapter,
+  "senkai-senki": senkaiSenkiAdapter,
+  "nine-mens-morris": nineMensMorrisAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */
@@ -83,6 +109,16 @@ export function turnSeatForState(
   if (slug === "ludo") {
     const s = state as LudoOnlineState;
     return ludoSeatForPlayer(s, s.current);
+  }
+  if (slug === "brandubh") {
+    const s = state as BrandubhOnlineState;
+    return seatForAttackRole(s.current, s.attackSeat);
+  }
+  if (slug === "five-forms") {
+    const s = state as FiveFormsOnlineState;
+    const starter =
+      s.starterSeat === 0 || s.starterSeat === 1 ? s.starterSeat : 0;
+    return seatForFiveFormsRole(s.current, starter);
   }
   if ("current" in state && typeof state.current === "number") {
     return state.current;

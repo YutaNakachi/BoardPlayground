@@ -9,6 +9,7 @@ import {
   boardDelta,
   dealFiveForms,
   destinationsFor,
+  displayedFormOffsets,
   fiveFormsMoves,
   getFormCard,
   hasAnyPlayMove,
@@ -48,6 +49,26 @@ function boardWith(
     ply: rest.ply ?? 0,
     result: rest.result ?? null,
   };
+}
+
+// 選択中の手札と、手番側の型で表示する場札は同じ変換を使う。
+for (const player of [0, 1] as const) {
+  for (const { id } of FORM_CARDS) {
+    const origin = 12;
+    const state = boardWith([{ index: origin, player, kind: "master" }], {
+      current: player,
+      hands: [[id, "storm"], [id, "bound"]],
+    });
+    for (const boardFlipped of [false, true]) {
+      const displayIndex = (index: number) => boardFlipped ? SIZE * SIZE - 1 - index : index;
+      const expected = destinationsFor(state, 0, origin).map(displayIndex);
+      const from = displayIndex(origin);
+      const shown = displayedFormOffsets(id, player, boardFlipped).map(
+        ({ dx, dy }) => from + dy * SIZE + dx
+      );
+      assert.deepEqual(new Set(shown), new Set(expected), `${id}, ${player}, ${boardFlipped}`);
+    }
+  }
 }
 
 assert.equal(FORM_CARDS.length, 16);

@@ -75,7 +75,7 @@ export function OnlineSetupPanel({
   const [displayName, setDisplayName] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
-  const [action, setAction] = useState<"create" | "join">("create");
+  const [action, setAction] = useState<"create" | "join">(initialJoinCode ? "join" : "create");
 
   const urlJoinPrefill =
     Boolean(initialJoinCode) && action !== "create";
@@ -176,7 +176,6 @@ export function OnlineSetupPanel({
                   autoComplete="nickname"
                   enterKeyHint="done"
                   className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-base text-white"
-                  placeholder="プレイヤー1"
                 />
               </label>
               <button type="submit" disabled={loading} className="btn-game w-full">

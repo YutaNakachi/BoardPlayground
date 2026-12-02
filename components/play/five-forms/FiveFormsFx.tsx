@@ -285,16 +285,22 @@ function flyingStyle(from: DOMRect, to: DOMRect): CSSProperties {
   };
 }
 
-export function FiveFormsCardSwapLayer({ swap }: { swap: FiveFormsCardSwap | null }) {
+export function FiveFormsCardSwapLayer({
+  swap,
+  boardFlipped,
+}: {
+  swap: FiveFormsCardSwap | null;
+  boardFlipped: boolean;
+}) {
   if (!swap) return null;
   return (
     <div className="ff-fx pointer-events-none fixed inset-0 z-50" aria-hidden>
       <style>{FIVE_FORMS_FX_CSS}</style>
       <span className="ff-card-fly" style={flyingStyle(swap.handRect, swap.sharedRect)}>
-        <FormCardView cardId={swap.usedId} viewer={swap.player} className="!h-full !w-full" />
+        <FormCardView cardId={swap.usedId} player={swap.player} boardFlipped={boardFlipped} className="!h-full !w-full" />
       </span>
       <span className="ff-card-fly" style={flyingStyle(swap.sharedRect, swap.handRect)}>
-        <FormCardView cardId={swap.gainedId} viewer={swap.player} className="!h-full !w-full" />
+        <FormCardView cardId={swap.gainedId} player={swap.player} boardFlipped={boardFlipped} className="!h-full !w-full" />
       </span>
     </div>
   );

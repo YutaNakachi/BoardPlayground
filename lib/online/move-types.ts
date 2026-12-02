@@ -3,17 +3,37 @@ import type { Board as CheckersBoard, CheckersMove, Player } from "@/lib/play/ch
 import type { Board as GravityFourBoard } from "@/lib/play/gravity-four";
 import type { Board as GomokuBoard } from "@/lib/play/gomoku";
 import type { Board as HexBoard } from "@/lib/play/hex";
+import type {
+  GivenFourPhase,
+  GivenFourResult,
+  PieceId,
+} from "@/lib/play/given-four";
+import type {
+  FiveFormsState,
+  Move as FiveFormsMove,
+} from "@/lib/play/five-forms";
+import type { HasamiShogiState } from "@/lib/play/hasami-shogi";
+import type { BrandubhState } from "@/lib/play/brandubh";
+import type {
+  SenkaiAction,
+  SenkaiState,
+} from "@/lib/play/senkai-senki";
+import type { MorrisState } from "@/lib/play/nine-mens-morris";
 import type { ChipSize, OverheatState } from "@/lib/play/overheat-chicken";
 import type { Board as ReversiBoard } from "@/lib/play/reversi";
 import type { Board as TttBoard, TttHistories, TttMode } from "@/lib/play/tic-tac-toe";
 import type { LudoState } from "@/lib/play/ludo";
 import type { NebulaState } from "@/lib/play/nebula-link";
 import type { KingAndSpyPublicState } from "@/lib/play/king-and-spy/types";
-import type { HoundsSeat } from "./game-options";
+import type { AttackSeat, HoundsSeat } from "./game-options";
 import type { FoxHoundsWinReason, Player as FoxHoundsPlayer } from "@/lib/play/fox-hounds";
 import type { MiniShogiMove, MiniShogiState } from "@/lib/play/mini-shogi";
 import type { CreatureType } from "@/lib/play/dejarik/board";
 import type { DejarikState } from "@/lib/play/dejarik/state";
+import type { JankenHand } from "@/lib/play/jirai-glico";
+import type { ElementKind } from "@/lib/play/limited-element/types";
+import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import type { LimitedElementOnlineState } from "./move-adapters/limited-element";
 
 export type ReversiState = {
   board: ReversiBoard;
@@ -121,7 +141,59 @@ export type OverheatOnlineState = OverheatState & {
   phase: "playing" | "game-over";
 };
 
+/** step はルール上の置く／渡す。phase はオンライン共通の進行。 */
+export type GivenFourOnlineState = {
+  board: (PieceId | null)[];
+  pool: PieceId[];
+  holding: PieceId | null;
+  step: GivenFourPhase;
+  current: Player;
+  squareWins: boolean;
+  result: GivenFourResult | null;
+  ply: number;
+  phase: "playing" | "game-over";
+};
+
+export type FiveFormsOnlineState = FiveFormsState & {
+  /** 先手（盤下側・player 0）を担当する部屋の席。開始時にサーバーが抽選 */
+  starterSeat: 0 | 1;
+  phase: "playing" | "game-over";
+};
+
+export type HasamiShogiOnlineState = HasamiShogiState & {
+  phase: "playing" | "game-over";
+};
+
+export type BrandubhWinReason =
+  | "escape"
+  | "king-captured"
+  | "blocked"
+  | "limit";
+
+export type BrandubhOnlineState = {
+  board: BrandubhState["board"];
+  current: Player;
+  ply: number;
+  attackSeat: AttackSeat;
+  phase: "playing" | "game-over";
+  winner: Player | null;
+  winReason: BrandubhWinReason | null;
+};
+
+export type SenkaiSenkiOnlineState = SenkaiState & {
+  phase: "playing" | "game-over";
+};
+
+export type MorrisStep = "place" | "move" | "remove";
+
+export type NineMensMorrisOnlineState = MorrisState & {
+  step: MorrisStep;
+  phase: "playing" | "game-over";
+};
+
 export type GameState =
+  | LimitedElementOnlineState
+  | JiraiGlicoOnlineState
   | ReversiState
   | TttState
   | GomokuState
@@ -137,10 +209,25 @@ export type GameState =
   | LudoOnlineState
   | NebulaOnlineState
   | KingAndSpyOnlineState
-  | OverheatOnlineState;
+  | OverheatOnlineState
+  | GivenFourOnlineState
+  | FiveFormsOnlineState
+  | HasamiShogiOnlineState
+  | BrandubhOnlineState
+  | SenkaiSenkiOnlineState
+  | NineMensMorrisOnlineState;
 
 export type MovePayload =
+  | { type: "limited-element-commit"; kind: ElementKind }
+  | { type: "jirai-mines"; steps: number[] }
+  | { type: "jirai-hand"; hand: JankenHand }
   | { type: "place"; index: number }
+  | { type: "give"; piece: number }
+  | { type: "five-forms"; move: FiveFormsMove }
+  | { type: "hasami-shogi"; from: number; to: number }
+  | { type: "brandubh"; from: number; to: number }
+  | { type: "senkai-senki"; pieceId: number; action: SenkaiAction }
+  | { type: "nine-mens-morris"; point: number }
   | { type: "drop"; col: number }
   | { type: "nim"; heapIndex: number; count: number }
   | { type: "checkers"; move: CheckersMove }

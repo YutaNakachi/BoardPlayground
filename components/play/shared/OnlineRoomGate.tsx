@@ -48,12 +48,18 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
 
   const targetCount = online.maxPlayers;
   const remaining = Math.max(0, targetCount - online.players.length);
+  const waitingForPlayers = remaining > 0;
+  const description = online.isSpectating
+    ? "対局が始まると盤面が表示されます"
+    : waitingForPlayers
+      ? "部屋コードか招待リンクを対戦相手に送ってください"
+      : online.isHost
+        ? "ゲームを開始できます"
+        : "ホストが開始するまでお待ちください";
   return (
     <PlaySetupCard
-      title={remaining > 0 ? "対戦相手を待っています" : "全員そろいました"}
-        description={online.isSpectating
-          ? "対局が始まると盤面が表示されます"
-          : "部屋コードか招待リンクを対戦相手に送ってください"}
+      title={waitingForPlayers ? "対戦相手を待っています" : "全員そろいました"}
+      description={description}
     >
       <div className="rounded-2xl border border-dashed border-accent/50 bg-surface-base/70 px-6 py-3 shadow-inner">
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-fg-muted">部屋コード</p>
@@ -74,7 +80,6 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           >
             <PlayerAvatar playerIndex={p.seatIndex} label={p.displayName} size="sm" />
             <span className="min-w-0 flex-1 truncate">
-              <span className="text-fg-muted">席{p.seatIndex + 1}：</span>
               {p.displayName}
             </span>
             {p.seatIndex === room.hostSeat ? (
@@ -109,13 +114,13 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         >
           {online.loading ? "開始中…" : "ゲーム開始"}
         </button>
-      ) : (
+      ) : waitingForPlayers || online.isHost || online.isSpectating ? (
         <p className="text-sm text-slate-400">
-          {remaining > 0
+          {waitingForPlayers
             ? "参加者の入室を待っています…"
             : "ホストの開始を待っています…"}
         </p>
-      )}
+      ) : null}
       {online.error ? <p role="alert" className="text-sm text-red-300">{online.error}</p> : null}
       {room.roundId && online.mySeat >= 0 ? (
         <button type="button" onClick={online.handleLeave} disabled={online.leaving || online.loading} className="btn-secondary btn-sm">

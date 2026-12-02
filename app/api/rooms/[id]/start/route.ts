@@ -11,7 +11,10 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
-import { createInitialState } from "@/lib/online/moves";
+import { initialLimitedElementOnline } from "@/lib/online/move-adapters/limited-element";
+import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
+import { createInitialState, turnSeatForState } from "@/lib/online/moves";
+import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
 import { startRoomGameAtomic } from "@/lib/online/room-commit";
 import { probeRoomSecretsTable } from "@/lib/online/room-secrets";
@@ -49,11 +52,11 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const parsed = await request.json();
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+      return apiError(API_ERROR.INVALID_JSON, 400);
     }
     body = parsed;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return apiError(API_ERROR.INVALID_JSON, 400);
   }
 
   const { firstPlayer: requestedFirstPlayer, gameOptions: requestedOptions, roundId } =
@@ -139,7 +142,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (!isOnlineGame(room.game_slug)) {
-    return NextResponse.json({ error: "Unsupported game" }, { status: 400 });
+    return apiError(API_ERROR.ONLINE_GAME_UNSUPPORTED, 400);
   }
 
   const optionPatch: Record<string, unknown> = { ...(requestedOptions ?? {}) };
@@ -149,7 +152,7 @@ export async function POST(request: Request, { params }: Params) {
   const gameOptions = mergeGameOptions(room.game_slug, room.game_options, optionPatch);
 
   if (gameOptions === null) {
-    return NextResponse.json({ error: "Invalid game options" }, { status: 400 });
+    return NextResponse.json({ error: "対戦設定が正しくありません" }, { status: 400 });
   }
 
   const { data: seatPlayers } = await db
@@ -172,18 +175,26 @@ export async function POST(request: Request, { params }: Params) {
     gameOptionsToStore = { ...gameOptions, kingRoleSeat };
     initialState = initialKingAndSpyPublicState(kingRoleSeat);
     secretsPayload = initialKingAndSpySecrets(kingRoleSeat);
+  } else if (room.game_slug === "limited-element") {
+    if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
+    const initial = initialLimitedElementOnline();
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
   } else {
     const openingFromOptions = parseOpeningSeat(gameOptions, maxPlayers);
     if (openingFromOptions === null) {
-      return NextResponse.json({ error: "Invalid firstPlayer" }, { status: 400 });
+      return apiError("最初の手番の設定が正しくありません", 400);
     }
     initialState = createInitialState(room.game_slug, gameOptions, maxPlayers);
+    if (room.game_slug === "jirai-glico") secretsPayload = initialJiraiSecrets();
   }
 
   const openingSeat =
-    room.game_slug === "king-and-spy"
+    isOnlineSecretGame(room.game_slug)
       ? null
-      : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
+      : room.game_slug === "five-forms"
+        ? turnSeatForState("five-forms", initialState as GameState)
+        : initialCurrentPlayerSeat(room.game_slug, gameOptions, maxPlayers);
 
   // 状態・手札・ステータスを 1 トランザクションで書く。
   // 待機中・終局後の部屋だけが playing へ遷移するので、二重クリックでも 1 回しか始まらない。
@@ -204,7 +215,8 @@ export async function POST(request: Request, { params }: Params) {
     if (started.reason === "not-startable") {
       return NextResponse.json({ error: "既に開始されています" }, { status: 409 });
     }
-    console.error("[rooms/start]", started.message);
+    if (isOnlineSecretGame(room.game_slug)) console.error("[rooms/start] secret game commit failed");
+    else console.error("[rooms/start]", started.message);
     return NextResponse.json(
       {
         error: started.missingMigration

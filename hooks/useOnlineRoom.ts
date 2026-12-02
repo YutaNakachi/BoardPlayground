@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
@@ -74,6 +75,11 @@ import {
 type OnlinePhase = "idle" | "waiting" | "playing" | "finished";
 
 const EMPTY_PLAYERS: RoomPlayer[] = [];
+
+/** クライアントでは常に true。SSR / ハイドレーション中は server snapshot の false を使う。 */
+const subscribeStorageReady = () => () => {};
+const getStorageReadyClient = () => true;
+const getStorageReadyServer = () => false;
 
 export function useOnlineRoom(gameSlug: string) {
   const router = useRouter();
@@ -513,9 +519,20 @@ export function useOnlineRoom(gameSlug: string) {
   const autoJoinGaveUp =
     autoJoinFailureCode != null && autoJoinFailureCode === joinCodeFromUrl;
 
+  // localStorage / sessionStorage は SSR では読めない。初回描画で参照すると
+  // PendingJoinConnecting（部屋に入る）と OnlineSetupPanel（ゲーム名）が食い違い、
+  // ?room= 付きのハイドレーションで Recoverable Error（1 Issue）になる。
+  // useSyncExternalStore の server snapshot を false にして、ハイドレーション中は SSR と同じく false。
+  const storageReady = useSyncExternalStore(
+    subscribeStorageReady,
+    getStorageReadyClient,
+    getStorageReadyServer
+  );
+
   const completingPendingJoin = useMemo(() => {
     if (autoJoinGaveUp || error) return false;
     if (watchCode !== null) return !room || room.code !== normalizeRoomCodeInput(watchCode) || mySeat >= 0;
+    if (!storageReady) return false;
     const pending = pendingJoinMatchesUrlCode(joinCodeFromUrl);
     return shouldResumeFromRoomUrl({
       roomCode: joinCodeFromUrl,
@@ -523,7 +540,7 @@ export function useOnlineRoom(gameSlug: string) {
       hasRoom: room != null,
       displayName: pending?.displayName ?? readLastDisplayName(),
     });
-  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat]);
+  }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat, storageReady]);
 
   useEffect(() => {
     if (autoJoinGaveUp || error) return;
@@ -824,6 +841,7 @@ export function useOnlineRoom(gameSlug: string) {
 
       return sendRoomMove(room.id, token, move, expectedVersion)
         .then((serverResult) => {
+          if (roomRef.current?.id !== room.id || playerTokenRef.current !== token) return;
           applyServerMoveSuccess(
             serverResult.state as GameState,
             serverResult.version,
@@ -833,6 +851,7 @@ export function useOnlineRoom(gameSlug: string) {
           setMovePending(false);
         })
         .catch((e) => {
+          if (roomRef.current?.id !== room.id || playerTokenRef.current !== token) return;
           const secretInFlight = isOnlineSecretGame(room.gameSlug);
           const conflict = e instanceof RoomMoveError && e.status === 409;
           const serverVersion =
@@ -923,13 +942,16 @@ export function useOnlineRoom(gameSlug: string) {
       const slug = room.gameSlug as OnlineGameSlug;
       if (isOnlineSecretGame(slug)) {
         if (liveState.phase === "game-over") return;
-        const view = liveState as import("@/lib/play/king-and-spy/types").KingAndSpyViewState;
         const rollback: MoveRollback = {
           state: liveState,
           version: versionRef.current,
           currentPlayer,
           phase,
         };
+        if (slug !== "king-and-spy") {
+          return sendMovePipeline(move, rollback.version, rollback);
+        }
+        const view = liveState as import("@/lib/play/king-and-spy/types").KingAndSpyViewState;
         if (move.type === "king-and-spy-hand-ready") {
           if (view.showcase) return;
           if (view.handReady?.[mySeat]) return;
@@ -992,11 +1014,8 @@ export function useOnlineRoom(gameSlug: string) {
   const isHost = room?.hostSeat != null && mySeat >= 0 && room.hostSeat === mySeat;
   const isMyTurn = useMemo(() => {
     if (mySeat < 0) return false;
-    if (room?.gameSlug && isOnlineSecretGame(room.gameSlug) && gameState) {
-      const view = gameState as import("@/lib/play/king-and-spy/types").KingAndSpyViewState;
-      if (view.committedReady) {
-        return view.phase !== "game-over" && !view.committedReady[mySeat];
-      }
+    if (room?.gameSlug && isOnlineSecretGame(room.gameSlug) && gameState && "committedReady" in gameState) {
+      return gameState.phase !== "game-over" && !gameState.committedReady[mySeat];
     }
     const slug = room?.gameSlug as OnlineGameSlug | undefined;
     if (gameState && slug) {

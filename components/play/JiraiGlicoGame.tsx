@@ -1,8 +1,15 @@
 "use client";
 
+import { usePlayStats } from "@/components/PlayStatsProvider";
+import { OnlineRoomGate, shouldShowOnlineRoomGate } from "@/components/play/shared/OnlineRoomGate";
+import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
+import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalOnlineTabs";
+import { useJiraiReveal } from "@/components/play/jirai-glico/useJiraiReveal";
+import { JiraiGlicoOnlineMatch } from "@/components/play/jirai-glico/JiraiGlicoOnlineMatch";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import { localSeatLabel } from "@/lib/local-seat-label";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { JiraiGlicoHand, JiraiGlicoReveal } from "@/components/play/jirai-glico/JiraiGlicoHand";
 import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMinePicker";
 import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs";
@@ -74,6 +81,9 @@ function playerName(
 export function JiraiGlicoGame() {
   useSfxUnlock();
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
+  const online = useOnlineRoom("jirai-glico");
+  const { onlineEnabled, backendLoading } = usePlayStats();
+  const onlineActive = online.phase !== "idle";
   const [phase, setPhase] = useState<Phase>("setup");
   const [state, setState] = useState<JiraiGlicoState>(() => initialJiraiGlico());
   const [setupKind, setSetupKind] = useState<LocalMatchSetupKind>("pvp");
@@ -84,16 +94,8 @@ export function JiraiGlicoGame() {
     null,
     null,
   ]);
-  const [explodeStep, setExplodeStep] = useState<number | null>(null);
-  const [animation, setAnimation] = useState<{
-    positions: JiraiGlicoState["positions"];
-    revealed: JiraiGlicoState["revealed"];
-    faceUp: boolean;
-    jumping: PlayerId | null;
-    falling: boolean;
-  } | null>(null);
+  const { animation, explodeStep, animateReveal, clearRevealTimer, setAnimation, setExplodeStep } = useJiraiReveal();
   const [notice, setNotice] = useState<string | undefined>();
-  const revealTimer = useRef<number | null>(null);
 
   const localActive = phase !== "setup";
   const gameOver = phase === "game-over" || state.result !== null;
@@ -110,7 +112,7 @@ export function JiraiGlicoGame() {
   } = useLocalCpuMatch({
     mode: playMode.mode,
     setPlayMode,
-    isOnline: false,
+    isOnline: onlineActive,
     localActive,
     gameOver,
     turnPlayer: activeSeat,
@@ -118,13 +120,6 @@ export function JiraiGlicoGame() {
 
   const stateRef = useStateRef(state);
   const committedRef = useStateRef(committed);
-
-  const clearRevealTimer = useCallback(() => {
-    if (revealTimer.current !== null) {
-      window.clearTimeout(revealTimer.current);
-      revealTimer.current = null;
-    }
-  }, []);
 
   const backToSetup = useCallback(() => {
     clearRevealTimer();
@@ -137,11 +132,14 @@ export function JiraiGlicoGame() {
     setAnimation(null);
     setNotice(undefined);
     setPlayMode({ mode: "local" });
-  }, [clearRevealTimer, setPlayMode]);
+  }, [clearRevealTimer, setAnimation, setExplodeStep, setPlayMode]);
 
-  usePlaySetupNavigation(phase === "setup", backToSetup);
+  usePlaySetupNavigation(onlineActive || phase === "setup", backToSetup);
 
-  useEffect(() => () => clearRevealTimer(), [clearRevealTimer]);
+  useEffect(() => {
+    if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });
+    else if (online.joinCodeFromUrl) setPlayMode({ mode: "online" });
+  }, [online.room?.code, online.joinCodeFromUrl, setPlayMode]);
 
   const beginMinePlacement = useCallback(
     (kind: LocalMatchSetupKind, seatHuman: PlayerId, difficulty: typeof cpuDifficulty) => {
@@ -166,7 +164,7 @@ export function JiraiGlicoGame() {
       setActiveSeat(0);
       setPhase("mine-handoff");
     },
-    []
+    [setAnimation, setExplodeStep]
   );
 
   const startGame = useCallback(() => {
@@ -237,21 +235,14 @@ export function JiraiGlicoGame() {
   const runReveal = useCallback(
     (hands: [JankenHand, JankenHand], snapshot: JiraiGlicoState) => {
       setPhase("reveal");
-      playSfx("reveal");
       const next = resolveJanken(snapshot, hands[0], hands[1]);
       setState(next);
       setCommitted(hands);
 
       const event = next.lastEvent;
-      const reduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
       const afterReveal = () => {
         setCommitted([null, null]);
         setPickedHand(null);
-        setExplodeStep(null);
-        setAnimation(null);
 
         if (next.result) {
           const outcome = resolveOutcomeSfx({
@@ -276,65 +267,9 @@ export function JiraiGlicoGame() {
         setPhase(isCpuMatch ? "duel-pick" : "duel-handoff");
       };
 
-      clearRevealTimer();
-      const later = (callback: () => void, delay: number) => {
-        revealTimer.current = window.setTimeout(callback, delay);
-      };
-
-      if (reduced) {
-        playSfx("reveal");
-        if (event?.hitOpponentMine) playSfx("explosion");
-        later(afterReveal, 700);
-        return;
-      }
-
-      const frame = {
-        positions: snapshot.positions,
-        revealed: snapshot.revealed,
-        faceUp: false,
-        jumping: null,
-        falling: false,
-      };
-      setAnimation(frame);
-      later(() => {
-        playSfx("reveal");
-        const faceUp = { ...frame, faceUp: true };
-        setAnimation(faceUp);
-        if (event?.winner == null || event.landedStep == null || event.finalStep == null) {
-          later(afterReveal, 650);
-          return;
-        }
-
-        const { winner, hitOpponentMine } = event;
-        const landing = Math.min(GOAL_STEP, event.landedStep);
-        const destination = Math.min(GOAL_STEP, event.finalStep);
-        const move = (step: number, falling: boolean) => {
-          const positions: JiraiGlicoState["positions"] = [...snapshot.positions];
-          positions[winner] = step;
-          setAnimation({
-            ...faceUp,
-            positions,
-            revealed: step === landing || falling ? next.revealed : snapshot.revealed,
-            jumping: winner,
-            falling,
-          });
-          if (falling) {
-            if (step > destination) later(() => move(step - 1, true), 62);
-            else later(afterReveal, 370);
-          } else if (step < landing) {
-            later(() => move(step + 1, false), 112);
-          } else if (hitOpponentMine) {
-            playSfx("explosion");
-            setExplodeStep(landing);
-            later(() => move(landing - 1, true), 240);
-          } else {
-            later(afterReveal, 490);
-          }
-        };
-        later(() => move(snapshot.positions[winner] + 1, false), 250);
-      }, 230);
+      animateReveal(snapshot, next, afterReveal);
     },
-    [clearRevealTimer, humanSeat, isCpuMatch]
+    [animateReveal, humanSeat, isCpuMatch]
   );
 
   const confirmHand = useCallback(() => {
@@ -413,9 +348,38 @@ export function JiraiGlicoGame() {
     return state.mines[viewer] ?? [];
   }, [viewer, phase, activeSeat, draftMines, state.mines]);
 
+  if (shouldShowOnlineRoomGate(online)) {
+    return <OnlineRoomGate online={online} onStart={() => online.handleStart()} />;
+  }
+
+  if (online.phase === "playing" || online.phase === "finished") {
+    if (!online.gameState || !("positions" in online.gameState) || !("committedReady" in online.gameState) ||
+        (online.mySeat !== 0 && online.mySeat !== 1)) return null;
+    return <JiraiGlicoOnlineMatch key={online.room?.roundId} online={online} state={online.gameState} seat={online.mySeat} />;
+  }
+
+  if (phase === "setup" && onlineEnabled && playMode.mode === "online") {
+    return (
+      <OnlineSetupPanel
+        title="地雷グリコ"
+        description={GAME_DESCRIPTION}
+        mode="online"
+        onModeChange={(mode) => setPlayMode({ mode })}
+        onlineSupported
+        onCreateRoom={online.handleCreate}
+        onJoinRoom={online.handleJoin}
+        onStartLocal={startGame}
+        initialJoinCode={online.joinCodeFromUrl}
+        loading={online.loading}
+        error={online.error}
+      />
+    );
+  }
+
   if (phase === "setup") {
     return (
       <PlaySetupCard title="地雷グリコ" description={GAME_DESCRIPTION}>
+        <PlayModeLocalOnlineTabs mode="local" onModeChange={(mode) => setPlayMode({ mode })} onlineSupported={onlineEnabled} onlineCapable onlineStatusLoading={backendLoading} />
         <div className="flex w-full flex-col items-center gap-3">
           <div className={`w-full max-w-[19rem] ${setupKind === "cpu" ? "hidden sm:block" : ""}`}>
             <JiraiGlicoStairs positions={[0, 0]} ownMines={[]} revealed={[]} />
@@ -511,6 +475,9 @@ export function JiraiGlicoGame() {
   }
 
   const positions = animation?.positions ?? state.positions;
+  const firstStatsSeat = isCpuMatch ? humanSeat : 0;
+  const secondStatsSeat = firstStatsSeat === 0 ? 1 : 0;
+  const stats = `${label(firstStatsSeat)} ${Math.min(positions[firstStatsSeat], GOAL_STEP)}段・${label(secondStatsSeat)} ${Math.min(positions[secondStatsSeat], GOAL_STEP)}段`;
   const event = phase === "reveal" ? state.lastEvent : null;
   const revealed = animation?.revealed ?? state.revealed;
   const goal = state.result?.reason === "goal" && positions.some((step) => step >= GOAL_STEP);
@@ -549,7 +516,7 @@ export function JiraiGlicoGame() {
           playerIndex={bannerSeat}
           playerLabel={label(bannerSeat)}
           showTurnPhrase={phase !== "reveal"}
-          stats={phase === "mine-place" ? undefined : `${Math.min(positions[0], GOAL_STEP)}段 vs ${Math.min(positions[1], GOAL_STEP)}段`}
+          stats={phase === "mine-place" ? undefined : stats}
           action={phase === "reveal" && faceUp ? roundNotice : action}
           notice={phase === "duel-pick" ? notice : undefined}
         />

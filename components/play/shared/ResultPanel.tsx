@@ -22,6 +22,8 @@ type Props = {
   replayExtra?: ReactNode;
   /** オンライン対局など、席番号以外の勝者表示名を使う場合（指定時は CPU 自動変換より優先） */
   winnersLabel?: string;
+  /** 駒の色が部屋の席と異なるゲームで使う勝者の表示色。 */
+  winnerColorIndex?: number;
   /** 1人用ゲームなど、勝者行を出さない場合 */
   solo?: boolean;
   /** 引き分けのときは「引き分け」だけ表示（「勝者：」なし） */
@@ -49,6 +51,7 @@ export function ResultPanel({
   onLeave,
   replayExtra,
   winnersLabel,
+  winnerColorIndex,
   solo = false,
   draw = false,
   variant = "default",
@@ -71,7 +74,8 @@ export function ResultPanel({
       ? formatLocalWinnersLabel(winners)
       : formatResultWinnersLabel(winners, playMode));
   const singleWinner = !solo && !draw && winners.length === 1 ? winners[0]! : null;
-  const style = singleWinner !== null ? getPlayerTurnStyle(singleWinner) : null;
+  const colorIndex = singleWinner === null ? null : (winnerColorIndex ?? singleWinner);
+  const style = colorIndex === null ? null : getPlayerTurnStyle(colorIndex);
   const humanLost =
     singleWinner !== null &&
     playMode.mode === "cpu" &&
@@ -103,7 +107,7 @@ export function ResultPanel({
         <div className="flex items-center justify-center gap-3">
           {singleWinner !== null ? (
             <PlayerAvatar
-              playerIndex={singleWinner}
+              playerIndex={winnerColorIndex ?? singleWinner}
               label={winnerLine}
               size={inline ? "md" : "lg"}
             />

@@ -27,9 +27,10 @@ export function JiraiGlicoHand({ hand }: { hand: JankenHand }) {
   );
 }
 
-export function JiraiGlicoReveal({ hands, labels }: {
+export function JiraiGlicoReveal({ hands, labels, ready = [true, true] }: {
   hands: readonly [JankenHand, JankenHand] | null;
   labels: readonly [string, string];
+  ready?: readonly [boolean, boolean];
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 text-center">
@@ -40,9 +41,9 @@ export function JiraiGlicoReveal({ hands, labels }: {
             <div className={`${styles.flip} ${seat === 0 ? "text-rose-300" : "text-sky-300"}`}>
               <JiraiGlicoHand hand={hands[seat as 0 | 1]} />
             </div>
-          ) : (
+          ) : ready[seat as 0 | 1] ? (
             <div className={`${styles.cardBack} flex h-[3.75rem] items-center justify-center text-xs font-semibold text-fg`}>伏せ札</div>
-          )}
+          ) : null}
         </div>
       ))}
     </div>
