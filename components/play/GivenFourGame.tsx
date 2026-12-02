@@ -245,19 +245,6 @@ export function GivenFourGame() {
     if (holding !== null && prev === null) playSfx("card-pick");
   });
 
-  useEffect(() => {
-    if (!isOnline || !onlineState) return;
-    if (onlineState.ply > 0) {
-      const board = onlineState.board;
-      for (let i = board.length - 1; i >= 0; i--) {
-        if (board[i] !== null) {
-          setLastPlaced(i);
-          break;
-        }
-      }
-    }
-  }, [isOnline, onlineState?.ply, onlineState?.board]);
-
   const canAct = isOnline
     ? online.isMyTurn
     : humanTurn && !cpuThinking;
@@ -266,6 +253,7 @@ export function GivenFourGame() {
     if (!activeCore || activeCore.result || activeCore.phase !== "place") return;
     if (!canAct) return;
     if (isOnline) {
+      setLastPlaced(index);
       void online.handleMove({ type: "place", index });
       return;
     }

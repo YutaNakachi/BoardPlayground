@@ -101,11 +101,8 @@ export function FiveFormsGame() {
   const [selectedCard, setSelectedCard] = useState<0 | 1 | null>(null);
   const [selectedPiece, setSelectedPiece] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [onlineLastPlay, setOnlineLastPlay] = useState<LastPlay>(null);
-
   const handSlotRefs = useRef<Partial<Record<string, HTMLElement | null>>>({});
   const sharedSlotRef = useRef<HTMLElement | null>(null);
-  const prevOnlineBoardRef = useRef<FiveFormsOnlineState["board"] | null>(null);
 
   const isOnlinePlay =
     online.phase === "playing" || online.phase === "finished";
@@ -146,6 +143,7 @@ export function FiveFormsGame() {
       if (position.state !== snapshot) return position;
       const next = applyFiveFormsMove(snapshot, move);
       if (next === snapshot) return position;
+      if (next.result) setLocalPhase("game-over");
       const last: LastPlay =
         move.type === "play" ? { from: move.from, to: move.to } : null;
       return { state: next, lastPlay: last };
@@ -154,10 +152,6 @@ export function FiveFormsGame() {
     setSelectedPiece(null);
     setNotice(null);
   }, []);
-
-  useEffect(() => {
-    if (!isOnlinePlay && state.result) setLocalPhase("game-over");
-  }, [isOnlinePlay, state.result]);
 
   useCpuTurnScheduler({
     enabled: cpuThinking,
@@ -192,35 +186,6 @@ export function FiveFormsGame() {
     : localPhase === "setup"
       ? null
       : state;
-
-  useEffect(() => {
-    if (!isOnline || !onlineState) {
-      prevOnlineBoardRef.current = null;
-      return;
-    }
-    const prev = prevOnlineBoardRef.current;
-    const next = onlineState.board;
-    if (prev && onlineState.ply > 0) {
-      let from: number | null = null;
-      let to: number | null = null;
-      for (let i = 0; i < next.length; i++) {
-        const before = prev[i];
-        const after = next[i];
-        const beforeKey = before ? `${before.player}-${before.kind}` : null;
-        const afterKey = after ? `${after.player}-${after.kind}` : null;
-        if (beforeKey === afterKey) continue;
-        if (before && !after) from = i;
-        if (after && (!before || beforeKey !== afterKey)) to = i;
-      }
-      setOnlineLastPlay(from != null && to != null ? { from, to } : null);
-    } else if (onlineState.ply === 0) {
-      setOnlineLastPlay(null);
-    }
-    prevOnlineBoardRef.current = next;
-    setSelectedCard(null);
-    setSelectedPiece(null);
-    setNotice(null);
-  }, [isOnline, onlineState]);
 
   const slotApi = useMemo(
     () => ({
@@ -444,7 +409,7 @@ export function FiveFormsGame() {
     isOnline && online.mySeat === 1 ? 1 : 0;
   const topPlayer = opponentOf(bottomPlayer);
   const boardFlipped = bottomPlayer === 1;
-  const activeLastPlay = isOnline ? onlineLastPlay : lastPlay;
+  const activeLastPlay = lastPlay;
 
   const action = (() => {
     if (cpuThinking) return "思考中…";

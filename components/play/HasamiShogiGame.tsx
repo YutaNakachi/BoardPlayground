@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
 import {
@@ -90,8 +90,6 @@ export function HasamiShogiGame() {
     lastMove: null as Move | null,
   }));
   const [selected, setSelected] = useState<number | null>(null);
-  const [onlineLastMove, setOnlineLastMove] = useState<Move | null>(null);
-  const prevOnlineBoardRef = useRef<HasamiShogiState["board"] | null>(null);
 
   const isOnlinePlay =
     online.phase === "playing" || online.phase === "finished";
@@ -126,19 +124,15 @@ export function HasamiShogiGame() {
     }
   }, [online.room?.code, online.phase, setPlayMode]);
 
-  useEffect(() => {
-    if (!isOnlinePlay && state.result) setLocalPhase("game-over");
-  }, [isOnlinePlay, state.result]);
-
   const stateRef = useStateRef(state);
   const applyLocalMove = useCallback(
     (snapshot: HasamiShogiState, move: Move) => {
       setPosition((position) => {
         if (position.state !== snapshot) return position;
         const next = applyHasamiShogiMove(snapshot, move);
-        return next === snapshot
-          ? position
-          : { state: next, lastMove: move };
+        if (next === snapshot) return position;
+        if (next.result) setLocalPhase("game-over");
+        return { state: next, lastMove: move };
       });
       setSelected(null);
     },
@@ -181,31 +175,6 @@ export function HasamiShogiGame() {
     : localPhase === "setup"
       ? null
       : state;
-
-  useEffect(() => {
-    if (!isOnline || !onlineState) {
-      prevOnlineBoardRef.current = null;
-      return;
-    }
-    const prev = prevOnlineBoardRef.current;
-    const next = onlineState.board;
-    if (prev && onlineState.ply > 0) {
-      let from: number | null = null;
-      let to: number | null = null;
-      for (let i = 0; i < next.length; i++) {
-        if (prev[i] === next[i]) continue;
-        if (prev[i] !== null && next[i] === null) from = i;
-        if (next[i] !== null && prev[i] !== next[i]) to = i;
-      }
-      setOnlineLastMove(
-        from != null && to != null ? { from, to } : null
-      );
-    } else if (onlineState.ply === 0) {
-      setOnlineLastMove(null);
-    }
-    prevOnlineBoardRef.current = next;
-    setSelected(null);
-  }, [isOnline, onlineState]);
 
   const { reset: resetOnline } = online;
   const reset = useCallback(() => {
@@ -315,7 +284,7 @@ export function HasamiShogiGame() {
   const { current, result } = activeCore;
   const roomPlayers = isOnline ? online.players : [];
   const boardFlipped = isOnline && online.mySeat === 1;
-  const activeLastMove = isOnline ? onlineLastMove : lastMove;
+  const activeLastMove = lastMove;
 
   const action = (() => {
     if (cpuThinking) return "思考中…";

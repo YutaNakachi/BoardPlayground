@@ -386,13 +386,6 @@ export function SenkaiSenkiGame() {
     }
   }, [online.room?.code, online.phase, setPlayMode]);
 
-  useEffect(() => {
-    if (!isOnline || !onlineState) return;
-    if (onlineState.lockedAfterRotate !== null) {
-      setSelectedId(onlineState.lockedAfterRotate);
-    }
-  }, [isOnline, onlineState, onlineState?.lockedAfterRotate]);
-
   /** 行動を適用し、前後の state の差から演出を出す（ローカル・CPU） */
   const commitAction = useCallback(
     (prev: SenkaiState, pieceId: number, action: SenkaiAction) => {
@@ -554,93 +547,76 @@ export function SenkaiSenkiGame() {
   const mySeat = isOnline ? online.mySeat : activeState.current;
   const currentPlayer = activeState.current;
 
-  const onCell = useCallback(
-    (index: number) => {
-      if (activePhase !== "playing" || activeState.gameOver || !canAct) return;
-      if (isOnline && activeState.current !== mySeat) return;
+  function onCell(index: number) {
+    if (activePhase !== "playing" || activeState.gameOver || !canAct) return;
+    if (isOnline && activeState.current !== mySeat) return;
 
-      const occupant = activeState.cells[index];
-      const piece = occupant !== null ? activeState.pieces[occupant] : null;
-      const actingId = activeState.lockedAfterRotate ?? selectedId;
+    const occupant = activeState.cells[index];
+    const piece = occupant !== null ? activeState.pieces[occupant] : null;
+    const actingId = actingPieceId;
 
-      if (activeState.lockedAfterRotate !== null) {
-        if (
-          piece &&
-          piece.owner === currentPlayer &&
-          piece.id !== activeState.lockedAfterRotate
-        ) {
-          setNotice("旋回後は同じ駒で移動または射撃してください。");
-          playSfx("error");
-          return;
-        }
-        if (selectedId !== activeState.lockedAfterRotate) {
-          setSelectedId(activeState.lockedAfterRotate);
-        }
-      } else if (selectedId === null) {
-        if (!piece || piece.owner !== currentPlayer) {
-          setNotice(piece ? "自分の駒を選んでください。" : "空のマスです。");
-          if (piece) playSfx("error");
-          return;
-        }
-        setSelectedId(occupant);
-        setNotice(null);
-        return;
-      }
-
-      if (actingId !== null && piece && piece.id === actingId) {
-        if (activeState.lockedAfterRotate === actingId) {
-          setNotice("旋回後は同じ駒で移動または射撃してください。");
-          playSfx("error");
-          return;
-        }
-        setSelectedId(null);
-        return;
-      }
-
-      if (actingId === null) return;
-
-      if (moveTargets.includes(index)) {
-        if (!apply(actingId, { kind: "move", to: index })) {
-          setNotice("その移動はできません。");
-          playSfx("error");
-        }
-        return;
-      }
-
-      if (shootIdx === index && shootIdx !== null) {
-        if (!apply(actingId, { kind: "shoot" })) {
-          setNotice("射撃できません。");
-          playSfx("error");
-        }
-        return;
-      }
-
+    if (activeState.lockedAfterRotate !== null) {
       if (
         piece &&
         piece.owner === currentPlayer &&
-        activeState.lockedAfterRotate === null
+        piece.id !== activeState.lockedAfterRotate
       ) {
-        setSelectedId(piece.id);
-        setNotice(null);
+        setNotice("旋回後は同じ駒で移動または射撃してください。");
+        playSfx("error");
         return;
       }
+    } else if (selectedId === null) {
+      if (!piece || piece.owner !== currentPlayer) {
+        setNotice(piece ? "自分の駒を選んでください。" : "空のマスです。");
+        if (piece) playSfx("error");
+        return;
+      }
+      setSelectedId(occupant);
+      setNotice(null);
+      return;
+    }
 
-      setNotice("そこには移動・射撃できません。");
-      playSfx("error");
-    },
-    [
-      activePhase,
-      activeState,
-      canAct,
-      isOnline,
-      mySeat,
-      currentPlayer,
-      selectedId,
-      moveTargets,
-      shootIdx,
-      apply,
-    ]
-  );
+    if (actingId !== null && piece && piece.id === actingId) {
+      if (activeState.lockedAfterRotate === actingId) {
+        setNotice("旋回後は同じ駒で移動または射撃してください。");
+        playSfx("error");
+        return;
+      }
+      setSelectedId(null);
+      return;
+    }
+
+    if (actingId === null) return;
+
+    if (moveTargets.includes(index)) {
+      if (!apply(actingId, { kind: "move", to: index })) {
+        setNotice("その移動はできません。");
+        playSfx("error");
+      }
+      return;
+    }
+
+    if (shootIdx === index && shootIdx !== null) {
+      if (!apply(actingId, { kind: "shoot" })) {
+        setNotice("射撃できません。");
+        playSfx("error");
+      }
+      return;
+    }
+
+    if (
+      piece &&
+      piece.owner === currentPlayer &&
+      activeState.lockedAfterRotate === null
+    ) {
+      setSelectedId(piece.id);
+      setNotice(null);
+      return;
+    }
+
+    setNotice("そこには移動・射撃できません。");
+    playSfx("error");
+  }
 
   const onRotateArrow = useCallback(
     (facing: Facing) => {
