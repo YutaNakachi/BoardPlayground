@@ -51,6 +51,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       "当サイトでは、利用状況の把握とサイトの改善のために Vercel Web Analytics を利用します。閲覧ページ、参照元、おおまかな地域、ブラウザーや端末の種類などの情報は Vercel に送信されます。このアクセス解析では Cookie を使用しません。",
       "閲覧ページの URL を送信する際は、対戦・観戦用の部屋コードなどを含むクエリ文字列を除きます。",
+      "ルールページからプレイ画面への導線を改善するため、「遊ぶ」ボタンが押された回数をゲーム別・日別に集計します。この集計では個人を識別する情報を保存しません。",
     ],
   },
   {
@@ -61,4 +62,4 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
 ];
 
-export const PRIVACY_LAST_UPDATED = "2026年12月1日";
+export const PRIVACY_LAST_UPDATED = "2026年12月2日";
