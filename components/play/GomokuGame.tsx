@@ -252,10 +252,13 @@ export function GomokuGame() {
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
+    const playOptions = onlineEnabled
+      ? "1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。"
+      : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
         title="五目並べ"
-        description="13×13のマスに交互に置き、縦・横・斜めのいずれかで5つ並べると勝ちです。禁じ手はありません。"
+        description={`${playOptions}13×13の盤で、縦・横・斜めに先に石を5つ以上並べた方の勝ちです。禁じ手はありません。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
