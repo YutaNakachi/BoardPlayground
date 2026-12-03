@@ -44,7 +44,8 @@ export default async function CategoryPage({ params }: Props) {
   const games = getCategoryGames(category);
   if (games.length === 0) notFound();
 
-  const solitaireGames = key === "solo"
+  const isSolo = key === "solo";
+  const solitaireGames = isSolo
     ? games.filter((game) => isSolitaireGame(game.slug) && game.status === "playable")
     : [];
   const groups = solitaireGames.length > 0
@@ -54,6 +55,7 @@ export default async function CategoryPage({ params }: Props) {
       ].filter((group) => group.games.length > 0)
     : [{ heading: null, games }];
   const otherCategories = getVisibleCategories();
+  const cpuCategory = isSolo ? otherCategories.find((item) => item.key === "cpu") : undefined;
 
   return (
     <PageContainer>
@@ -72,10 +74,22 @@ export default async function CategoryPage({ params }: Props) {
             <p key={paragraph}>{paragraph}</p>
           ))}
         </div>
-        <p className="mt-3 text-sm text-fg-muted">{games.length}件のゲーム</p>
+        {cpuCategory ? (
+          <nav aria-label="1人での遊び方" className="mt-4 grid grid-cols-2 gap-2 sm:flex">
+            <a href="#solo-puzzles" className="btn-secondary btn-md px-3 sm:px-6">
+              1人用パズル
+            </a>
+            <Link href={categoryPath(cpuCategory.key)} className="btn-secondary btn-md px-3 sm:px-6">
+              CPU対戦
+            </Link>
+          </nav>
+        ) : null}
+        <p className="mt-3 text-sm text-fg-muted">
+          {isSolo ? `1人用パズル ${games.length}件` : `${games.length}件のゲーム`}
+        </p>
       </header>
 
-      <div className="space-y-10">
+      <div id={isSolo ? "solo-puzzles" : undefined} className="scroll-mt-20 space-y-10">
         {groups.map((group) => (
           <div key={group.heading ?? category.key}>
             {group.heading ? <h2 className="mb-4 text-xl font-bold">{group.heading}</h2> : null}
