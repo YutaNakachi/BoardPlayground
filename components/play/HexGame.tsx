@@ -543,10 +543,13 @@ export function HexGame() {
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
+    const playOptions = onlineEnabled
+      ? "1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。"
+      : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
         title="ヘックス"
-        description="11×11の菱形グリッドに石を置き、南北（赤）または東西（青）の辺をつなげた方が勝ちです。"
+        description={`${playOptions}11×11の盤で、赤は上と下、青は左と右の辺を自分の石でつなげば勝ちです。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
