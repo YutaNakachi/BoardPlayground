@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PlayPageShell } from "@/components/play/PlayPageShell";
 import { isSolitaireGame, SOLO_CATEGORY_PATH } from "@/lib/categories";
 import { loadGameRules } from "@/lib/game-rules";
-import { buildGamePlayDescription } from "@/lib/game-seo";
+import { buildGamePlayDescription, buildGamePlayTitle } from "@/lib/game-seo";
 import { getRegisteredGameBySlug } from "@/lib/games";
 import { playComponents } from "@/lib/play-registry";
 import { buildPageMetadata } from "@/lib/seo";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = getRegisteredGameBySlug(slug);
   if (!game) return { title: "ゲームが見つかりません" };
   return buildPageMetadata({
-    title: `${game.title}を無料でプレイ（ブラウザ版）`,
+    title: buildGamePlayTitle(game),
     description: buildGamePlayDescription(game),
     path: `/play/${game.slug}`,
     // OG 画像はルールページのものを共用
