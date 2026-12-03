@@ -21,6 +21,8 @@ const GAME_ALIASES: Record<string, readonly string[]> = {
 const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> = {
   gomoku:
     "13×13の盤に石を交互に置き、縦・横・斜めに先に5つ以上並べた方の勝ちです。禁じ手はありません。",
+  hex:
+    "六角形のマスに交互に石を置き、赤は上と下、青は左と右の辺を自分の石で先につなげば勝ちです。",
   "tic-tac-toe":
     "2人で3×3のマスに○と×を交互に置き、縦・横・斜めに先に3つ並べた方の勝ちです。",
   "fox-hounds":
@@ -95,7 +97,7 @@ export function buildGameRulesDescription(game: GameMeta): string {
 }
 
 export function buildGamePlayTitle(game: GameMeta): string {
-  if (game.slug === "gomoku") {
+  if (game.slug === "gomoku" || game.slug === "hex") {
     return `${game.title}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
   }
   return `${game.title}を無料でプレイ（ブラウザ版）`;
@@ -103,7 +105,7 @@ export function buildGamePlayTitle(game: GameMeta): string {
 
 /** プレイページの meta description */
 export function buildGamePlayDescription(game: GameMeta): string {
-  if (game.slug === "gomoku") {
+  if (game.slug === "gomoku" || game.slug === "hex") {
     return `${game.title}をブラウザで無料プレイ。1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。登録不要。1局約${game.durationMinutes}分です。`;
   }
   return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;
