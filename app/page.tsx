@@ -10,7 +10,7 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { HomeNews } from "@/components/home/HomeNews";
 import { PageContainer } from "@/components/PageContainer";
 import { SiteAnnouncementBar } from "@/components/SiteAnnouncementBar";
-import { SOLO_CATEGORY_PATH } from "@/lib/categories";
+import { SOLO_CATEGORY_PATH, categoryPath } from "@/lib/categories";
 import { getHomeRecommendations } from "@/lib/home-recommendation";
 import { fetchGameCounts } from "@/lib/stats/game-counts";
 import { getAllGames } from "@/lib/games";
@@ -44,20 +44,20 @@ export default async function HomePage() {
   await connection();
   const games = getAllGames();
   const recommendations = getHomeRecommendations(games);
-  const hasSoloGames = games.some((game) => game.status === "playable" && game.playersMax === 1);
-  const playableSlugs = games
-    .filter((game) => game.status === "playable")
-    .map((game) => game.slug);
+  const playableGames = games.filter((game) => game.status === "playable");
+  const playableSlugs = playableGames.map((game) => game.slug);
+  const soloHref = playableGames.some((game) => game.playersMax === 1)
+    ? SOLO_CATEGORY_PATH
+    : playableGames.some((game) => game.cpu)
+      ? categoryPath("cpu")
+      : undefined;
   const { counts: initialPlayCounts } = await fetchHomeGameCounts();
 
   return (
     <>
       <SiteAnnouncementBar />
       <PageContainer padding="home">
-        <HomeHero
-          playableSlugs={playableSlugs}
-          soloHref={hasSoloGames ? SOLO_CATEGORY_PATH : undefined}
-        />
+        <HomeHero playableSlugs={playableSlugs} soloHref={soloHref} />
         <HomeDailyRecommendations recommendations={recommendations} />
         <GameCatalog games={games} initialPlayCounts={initialPlayCounts} />
         {/* 遊びたい人はヒーロー＋一覧からすぐ始められるよう、案内はカタログの下に置く */}
