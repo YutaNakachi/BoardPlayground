@@ -23,6 +23,8 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
     "13×13の盤に石を交互に置き、縦・横・斜めに先に5つ以上並べた方の勝ちです。禁じ手はありません。",
   hex:
     "六角形のマスに交互に石を置き、赤は上と下、青は左と右の辺を自分の石で先につなげば勝ちです。",
+  nim:
+    "1手で山を1つ選び、石を1個以上取ります。たとえば5個の山なら、1〜5個取れます。最後の石を取った方の勝ちです。",
   "tic-tac-toe":
     "2人で3×3のマスに○と×を交互に置き、縦・横・斜めに先に3つ並べた方の勝ちです。",
   "fox-hounds":
@@ -30,6 +32,8 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
   "dots-and-boxes":
     "隣り合う点を結んで箱を作ります。箱を完成させたら得点してもう一手。最後に箱が多い方の勝ちです。",
 };
+
+const PLAY_PAGES_WITH_MATCH_DETAILS = new Set(["gomoku", "hex", "nim"]);
 
 export function getGameAliases(slug: string): readonly string[] {
   return GAME_ALIASES[slug] ?? [];
@@ -62,7 +66,8 @@ export function buildGameRulesTitle(game: GameMeta): string {
       : modes.solo
         ? "無料ブラウザゲーム"
         : "無料でブラウザ対戦";
-  return `${game.title}のルールと遊び方｜${suffix}`;
+  const title = game.slug === "nim" ? `石取りゲーム「${game.title}」` : game.title;
+  return `${title}のルールと遊び方｜${suffix}`;
 }
 
 function formatPlayers(game: GameMeta): string {
@@ -97,7 +102,7 @@ export function buildGameRulesDescription(game: GameMeta): string {
 }
 
 export function buildGamePlayTitle(game: GameMeta): string {
-  if (game.slug === "gomoku" || game.slug === "hex") {
+  if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
   }
   return `${game.title}を無料でプレイ（ブラウザ版）`;
@@ -105,7 +110,7 @@ export function buildGamePlayTitle(game: GameMeta): string {
 
 /** プレイページの meta description */
 export function buildGamePlayDescription(game: GameMeta): string {
-  if (game.slug === "gomoku" || game.slug === "hex") {
+  if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}をブラウザで無料プレイ。1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。登録不要。1局約${game.durationMinutes}分です。`;
   }
   return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;

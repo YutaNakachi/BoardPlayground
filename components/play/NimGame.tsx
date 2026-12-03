@@ -255,10 +255,13 @@ export function NimGame() {
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
+    const playOptions = onlineEnabled
+      ? "1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。"
+      : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
         title="ニム"
-        description="3つの山から石を取ります。1手で1つの山から1個以上。最後の石を取ったプレイヤーの勝ちです。"
+        description={`${playOptions}1手で山を1つ選んで石を1個以上取り、最後の石を取った方の勝ちです。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
