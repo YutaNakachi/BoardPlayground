@@ -34,6 +34,8 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
     "隣り合う点を結んで箱を作ります。箱を完成させたら得点してもう一手。最後に箱が多い方の勝ちです。",
   "jirai-glico":
     "全46段の階段で同時にじゃんけんし、勝った側だけがグーなら3段、チョキ・パーなら6段進みます。開始前に伏せた相手の地雷の段に止まると10段下がり、先に46段に着いた方の勝ちです。",
+  checkers:
+    "ドラフツとも呼ばれる、8×8の盤で遊ぶ2人用のボードゲームです。12個ずつの駒を黒マスだけで斜めに進め、相手の駒を飛び越えて取ります。奥の段に着くとキングになり、相手の駒をすべて取るか動けなくすれば勝ちです。",
   klondike:
     "トランプ1組で遊ぶ定番のソリティアです。7列の場札を赤と黒が交互になるよう大きい順に重ね、4つの組札にマークごとにAからKまで集めればクリア。山札は1枚ずつめくります。",
 };
@@ -43,13 +45,14 @@ const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
   nim: "石取りゲーム「ニム」",
   klondike: "クロンダイク（ソリティア）",
   "jirai-glico": "地雷グリコ（階段じゃんけん）",
+  checkers: "チェッカー（ドラフツ）",
 };
 
 function titleName(game: GameMeta): string {
   return TITLE_NAMES[game.slug] ?? game.title;
 }
 
-const PLAY_PAGES_WITH_MATCH_DETAILS = new Set(["gomoku", "hex", "nim", "jirai-glico"]);
+const PLAY_PAGES_WITH_MATCH_DETAILS = new Set(["gomoku", "hex", "nim", "jirai-glico", "checkers"]);
 
 export function getGameAliases(slug: string): readonly string[] {
   return GAME_ALIASES[slug] ?? [];
