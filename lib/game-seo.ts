@@ -16,6 +16,7 @@ const GAME_ALIASES: Record<string, readonly string[]> = {
   brandubh: ["ブランドゥブ"],
   "mini-shogi": ["五五将棋", "ミニ将棋"],
   "slide-puzzle": ["15パズル", "スライディングパズル"],
+  klondike: ["ソリティア"],
 };
 
 const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> = {
@@ -31,7 +32,19 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
     "猟犬は3匹でウサギを囲んで動けなくすれば勝ち。ウサギは猟犬をかわして左端の列に着けば勝ちです。",
   "dots-and-boxes":
     "隣り合う点を結んで箱を作ります。箱を完成させたら得点してもう一手。最後に箱が多い方の勝ちです。",
+  klondike:
+    "トランプ1組で遊ぶ定番のソリティアです。7列の場札を赤と黒が交互になるよう大きい順に重ね、4つの組札にマークごとにAからKまで集めればクリア。山札は1枚ずつめくります。",
 };
+
+/** タイトルで、ゲーム名に検索でよく使われる呼び名を添える */
+const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
+  nim: "石取りゲーム「ニム」",
+  klondike: "クロンダイク（ソリティア）",
+};
+
+function titleName(game: GameMeta): string {
+  return TITLE_NAMES[game.slug] ?? game.title;
+}
 
 const PLAY_PAGES_WITH_MATCH_DETAILS = new Set(["gomoku", "hex", "nim"]);
 
@@ -66,8 +79,7 @@ export function buildGameRulesTitle(game: GameMeta): string {
       : modes.solo
         ? "無料ブラウザゲーム"
         : "無料でブラウザ対戦";
-  const title = game.slug === "nim" ? `石取りゲーム「${game.title}」` : game.title;
-  return `${title}のルールと遊び方｜${suffix}`;
+  return `${titleName(game)}のルールと遊び方｜${suffix}`;
 }
 
 function formatPlayers(game: GameMeta): string {
@@ -105,6 +117,9 @@ export function buildGamePlayTitle(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
   }
+  if (game.slug === "klondike") {
+    return `${titleName(game)}を無料で遊ぶ｜登録不要のトランプゲーム`;
+  }
   return `${game.title}を無料でプレイ（ブラウザ版）`;
 }
 
@@ -112,6 +127,9 @@ export function buildGamePlayTitle(game: GameMeta): string {
 export function buildGamePlayDescription(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}をブラウザで無料プレイ。1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。登録不要。1局約${game.durationMinutes}分です。`;
+  }
+  if (game.slug === "klondike") {
+    return `定番のソリティア、クロンダイクをブラウザで無料プレイ。登録不要でスマホでも遊べます。山札は1枚ずつめくり、1手戻すや自動で仕上げる機能つき。1回約${game.durationMinutes}分です。`;
   }
   return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;
 }
