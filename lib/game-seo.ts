@@ -17,6 +17,9 @@ const GAME_ALIASES: Record<string, readonly string[]> = {
   "mini-shogi": ["五五将棋", "ミニ将棋"],
   "slide-puzzle": ["15パズル", "スライディングパズル"],
   klondike: ["ソリティア"],
+  spider: ["スパイダーソリティア"],
+  "hasami-shogi": ["ハサミ将棋"],
+  "mahjong-solitaire": ["牌合わせ"],
 };
 
 const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> = {
@@ -38,6 +41,14 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
     "ドラフツとも呼ばれる、8×8の盤で遊ぶ2人用のボードゲームです。12個ずつの駒を黒マスだけで斜めに進め、相手の駒を飛び越えて取ります。奥の段に着くとキングになり、相手の駒をすべて取るか動けなくすれば勝ちです。",
   klondike:
     "トランプ1組で遊ぶ定番のソリティアです。7列の場札を赤と黒が交互になるよう大きい順に重ね、4つの組札にマークごとにAからKまで集めればクリア。山札は1枚ずつめくります。",
+  spider:
+    "トランプで遊ぶソリティアの1つで、このサイト版はスペード1種類だけで遊ぶ入門向けです。10列の場でKからAまで13枚を降順に並べるとその列が取り除かれ、8組すべて取り除けばクリア。山札は各列に1枚ずつまとめて配ります。",
+  "hasami-shogi":
+    "9×9の盤で9枚ずつの駒を縦横に動かし、相手の駒を両側からはさんで取る2人用の伝統ゲームです。取った駒が相手より5枚以上多くなれば勝ち。将棋の駒の動きを覚えていなくても遊べます。",
+  "mahjong-solitaire":
+    "積み重なった麻雀牌から、同じ絵柄の牌を2枚ずつ選んで取り除く1人用の牌合わせパズルです。上に牌が乗っておらず、左右どちらかが空いている牌だけ取れます。36枚すべてを取り除けばクリア。麻雀のルールを知らなくても遊べます。",
+  reversi:
+    "8×8の盤に黒と白の石を交互に置き、相手の石を縦・横・斜めにはさんで自分の色に裏返します。置ける場所がなければパス。最後に盤上の石が多い方の勝ちです。",
 };
 
 /** タイトルで、ゲーム名に検索でよく使われる呼び名を添える */
@@ -46,13 +57,44 @@ const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
   klondike: "クロンダイク（ソリティア）",
   "jirai-glico": "地雷グリコ（階段じゃんけん）",
   checkers: "チェッカー（ドラフツ）",
+  spider: "スパイダーソリティア",
+  "mahjong-solitaire": "麻雀ソリティア（牌合わせパズル）",
 };
 
 function titleName(game: GameMeta): string {
   return TITLE_NAMES[game.slug] ?? game.title;
 }
 
-const PLAY_PAGES_WITH_MATCH_DETAILS = new Set(["gomoku", "hex", "nim", "jirai-glico", "checkers"]);
+const PLAY_PAGES_WITH_MATCH_DETAILS = new Set([
+  "gomoku",
+  "hex",
+  "nim",
+  "jirai-glico",
+  "checkers",
+  "hasami-shogi",
+  "reversi",
+]);
+
+/** 1人用ゲームのプレイページ用（タイトルの後半と description） */
+const SOLO_PLAY_PAGES: Readonly<
+  Partial<Record<string, { titleSuffix: string; description: (game: GameMeta) => string }>>
+> = {
+  klondike: {
+    titleSuffix: "登録不要のトランプゲーム",
+    description: (game) =>
+      `定番のソリティア、クロンダイクをブラウザで無料プレイ。登録不要でスマホでも遊べます。山札は1枚ずつめくり、1手戻すや自動で仕上げる機能つき。1回約${game.durationMinutes}分です。`,
+  },
+  spider: {
+    titleSuffix: "登録不要のトランプゲーム",
+    description: (game) =>
+      `スペード1種類で遊べるスパイダーソリティアをブラウザで無料プレイ。登録不要でスマホでも遊べます。1手戻す機能つきで、山札の配布も取り消せます。1回約${game.durationMinutes}分です。`,
+  },
+  "mahjong-solitaire": {
+    titleSuffix: "登録不要のパズルゲーム",
+    description: (game) =>
+      `積まれた麻雀牌から同じ絵柄のペアを取っていく牌合わせパズルを、ブラウザで無料プレイ。登録不要でスマホでも遊べます。必ず全部取れる配牌だけを使います。1回約${game.durationMinutes}分です。`,
+  },
+};
 
 export function getGameAliases(slug: string): readonly string[] {
   return GAME_ALIASES[slug] ?? [];
@@ -123,9 +165,8 @@ export function buildGamePlayTitle(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
   }
-  if (game.slug === "klondike") {
-    return `${titleName(game)}を無料で遊ぶ｜登録不要のトランプゲーム`;
-  }
+  const solo = SOLO_PLAY_PAGES[game.slug];
+  if (solo) return `${titleName(game)}を無料で遊ぶ｜${solo.titleSuffix}`;
   return `${game.title}を無料でプレイ（ブラウザ版）`;
 }
 
@@ -134,9 +175,8 @@ export function buildGamePlayDescription(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}をブラウザで無料プレイ。1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。登録不要。1局約${game.durationMinutes}分です。`;
   }
-  if (game.slug === "klondike") {
-    return `定番のソリティア、クロンダイクをブラウザで無料プレイ。登録不要でスマホでも遊べます。山札は1枚ずつめくり、1手戻すや自動で仕上げる機能つき。1回約${game.durationMinutes}分です。`;
-  }
+  const solo = SOLO_PLAY_PAGES[game.slug];
+  if (solo) return solo.description(game);
   return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;
 }
 
