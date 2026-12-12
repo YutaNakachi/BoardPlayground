@@ -101,6 +101,9 @@ const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
   "senkai-senki": "砲塔戦棋（戦車の対戦ボードゲーム）",
   "given-four": "シェア四目（駒を渡し合う四目並べ）",
   "five-forms": "五路の型札（札で駒を動かす対戦ゲーム）",
+  "king-and-spy": "キング＆スパイ（Eカード風）",
+  dejarik: "ホロチェス（デジャリック風）",
+  "overheat-chicken": "オーバーヒート・チキンレース（表面張力ゲーム）",
 };
 
 function titleName(game: GameMeta): string {
