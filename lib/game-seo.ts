@@ -9,6 +9,7 @@ import { isOnlineGame } from "@/lib/online/types";
 const GAME_ALIASES: Record<string, readonly string[]> = {
   "tic-tac-toe": ["まるばつゲーム", "○×ゲーム", "ティック・タック・トー"],
   "gravity-four": ["四目並べ"],
+  ludo: ["ルド"],
   mancala: ["マンカラ", "カラハ"],
   "nine-mens-morris": ["モリス", "ミューレ"],
   checkers: ["ドラフツ"],
@@ -47,6 +48,20 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
     "9×9の盤で9枚ずつの駒を縦横に動かし、相手の駒を両側からはさんで取る2人用の伝統ゲームです。取った駒が相手より5枚以上多くなれば勝ち。将棋の駒の動きを覚えていなくても遊べます。",
   "mahjong-solitaire":
     "積み重なった麻雀牌から、同じ絵柄の牌を2枚ずつ選んで取り除く1人用の牌合わせパズルです。上に牌が乗っておらず、左右どちらかが空いている牌だけ取れます。36枚すべてを取り除けばクリア。麻雀のルールを知らなくても遊べます。",
+  mancala:
+    "2人で6つずつの穴を持ち、穴の石をすべて取って反時計回りに1個ずつまいていきます。最後の石が自分のゴールに入ればもう一度、空の自分の穴に入れば向かいの石ごと取れます。最後にゴールの石が多い方の勝ちです。",
+  "nine-mens-morris":
+    "24個の点がある盤に9個ずつの駒を交互に置き、置き終えたら線に沿って動かします。同じ色を一直線に3つ並べる（ミル）たびに相手の駒を1つ外し、相手を2個以下にするか動けなくすれば勝ちです。",
+  "gravity-four":
+    "四目並べとも呼ばれる、7列×6段の盤で遊ぶ2人用ゲームです。列を選んで石を落とすと、石は一番下の空きマスまで落ちます。縦・横・斜めのどれかに先に4つ並べた方の勝ちです。",
+  ludo:
+    "2〜4人で遊ぶすごろくです。6が出るとコマを盤に出せて、もう一度サイコロを振れます。相手のコマにぴったり止まるとスタート前に戻せます。自分の4コマを先にすべてゴールさせた人の勝ちです。",
+  brandubh:
+    "7×7の盤で、王を四隅へ逃がしたい守り側と、王を囲んで捕まえたい攻め側に分かれて戦う2人用の伝統ゲームです。駒は縦横に動き、相手の兵を両側からはさんで取ります。",
+  "mini-shogi":
+    "ミニ将棋とも呼ばれる、5×5の小さな盤で遊ぶ将棋です。駒の動きや持ち駒・成りは本将棋と同じで、駒は1人6枚。短い時間で決着がつくので、将棋の練習にも向いています。",
+  "slide-puzzle":
+    "15パズルとも呼ばれる1人用パズルです。空きマスの隣にある数字タイルをスライドさせ、左上から1、2、3…と順に並べれば完成。3×3から6×6まで盤の大きさを選べます。",
   reversi:
     "8×8の盤に黒と白の石を交互に置き、相手の石を縦・横・斜めにはさんで自分の色に裏返します。置ける場所がなければパス。最後に盤上の石が多い方の勝ちです。",
 };
@@ -59,6 +74,13 @@ const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
   checkers: "チェッカー（ドラフツ）",
   spider: "スパイダーソリティア",
   "mahjong-solitaire": "麻雀ソリティア（牌合わせパズル）",
+  mancala: "マンカラ（カラハ）",
+  "nine-mens-morris": "ナイン・メンズ・モリス（ミューレ）",
+  "gravity-four": "四目並べ（重力四目）",
+  ludo: "ルドー（すごろくゲーム）",
+  brandubh: "タフル（ブランドゥブ）",
+  "mini-shogi": "5五将棋（ミニ将棋）",
+  "slide-puzzle": "スライドパズル（15パズル）",
 };
 
 function titleName(game: GameMeta): string {
@@ -73,10 +95,15 @@ const PLAY_PAGES_WITH_MATCH_DETAILS = new Set([
   "checkers",
   "hasami-shogi",
   "reversi",
+  "mancala",
+  "nine-mens-morris",
+  "gravity-four",
+  "brandubh",
+  "mini-shogi",
 ]);
 
-/** 1人用ゲームのプレイページ用（タイトルの後半と description） */
-const SOLO_PLAY_PAGES: Readonly<
+/** 個別の文言を使うプレイページ（タイトルの後半と description） */
+const CUSTOM_PLAY_PAGES: Readonly<
   Partial<Record<string, { titleSuffix: string; description: (game: GameMeta) => string }>>
 > = {
   klondike: {
@@ -93,6 +120,16 @@ const SOLO_PLAY_PAGES: Readonly<
     titleSuffix: "登録不要のパズルゲーム",
     description: (game) =>
       `積まれた麻雀牌から同じ絵柄のペアを取っていく牌合わせパズルを、ブラウザで無料プレイ。登録不要でスマホでも遊べます。必ず全部取れる配牌だけを使います。1回約${game.durationMinutes}分です。`,
+  },
+  "slide-puzzle": {
+    titleSuffix: "登録不要のパズルゲーム",
+    description: (game) =>
+      `数字タイルをスライドさせて順に並べる15パズルを、ブラウザで無料プレイ。3×3から6×6まで盤の大きさを選べ、必ず解ける配置から始まります。登録不要でスマホでも遊べます。1回約${game.durationMinutes}分です。`,
+  },
+  ludo: {
+    titleSuffix: "2〜4人でオンライン対戦",
+    description: (game) =>
+      `2〜4人で遊ぶすごろくゲーム、ルドーをブラウザで無料プレイ。同じ画面で交代して遊ぶほか、オンラインで友だちと対戦できます。登録不要。1回約${game.durationMinutes}分です。`,
   },
 };
 
@@ -163,10 +200,10 @@ export function buildGameRulesDescription(game: GameMeta): string {
 
 export function buildGamePlayTitle(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
-    return `${game.title}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
+    return `${titleName(game)}を無料で遊ぶ｜CPU対戦・オンライン対戦`;
   }
-  const solo = SOLO_PLAY_PAGES[game.slug];
-  if (solo) return `${titleName(game)}を無料で遊ぶ｜${solo.titleSuffix}`;
+  const custom = CUSTOM_PLAY_PAGES[game.slug];
+  if (custom) return `${titleName(game)}を無料で遊ぶ｜${custom.titleSuffix}`;
   return `${game.title}を無料でプレイ（ブラウザ版）`;
 }
 
@@ -175,8 +212,8 @@ export function buildGamePlayDescription(game: GameMeta): string {
   if (PLAY_PAGES_WITH_MATCH_DETAILS.has(game.slug)) {
     return `${game.title}をブラウザで無料プレイ。1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。登録不要。1局約${game.durationMinutes}分です。`;
   }
-  const solo = SOLO_PLAY_PAGES[game.slug];
-  if (solo) return solo.description(game);
+  const custom = CUSTOM_PLAY_PAGES[game.slug];
+  if (custom) return custom.description(game);
   return `${game.title}を登録不要・無料でブラウザからすぐプレイ。${formatPlayers(game)}・約${game.durationMinutes}分。${describeModes(game)}${game.description}`;
 }
 
