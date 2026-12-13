@@ -7,6 +7,7 @@ import {
   advance, canCall, finished, reveal, role, startMemory, type MemoryGame,
 } from "@/lib/play/monk-memory";
 import { usePlayPage } from "./PlayPageContext";
+import { MonkCard, Portrait } from "./MonkCard";
 import { usePlaySetupNavigation } from "./usePlaySetupNavigation";
 import { ResultPanel } from "./shared/ResultPanel";
 import { SetupPanel } from "./shared/SetupPanel";
@@ -30,6 +31,17 @@ export function MonkMemoryGame() {
         description="同じ紋の札をそろえよう。坊主の場所が読めたら、めくる前に坊主宣言！"
         playerCount={2}
         playerOptions={[2]}
+        extra={
+          <div className="flex justify-center gap-4">
+            {(["殿", "姫", "坊主"] as const).map(kind => (
+              <div key={kind} className="text-center text-xs">
+                <div className="mx-auto mb-1 size-16"><Portrait kind={kind} /></div>
+                <strong>{kind}</strong>
+                <p className="text-fg-muted">{kind === "殿" ? "2点" : kind === "姫" ? "3点＋回収" : "半分失う"}</p>
+              </div>
+            ))}
+          </div>
+        }
         onPlayerCount={() => {}}
         onStart={start}
       />
@@ -91,16 +103,7 @@ export function MonkMemoryGame() {
               onClick={() => setGame(reveal(game, i))}
               className={`relative grid aspect-[4/5] min-h-11 min-w-11 place-items-center rounded-lg border bg-surface-raised focus-visible:ring-2 focus-visible:ring-accent enabled:hover:border-accent ${visible || calling ? "border-accent" : "border-surface-border"}`}
             >
-              {visible ? (
-                <span className={`font-serif font-bold ${kind === "姫" ? "text-accent" : "text-fg"}`}>
-                  {card !== "坊主" && <span className="block text-xs">{kind}</span>}
-                  <span className="text-xl sm:text-2xl">{card}</span>
-                </span>
-              ) : (
-                <span className="absolute inset-1 grid place-items-center rounded border border-surface-border bg-surface-overlay text-fg-muted">
-                  <span className="grid size-8 place-items-center rounded-full border border-current font-display text-sm">{i + 1}</span>
-                </span>
-              )}
+              <MonkCard card={visible ? card : null} number={i + 1} />
             </button>
           );
         })}
