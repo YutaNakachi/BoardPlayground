@@ -10,6 +10,7 @@ import { usePlayStats } from "@/components/PlayStatsProvider";
 import { countSidebarFilters } from "@/lib/games";
 import { OPEN_JOIN_ROOM_EVENT } from "@/lib/join-room-events";
 import { SiteBrand } from "@/components/SiteBrand";
+import { LanguageLink } from "@/components/LanguageLink";
 import { SITE_GUTTER_CLASS, SITE_MAX_WIDTH_CLASS } from "@/lib/site-layout";
 import {
   SITE_CONTACT_PATH,
@@ -271,6 +272,7 @@ export function Header() {
           </Link>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 overflow-visible sm:gap-1.5">
+            <LanguageLink to="en" />
             {onlineEnabled ? (
               <button
                 type="button"

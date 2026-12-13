@@ -1,10 +1,12 @@
 import { ImageResponse } from "next/og";
-import { SITE_NAME, SITE_NAME_EN, SITE_TAGLINE, SITE_TAGLINE_SUB } from "@/lib/site";
+import { SITE_NAME_EN, SITE_TAGLINE, SITE_TAGLINE_SUB } from "@/lib/site";
+import { locales, type Locale } from "@/lib/i18n";
+import { home } from "@/lib/i18n/en";
 
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
-export default function OpenGraphImage() {
+export function homeImage(locale: Locale) {
+  const english = locale === "en";
   return new ImageResponse(
     (
       <div
@@ -33,7 +35,7 @@ export default function OpenGraphImage() {
             color: "#ffffff",
           }}
         >
-          ボ
+          {english ? "B" : "ボ"}
         </div>
         <div
           style={{
@@ -45,16 +47,16 @@ export default function OpenGraphImage() {
             color: "transparent",
           }}
         >
-          {SITE_NAME}
+          {locales[locale].name}
         </div>
         <div style={{ marginTop: 12, fontSize: 28, fontWeight: 600, color: "#94a3b8", letterSpacing: "0.04em" }}>
-          {SITE_NAME_EN}
+          {english ? home.title : SITE_NAME_EN}
         </div>
         <div style={{ marginTop: 20, fontSize: 30, color: "#e2e8f0", lineHeight: 1.5 }}>
-          {SITE_TAGLINE}
+          {english ? home.heading : SITE_TAGLINE}
         </div>
         <div style={{ marginTop: 12, fontSize: 26, color: "#94a3b8", lineHeight: 1.5 }}>
-          {SITE_TAGLINE_SUB}
+          {english ? home.intro : SITE_TAGLINE_SUB}
         </div>
       </div>
     ),

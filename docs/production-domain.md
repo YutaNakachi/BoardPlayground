@@ -243,5 +243,5 @@ order by clicks desc, game_slug;
 |------|------|
 | 正規 URL | `lib/site.ts` → `SITE_URL` |
 | sitemap / robots | `app/sitemap.ts`, `app/robots.ts`（`SITE_URL` 参照） |
-| OGP 等の基準 URL | `app/layout.tsx` の `metadataBase` |
+| OGP 等の基準 URL | `app/(ja)/layout.tsx` と `app/en/layout.tsx` の `metadataBase` |
 | お問い合わせ API | `app/api/contact/route.ts` |
