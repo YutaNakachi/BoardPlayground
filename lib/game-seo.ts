@@ -84,6 +84,7 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
 
 /** タイトルで、ゲーム名に検索でよく使われる呼び名を添える */
 const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
+  "monk-memory": "坊主宣言（坊主衰弱風）",
   nim: "石取りゲーム「ニム」",
   klondike: "クロンダイク（ソリティア）",
   "jirai-glico": "地雷グリコ（階段じゃんけん）",
@@ -134,6 +135,11 @@ const PLAY_PAGES_WITH_MATCH_DETAILS = new Set([
 const CUSTOM_PLAY_PAGES: Readonly<
   Partial<Record<string, { titleSuffix: string; description: (game: GameMeta) => string }>>
 > = {
+  "monk-memory": {
+    titleSuffix: "2人用の和風神経衰弱",
+    description: (game) =>
+      `坊主宣言は同じ画面で2人が交代して遊ぶ和風神経衰弱。坊主をめくると失点、先に場所を言い当てれば3点獲得。登録不要で1回約${game.durationMinutes}分です。`,
+  },
   klondike: {
     titleSuffix: "登録不要のトランプゲーム",
     description: (game) =>
@@ -204,7 +210,7 @@ export function buildGameRulesTitle(game: GameMeta): string {
   const suffix =
     labels.length > 0
       ? `無料で${labels.join("・")}`
-      : modes.solo
+      : modes.solo || game.slug === "monk-memory"
         ? "無料ブラウザゲーム"
         : "無料でブラウザ対戦";
   return `${titleName(game)}のルールと遊び方｜${suffix}`;

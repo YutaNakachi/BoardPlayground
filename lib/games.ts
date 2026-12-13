@@ -59,6 +59,30 @@ export type GameMeta = {
 
 const games: GameMeta[] = [
   {
+    slug: "monk-memory",
+    title: "坊主宣言",
+    description:
+      "同じ紋の札をそろえる2人用の神経衰弱。坊主を引くと失点するけれど、先に宣言して当てれば3点に！",
+    origin: "original",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 8,
+    complexity: "easy",
+    cpu: false,
+    team: false,
+    tags: ["カード", "そろえる", "心理戦", "運要素"],
+    rulesSummary: [
+      "同じ紋をそろえると殿は2点、姫は3点と捨て場から最大3点。成功したらもう一度。",
+      "坊主をめくると得点の半分（切り上げ）を捨て場へ。札がそろわなかったときも交代。",
+      "手番の最初に各自2回まで坊主宣言ができる。当たれば3点ともう一手、外すと相手に2点を与えて交代。",
+      "全8組を取り終えたら得点の多い方が勝ち。同点は引き分け。",
+    ],
+    status: "playable",
+    listed: true,
+    listedAt: "2026-12-14",
+  },
+  {
     slug: "star-trade",
     title: "スター・トレード",
     description:

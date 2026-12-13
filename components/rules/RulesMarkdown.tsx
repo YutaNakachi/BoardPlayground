@@ -15,8 +15,22 @@ function parseHeadingLine(line: string): { level: 3 | 4 | 5 | 6; text: string } 
 }
 
 function renderInline(text: string): ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^\s)]+\))/g);
   return parts.map((part, index) => {
+    const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/);
+    if (link) {
+      return (
+        <a
+          key={index}
+          href={link[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
+        >
+          {link[1]}<span className="sr-only">（新しいタブで開く）</span>
+        </a>
+      );
+    }
     const bold = part.match(/^\*\*([^*]+)\*\*$/);
     if (bold) {
       return (
