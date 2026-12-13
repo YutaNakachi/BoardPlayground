@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { homePaths } from "@/lib/i18n";
 import { CATEGORY_INDEX_PATH, categoryPath, getCategoryGames, getVisibleCategories } from "@/lib/categories";
 import { getAllGames, type GameMeta } from "@/lib/games";
 import { NEWS_PATH, getPublishedAnnouncements } from "@/lib/site-announcements";
@@ -67,6 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: base, lastModified: BUILD_DATE, changeFrequency: "weekly", priority: 1 },
+    { url: base + homePaths.en, lastModified: BUILD_DATE, changeFrequency: "weekly", priority: 1 },
     { url: `${base}${SITE_RANKING_PATH}`, lastModified: BUILD_DATE, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}${NEWS_PATH}`, lastModified: newsLastModified(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${base}${SITE_GUIDE_PATH}`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 },

@@ -75,7 +75,7 @@ export function websiteJsonLd(): JsonLdObject {
     name: SITE_NAME,
     alternateName: SITE_NAME_EN,
     description: SITE_DESCRIPTION,
-    inLanguage: "ja",
+    inLanguage: ["ja", "en"],
     publisher: { "@id": ORGANIZATION_ID },
   };
 }
