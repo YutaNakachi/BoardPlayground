@@ -23,6 +23,7 @@ import { LudoGame } from "@/components/play/LudoGame";
 import { MahjongSolitaireGame } from "@/components/play/MahjongSolitaireGame";
 import { MancalaGame } from "@/components/play/MancalaGame";
 import { MiniShogiGame } from "@/components/play/MiniShogiGame";
+import { MonkMemoryGame } from "@/components/play/MonkMemoryGame";
 import { NebulaLinkGame } from "@/components/play/NebulaLinkGame";
 import { NineMensMorrisGame } from "@/components/play/NineMensMorrisGame";
 import { NimGame } from "@/components/play/NimGame";
@@ -36,6 +37,7 @@ import { StarTradeGame } from "@/components/play/StarTradeGame";
 import { TicTacToeGame } from "@/components/play/TicTacToeGame";
 
 export const playComponents: Record<string, ComponentType> = {
+  "monk-memory": MonkMemoryGame,
   "hasami-shogi": HasamiShogiGame,
   "star-trade": StarTradeGame,
   "nebula-link": NebulaLinkGame,
