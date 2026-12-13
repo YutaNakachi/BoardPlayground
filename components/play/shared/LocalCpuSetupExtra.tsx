@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
 import {
   LocalCpuHumanSeatPicker,
@@ -27,10 +28,11 @@ export function LocalCpuSetupExtra({
   onHumanSeatChange,
   seatLabels,
 }: Props) {
+  const en = useEnglish();
   if (kind !== "cpu") return null;
   return (
     <>
-      <PlaySetupSection label="CPUの強さ">
+      <PlaySetupSection label={en ? "CPU difficulty" : "CPUの強さ"}>
         <CpuDifficultyPicker value={difficulty} onChange={onDifficultyChange} />
       </PlaySetupSection>
       <LocalCpuHumanSeatPicker

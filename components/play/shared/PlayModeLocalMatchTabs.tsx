@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   SETUP_SEGMENT_GROUP_CLASS,
   setupSegmentClass,
@@ -19,6 +20,7 @@ export function PlayModeLocalMatchTabs({
   onKindChange,
   cpuSupported,
 }: Props) {
+  const en = useEnglish();
   const effectiveKind =
     !cpuSupported && kind === "cpu" ? "pvp" : kind;
 
@@ -31,14 +33,14 @@ export function PlayModeLocalMatchTabs({
           aria-pressed={effectiveKind === "pvp"}
           className={setupSegmentClass(effectiveKind === "pvp")}
         >
-          対人戦
+          {en ? "Two players" : "対人戦"}
         </button>
         <button
           type="button"
           disabled={!cpuSupported}
           aria-disabled={!cpuSupported}
           aria-pressed={effectiveKind === "cpu"}
-          title={cpuSupported ? undefined : "このゲームはCPU対戦に未対応です"}
+          title={cpuSupported ? undefined : (en ? "CPU play is unavailable" : "このゲームはCPU対戦に未対応です")}
           onClick={() => {
             if (cpuSupported) onKindChange("cpu");
           }}
@@ -48,11 +50,11 @@ export function PlayModeLocalMatchTabs({
               : setupSegmentDisabledClass()
           }
         >
-          CPU対戦
+          {en ? "vs CPU" : "CPU対戦"}
         </button>
       </div>
       {!cpuSupported ? (
-        <p className="mt-2 text-center text-xs text-fg-subtle">CPU対戦は未対応</p>
+        <p className="mt-2 text-center text-xs text-fg-subtle">{en ? "No CPU opponent" : "CPU対戦は未対応"}</p>
       ) : null}
     </div>
   );

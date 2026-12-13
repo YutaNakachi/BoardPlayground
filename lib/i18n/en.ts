@@ -3,7 +3,7 @@ export const home = {
   description: "Explore free board games for one or more players. Find a quick puzzle, a strategy classic or a battle of wits. No account or download required.",
   heading: "What would you like to play?",
   intro: "Free browser games. No sign-up, no downloads.",
-  note: "Game screens and full rules are in Japanese. Choose ゲーム開始 to start a game.",
+  note: "Look for English on a game card to play and read the rules in English.",
   groups: ["Solo puzzles", "Two-player games", "Games for groups"],
   play: "Play",
   rules: "Rules",

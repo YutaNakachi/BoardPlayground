@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import type { AttackSeat } from "@/lib/online/game-options";
 import type { RoomPlayer } from "@/lib/online/types";
@@ -19,18 +21,19 @@ export function OnlineAttackSeatPicker({
   readOnly = false,
   label = "攻め側",
 }: Props) {
+  const en = useEnglish();
   const defendSeat: AttackSeat = value === 0 ? 1 : 0;
   const name = (seat: AttackSeat) =>
-    players.find((player) => player.seatIndex === seat)?.displayName || "待機中";
+    players.find((player) => player.seatIndex === seat)?.displayName || (en ? "Waiting" : "待機中");
 
   return (
     <div className="space-y-2">
-      <p className="text-center text-xs text-fg-muted">{label}</p>
+      <p className="text-center text-xs text-fg-muted">{en ? englishLabel(label) : label}</p>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
-          {name(value)}：攻め側
+          {name(value)}{en ? " (attack)" : "：攻め側"}
           <span className="mt-1 block text-xs font-normal text-fg-subtle">
-            {name(defendSeat)}：守り側
+            {name(defendSeat)}{en ? " (defend)" : "：守り側"}
           </span>
         </p>
       ) : (
@@ -48,7 +51,7 @@ export function OnlineAttackSeatPicker({
             ))}
           </div>
           <p className="text-center text-xs text-fg-subtle">
-            {name(value)}：攻め側・{name(defendSeat)}：守り側
+            {name(value)}{en ? " (attack)" : "：攻め側"}・{name(defendSeat)}{en ? " (defend)" : "：守り側"}
           </p>
         </>
       )}

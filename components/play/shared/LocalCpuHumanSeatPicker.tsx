@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import type { BinaryPlayer } from "@/lib/play/cpu/types";
 
@@ -36,29 +38,30 @@ export function LocalCpuHumanSeatPicker({
   onHumanSeatChange,
   labels = DEFAULT_LABELS,
 }: Props) {
+  const en = useEnglish();
   return (
-    <PlaySetupSection label="あなたの順番">
+    <PlaySetupSection label={en ? "Your seat" : "あなたの順番"}>
       <div className="flex flex-wrap justify-center gap-2">
         <button
           type="button"
           onClick={() => onHumanSeatChange(0)}
           className={`min-h-11 px-3 text-sm font-medium sm:px-5 ${setupPillClass(humanSeat === 0)}`}
         >
-          {labels.first}
+          {en ? englishLabel(labels.first) : labels.first}
         </button>
         <button
           type="button"
           onClick={() => onHumanSeatChange(1)}
           className={`min-h-11 px-3 text-sm font-medium sm:px-5 ${setupPillClass(humanSeat === 1)}`}
         >
-          {labels.second}
+          {en ? englishLabel(labels.second) : labels.second}
         </button>
         <button
           type="button"
           onClick={() => onHumanSeatChange("random")}
           className={`min-h-11 px-3 text-sm font-medium sm:px-5 ${setupPillClass(humanSeat === "random")}`}
         >
-          ランダム
+          {en ? "Random" : "ランダム"}
         </button>
       </div>
     </PlaySetupSection>

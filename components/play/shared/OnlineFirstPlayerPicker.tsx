@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   PlaySetupSection,
   setupPillClass,
@@ -21,12 +22,13 @@ export function OnlineFirstPlayerPicker({
   onChange,
   readOnly = false,
 }: Props) {
+  const en = useEnglish();
   const seats = Array.from({ length: seatCount }, (_, i) => i);
   const name = (seat: number) =>
-    players.find((player) => player.seatIndex === seat)?.displayName || "待機中";
+    players.find((player) => player.seatIndex === seat)?.displayName || (en ? "Waiting" : "待機中");
 
   return (
-    <PlaySetupSection label={seatCount > 2 ? "最初の手番" : "先手"}>
+    <PlaySetupSection label={en ? "First player" : seatCount > 2 ? "最初の手番" : "先手"}>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
           {name(value)}

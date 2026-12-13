@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   useCallback,
   useEffect,
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
+  const en = useEnglish();
   const sectionIds = rules.sections.map((section) => section.id);
   const [activeId, setActiveId] = useState(sectionIds[0] ?? "");
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
@@ -124,9 +126,9 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
   );
 
   const toc = (
-    <nav aria-label="ルール目次">
+    <nav aria-label={en ? "Rule sections" : "ルール目次"}>
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
-        目次
+        {en ? "Contents" : "目次"}
       </p>
       <ul className="space-y-1">
         {rules.sections.map((section) => {
@@ -199,14 +201,14 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-surface-border px-4 py-3 sm:px-6">
-          <h2 className="text-lg font-semibold">{rules.title}のルール</h2>
+          <h2 className="text-lg font-semibold">{en ? `How to play ${rules.title}` : `${rules.title}のルール`}</h2>
           {onClose ? (
             <button
               type="button"
               onClick={onClose}
               className="min-h-9 rounded-lg px-3 text-sm text-fg-muted transition hover:bg-surface-raised hover:text-white"
             >
-              閉じる
+              {en ? "Close" : "閉じる"}
             </button>
           ) : null}
         </div>
@@ -218,7 +220,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
             className="flex min-h-10 w-full items-center justify-between rounded-lg bg-surface-raised px-3 text-sm text-slate-300"
             aria-expanded={mobileTocOpen}
           >
-            目次
+            {en ? "Contents" : "目次"}
             <span className="text-slate-500" aria-hidden>{mobileTocOpen ? "▲" : "▼"}</span>
           </button>
           {mobileTocOpen ? <div className="py-3">{toc}</div> : null}
@@ -238,7 +240,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
           className="flex min-h-10 w-full items-center justify-between rounded-lg bg-surface-raised px-3 text-sm text-slate-300"
           aria-expanded={mobileTocOpen}
         >
-          目次
+          {en ? "Contents" : "目次"}
           <span className="text-slate-500" aria-hidden>{mobileTocOpen ? "▲" : "▼"}</span>
         </button>
         {mobileTocOpen ? <div className="pt-3">{toc}</div> : null}

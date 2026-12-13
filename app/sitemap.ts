@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { homePaths } from "@/lib/i18n";
+import { homePaths, gamePaths, hasEnglishGame } from "@/lib/i18n";
 import { CATEGORY_INDEX_PATH, categoryPath, getCategoryGames, getVisibleCategories } from "@/lib/categories";
 import { getAllGames, type GameMeta } from "@/lib/games";
 import { NEWS_PATH, getPublishedAnnouncements } from "@/lib/site-announcements";
@@ -81,5 +81,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     staticPages.push({ url: `${base}/about`, lastModified: BUILD_DATE, changeFrequency: "monthly", priority: 0.5 });
   }
 
-  return [...staticPages, ...categories, ...games];
+  const translated = listed.filter(game => hasEnglishGame(game.slug)).flatMap(game =>
+    (["games", "play"] as const).map(section => ({
+      url: base + gamePaths(section, game.slug).en,
+      changeFrequency: "monthly" as const,
+    }))
+  );
+  return [...staticPages, ...categories, ...games, ...translated];
 }

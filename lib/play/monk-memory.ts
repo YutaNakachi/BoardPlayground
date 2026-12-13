@@ -10,6 +10,7 @@ export function role(card: Card) {
 
 type Outcome = {
   message: string;
+  messageEn: string;
   again: boolean;
   remove: number[];
 };
@@ -61,16 +62,16 @@ export function reveal(game: MemoryGame, index: number): MemoryGame {
     calls[player]--;
     if (card === "坊主") {
       scores[player] += 3;
-      outcome = { message: "宣言成功！ ＋3点", again: true, remove: open };
+      outcome = { messageEn: "Correct! +3", message: "宣言成功！ ＋3点", again: true, remove: open };
     } else {
       scores[1 - player] += 2;
-      outcome = { message: "宣言失敗 · 相手に2点", again: false, remove: [] };
+      outcome = { messageEn: "Miss! Opponent +2", message: "宣言失敗 · 相手に2点", again: false, remove: [] };
     }
   } else if (card === "坊主") {
     const loss = Math.ceil(scores[player] / 2);
     scores[player] -= loss;
     pot += loss;
-    outcome = { message: `坊主！ 捨て場へ${loss}点`, again: false, remove: [index] };
+    outcome = { messageEn: `Monk! ${loss} to the pot`, message: `坊主！ 捨て場へ${loss}点`, again: false, remove: [index] };
   } else if (open.length === 2) {
     if (cards[open[0]] === card) {
       const princess = role(card) === "姫";
@@ -79,12 +80,13 @@ export function reveal(game: MemoryGame, index: number): MemoryGame {
       scores[player] += points;
       pot -= bonus;
       outcome = {
+        messageEn: `${princess ? "Princess" : "Lord"} pair +${points}` + (bonus ? ` (${bonus} from pot)` : ""),
         message: `${role(card)}のペア！ ＋${points}点` + (bonus ? `（捨て場から${bonus}点）` : ""),
         again: true,
         remove: open,
       };
     } else {
-      outcome = { message: "紋が違います", again: false, remove: [] };
+      outcome = { messageEn: "No match", message: "紋が違います", again: false, remove: [] };
     }
   }
   return { ...game, scores, calls, pot, open, outcome, calling: false };

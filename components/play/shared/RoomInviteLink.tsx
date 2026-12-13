@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { roomInvitePath, roomWatchPath } from "@/lib/online/room-invite";
 
@@ -20,11 +21,12 @@ type Props = {
  * 待機画面の招待リンク。コピーの結果はボタンのラベルで示す（行の出し入れで画面がずれない）。
  */
 export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
+  const en = useEnglish();
   const fieldId = useId();
   const origin = useSyncExternalStore(subscribeNoop, getOrigin, getServerOrigin);
   const canShare = useSyncExternalStore(subscribeNoop, getCanShare, getServerCanShare);
-  const inviteUrl = `${origin}${(spectator ? roomWatchPath : roomInvitePath)(gameSlug, code)}`;
-  const label = spectator ? "観戦リンク" : "招待リンク";
+  const inviteUrl = `${origin}${en ? "/en" : ""}${(spectator ? roomWatchPath : roomInvitePath)(gameSlug, code)}`;
+  const label = spectator ? (en ? "Spectator link" : "観戦リンク") : (en ? "Invite link" : "招待リンク");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,14 +58,14 @@ export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
   const share = useCallback(async () => {
     try {
       await navigator.share({
-        title: spectator ? "ボドパッ！で対局を観戦" : "ボドパッ！で対戦しよう",
-        text: spectator ? "このリンクから対局を観戦できます" : `部屋コード：${code}`,
+        title: spectator ? (en ? "Watch a game at Board Game Park" : "ボドパッ！で対局を観戦") : (en ? "Play at Board Game Park" : "ボドパッ！で対戦しよう"),
+        text: spectator ? (en ? "Watch the game here" : "このリンクから対局を観戦できます") : en ? `Room code: ${code}` : `部屋コード：${code}`,
         url: inviteUrl,
       });
     } catch {
       // キャンセル時は何もしない
     }
-  }, [code, inviteUrl, spectator]);
+  }, [code, inviteUrl, spectator, en]);
 
   return (
     <div className="mx-auto w-full max-w-sm space-y-2 text-left">
@@ -87,10 +89,10 @@ export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
           aria-live="polite"
         >
           {copyState === "copied"
-            ? "コピーしました"
+            ? (en ? "Copied" : "コピーしました")
             : copyState === "failed"
-              ? "手動でコピーしてください"
-              : `${label}をコピー`}
+              ? (en ? "Copy the link manually" : "手動でコピーしてください")
+              : en ? `Copy ${label.toLowerCase()}` : `${label}をコピー`}
         </button>
         {canShare ? (
           <button
@@ -98,7 +100,7 @@ export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
             onClick={() => void share()}
             className="min-h-11 flex-1 rounded-full border border-white/15 px-4 text-sm text-slate-200 hover:bg-white/5"
           >
-            共有
+            {en ? "Share" : "共有"}
           </button>
         ) : null}
       </div>

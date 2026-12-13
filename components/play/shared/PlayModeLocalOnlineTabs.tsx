@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   SETUP_SEGMENT_GROUP_CLASS,
   setupSegmentClass,
@@ -25,6 +26,7 @@ export function PlayModeLocalOnlineTabs({
   onlineCapable = false,
   onlineStatusLoading = false,
 }: Props) {
+  const en = useEnglish();
   const effectiveMode =
     !onlineSupported && mode === "online" ? "local" : mode;
   const showUnsupportedHint =
@@ -39,7 +41,7 @@ export function PlayModeLocalOnlineTabs({
           aria-pressed={effectiveMode === "local"}
           className={setupSegmentClass(effectiveMode === "local")}
         >
-          ローカル
+          {en ? "Local" : "ローカル"}
         </button>
         <button
           type="button"
@@ -48,10 +50,10 @@ export function PlayModeLocalOnlineTabs({
           aria-pressed={effectiveMode === "online"}
           title={
             onlineCapable && !onlineSupported
-              ? "オンライン機能は現在利用できません"
+              ? (en ? "Online play is currently unavailable" : "オンライン機能は現在利用できません")
               : onlineSupported
                 ? undefined
-                : "このゲームはオンライン未対応です"
+                : (en ? "Online play is unavailable for this game" : "このゲームはオンライン未対応です")
           }
           onClick={() => {
             if (onlineSupported) onModeChange("online");
@@ -62,12 +64,12 @@ export function PlayModeLocalOnlineTabs({
               : setupSegmentDisabledClass()
           }
         >
-          オンライン
+          {en ? "Online" : "オンライン"}
         </button>
       </div>
       {showUnsupportedHint ? (
         <p className="mt-2 text-center text-xs text-fg-subtle">
-          オンライン未対応
+          {en ? "Local play only" : "オンライン未対応"}
         </p>
       ) : null}
     </div>

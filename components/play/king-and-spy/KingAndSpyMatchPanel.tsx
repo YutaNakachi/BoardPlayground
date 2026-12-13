@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useState } from "react";
 import { winningSideLabel } from "@/lib/play/king-and-spy/labels";
 import type { KingAndSpyPublicState } from "@/lib/play/king-and-spy/types";
@@ -19,6 +21,7 @@ export function KingAndSpyMatchPanel({
   mySeat,
   className,
 }: Props) {
+  const en = useEnglish();
   const { scores, roundNumber, maxRounds, roundHistory, kingRoleSeat } = state;
 
   // 得点が増えたら数字を弾ませて「+N」を浮かべる（公開後に表示が更新されたときだけ）
@@ -41,10 +44,10 @@ export function KingAndSpyMatchPanel({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-white">
-          ラウンド{roundNumber}/{maxRounds}
+          {en ? "Round " : "ラウンド"}{roundNumber}/{maxRounds}
         </p>
         <p className="text-xs text-fg-muted">
-          先に3点差、または{maxRounds}ラウンドで得点多い方
+          {en ? `Lead by 3 or win on points after ${maxRounds} rounds` : `先に3点差、または${maxRounds}ラウンドで得点多い方`}
         </p>
       </div>
 
@@ -67,7 +70,7 @@ export function KingAndSpyMatchPanel({
             <p className="truncate text-xs text-fg-muted">{seatLabels[seat]}</p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-white">
               <span className={bumps[seat] ? "ks-pop" : undefined}>{scores[seat]}</span>
-              <span className="ml-1 text-sm font-normal text-fg-subtle">点</span>
+              <span className="ml-1 text-sm font-normal text-fg-subtle">{en ? "pts" : "点"}</span>
             </p>
             {bumps[seat] ? (
               <span
@@ -80,9 +83,9 @@ export function KingAndSpyMatchPanel({
             {state.phase !== "game-over" && (
               <p className="mt-1 text-xs text-slate-300">
                 {seat === kingRoleSeat ? (
-                  <span className="text-amber-200">キング担当</span>
+                  <span className="text-amber-200">{en ? "King" : "キング担当"}</span>
                 ) : (
-                  <span className="text-rose-200">スパイ担当</span>
+                  <span className="text-rose-200">{en ? "Spy" : "スパイ担当"}</span>
                 )}
               </p>
             )}
@@ -92,7 +95,7 @@ export function KingAndSpyMatchPanel({
 
       {roundHistory.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-fg-muted">ラウンド履歴</p>
+          <p className="mb-2 text-xs font-medium text-fg-muted">{en ? "Round history" : "ラウンド履歴"}</p>
           <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">
             {[...roundHistory].reverse().map((row) => (
               <li
@@ -101,12 +104,12 @@ export function KingAndSpyMatchPanel({
               >
                 <span className="font-medium text-slate-200">R{row.round}</span>
                 <span className="text-fg-subtle">
-                  {seatLabels[row.kingSeat]}=キング · {seatLabels[row.spySeat]}
-                  =スパイ
+                  {seatLabels[row.kingSeat]}{en ? "= King ·" : "=キング ·"} {seatLabels[row.spySeat]}
+                  {en ? "= Spy" : "=スパイ"}
                 </span>
                 <span className="text-indigo-300">
                   → {seatLabels[row.winnerSeat]} +{row.pointsAwarded} ·{" "}
-                  {winningSideLabel(row.winningSide)}
+                  {en ? englishLabel(winningSideLabel(row.winningSide)) : winningSideLabel(row.winningSide)}
                 </span>
               </li>
             ))}

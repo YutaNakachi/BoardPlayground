@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import Link from "next/link";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { BACK_TO_HOME_LABEL } from "@/lib/site";
@@ -11,11 +12,12 @@ type Props = {
 export function PlayCatalogLink({
   className = "text-sm text-fg-muted transition hover:text-white",
 }: Props) {
+  const en = useEnglish();
   const { exitPlayPage } = usePlayPage();
 
   return (
-    <Link href="/" className={className} onClick={() => exitPlayPage()}>
-      {BACK_TO_HOME_LABEL}
+    <Link href={en ? "/en" : "/"} className={className} onClick={() => exitPlayPage()}>
+      {en ? "← All games" : BACK_TO_HOME_LABEL}
     </Link>
   );
 }

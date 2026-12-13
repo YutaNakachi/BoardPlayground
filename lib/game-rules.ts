@@ -86,9 +86,10 @@ export function parseGameRulesMarkdown(
 
 export function loadGameRules(
   slug: string,
-  fallback?: GameMeta
+  fallback?: GameMeta,
+  locale: "ja" | "en" = "ja"
 ): GameRulesDocument | null {
-  const filePath = path.join(process.cwd(), "games", slug, "rules.md");
+  const filePath = path.join(process.cwd(), "games", slug, locale === "en" ? "rules.en.md" : "rules.md");
 
   if (fs.existsSync(filePath)) {
     const markdown = fs.readFileSync(filePath, "utf-8");

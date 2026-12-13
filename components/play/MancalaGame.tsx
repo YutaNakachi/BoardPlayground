@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import {
@@ -167,6 +169,7 @@ async function animateSowFrames(
 }
 
 export function MancalaGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("mancala");
@@ -637,8 +640,8 @@ export function MancalaGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="マンカラ・カラハ"
-        description={SETUP_DESCRIPTION}
+        title={en ? "Mancala (Kalah)" : "マンカラ・カラハ"}
+        description={en ? "Sow stones counterclockwise. Finish in your store for another turn, or in an empty pit on your side to capture stones opposite." : SETUP_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -692,14 +695,14 @@ export function MancalaGame() {
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 0)
-                  : localSeatLabel(0)}
-                のゴール：{displayPits[6]}個
+                  : en ? "Pink" : localSeatLabel(0)}
+                {en ? ` store: ${displayPits[6]}` : `のゴール：${displayPits[6]}個`}
               </li>
               <li>
                 {isOnline
                   ? formatSeatLabel(roomPlayers, 1)
-                  : localSeatLabel(1)}
-                のゴール：{displayPits[13]}個
+                  : en ? "Blue" : localSeatLabel(1)}
+                {en ? ` store: ${displayPits[13]}` : `のゴール：${displayPits[13]}個`}
               </li>
             </ul>
           }
@@ -713,12 +716,12 @@ export function MancalaGame() {
           playerLabel={localCpuTurnLabel(matchKind, bannerCurrent, humanSeat,
           playSeatLabel(isOnline, roomPlayers, bannerCurrent)
         )}
-          notice={activeNotice ?? undefined}
+          notice={activeNotice ? (en ? englishLabel(activeNotice) : activeNotice) : undefined}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : showTurnAction
-                ? "相手の手番です"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
                 : undefined
           }
         />
@@ -728,7 +731,7 @@ export function MancalaGame() {
         <Store
           count={displayPits[13]}
           label={
-            isOnline ? `${formatSeatLabel(roomPlayers, 1)} ゴール` : "P2 ゴール"
+            isOnline ? `${formatSeatLabel(roomPlayers, 1)} ${en ? "store" : "ゴール"}` : (en ? "P2 store" : "P2 ゴール")
           }
           playerIndex={1}
           active={bannerCurrent === 1}
@@ -740,7 +743,7 @@ export function MancalaGame() {
             key={pitIndex}
             index={pitIndex}
             count={displayPits[pitIndex]}
-            label="P2 穴"
+            label={en ? "P2 pit" : "P2 穴"}
             playerIndex={1}
             playable={
               canPlay &&
@@ -755,7 +758,7 @@ export function MancalaGame() {
         <Store
           count={displayPits[6]}
           label={
-            isOnline ? `${formatSeatLabel(roomPlayers, 0)} ゴール` : "P1 ゴール"
+            isOnline ? `${formatSeatLabel(roomPlayers, 0)} ${en ? "store" : "ゴール"}` : (en ? "P1 store" : "P1 ゴール")
           }
           playerIndex={0}
           active={bannerCurrent === 0}
@@ -767,7 +770,7 @@ export function MancalaGame() {
             key={pitIndex}
             index={pitIndex}
             count={displayPits[pitIndex]}
-            label="P1 穴"
+            label={en ? "P1 pit" : "P1 穴"}
             playerIndex={0}
             playable={
               canPlay &&
@@ -860,6 +863,7 @@ function PitButton({
   pulsing: boolean;
   onClick: () => void;
 }) {
+  const en = useEnglish();
   const style = getPlayerTurnStyle(playerIndex);
   return (
     <button
@@ -867,7 +871,7 @@ function PitButton({
       disabled={!playable}
       onClick={onClick}
       data-pit={index}
-      aria-label={`${label} ${count}個`}
+      aria-label={en ? `${label} ${index + 1}, ${count} stones` : `${label} ${count}個`}
       className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-full border bg-board-ink/70 text-base font-semibold shadow-[inset_0_4px_10px_rgba(0,0,0,0.6)] transition duration-150 motion-reduce:transition-none sm:min-h-20 ${CELL_FOCUS_CLASS} ${
         pulsing ? "ring-2 ring-amber-300/80 brightness-125" : ""
       } ${

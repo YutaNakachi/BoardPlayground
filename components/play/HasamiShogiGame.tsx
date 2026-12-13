@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -75,6 +77,7 @@ function toCore(state: HasamiShogiOnlineState): HasamiShogiState {
 }
 
 export function HasamiShogiGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("hasami-shogi");
@@ -247,8 +250,8 @@ export function HasamiShogiGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="はさみ将棋"
-        description="駒を縦横に滑らせ、相手の列を両端からはさむ2人用の伝統ゲーム。"
+        title={en ? "Hasami Shogi" : "はさみ将棋"}
+        description={en ? "Slide horizontally or vertically. Trap an enemy line between two pieces. Win by taking a five-piece lead." : "駒を縦横に滑らせ、相手の列を両端からはさむ2人用の伝統ゲーム。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -286,10 +289,10 @@ export function HasamiShogiGame() {
   const activeLastMove = lastMove;
 
   const action = (() => {
-    if (cpuThinking) return "思考中…";
-    if (isOnline && !online.isMyTurn) return "相手の手番です";
-    if (selected === null) return "駒を選択";
-    return "移動先を選択";
+    if (cpuThinking) return (en ? "Thinking…" : "思考中…");
+    if (isOnline && !online.isMyTurn) return (en ? "Waiting for opponent" : "相手の手番です");
+    if (selected === null) return (en ? "Pick a piece" : "駒を選択");
+    return (en ? "Choose a square" : "移動先を選択");
   })();
 
   const replayProps = getOnlineResultReplayProps(
@@ -332,7 +335,7 @@ export function HasamiShogiGame() {
           }
           details={
             <p className="text-fg-muted">
-              {result!.reason === "blocked" && result!.winner !== null
+              {en ? englishLabel(REASONS[result!.reason]) : result!.reason === "blocked" && result!.winner !== null
                 ? `${playSeatLabel(isOnline, roomPlayers, 1 - result!.winner)}の動かせる駒がなくなりました。`
                 : REASONS[result!.reason]}
             </p>
@@ -349,15 +352,15 @@ export function HasamiShogiGame() {
             humanSeat,
             playSeatLabel(isOnline, roomPlayers, current)
           )}
-          stats={`${activeCore.ply}/${LIMIT}手・取り ${activeCore.captured[0]}対${activeCore.captured[1]}`}
+          stats={en ? `${activeCore.ply}/${LIMIT} · ${activeCore.captured[0]}–${activeCore.captured[1]}` : `${activeCore.ply}/${LIMIT}手・取り ${activeCore.captured[0]}対${activeCore.captured[1]}`}
           action={action}
         />
       )}
       <p className="text-sm text-fg-muted">
-        {playSeatLabel(isOnline, roomPlayers, 0)}：歩・{playSeatLabel(isOnline, roomPlayers, 1)}：と
+        {en ? `${isOnline ? playSeatLabel(true, roomPlayers, 0) : "Pink"}: A · ${isOnline ? playSeatLabel(true, roomPlayers, 1) : "Blue"}: B` : `${playSeatLabel(isOnline, roomPlayers, 0)}：歩・${playSeatLabel(isOnline, roomPlayers, 1)}：と`}
       </p>
       <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
-        <div className="p-1" role="group" aria-label="盤面">
+        <div className="p-1" role="group" aria-label={en ? "Board" : "盤面"}>
           <div
             className={`relative grid grid-cols-9 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70 ${
               boardFlipped ? "rotate-180" : ""
@@ -381,15 +384,15 @@ export function HasamiShogiGame() {
                     : "";
               const label =
                 piece === null
-                  ? "空き"
-                  : `${playSeatLabel(isOnline, roomPlayers, piece)}の${piece === 0 ? "歩" : "と"}`;
+                  ? (en ? "empty" : "空き")
+                  : en ? (piece === 0 ? "A" : "B") : `${playSeatLabel(isOnline, roomPlayers, piece)}の${piece === 0 ? "歩" : "と"}`;
               return (
                 <button
                   key={index}
                   type="button"
                   disabled={result !== null || !canAct}
                   aria-pressed={isSelected}
-                  aria-label={`${row + 1}行${col + 1}列、${label}${target ? "、移動先" : ""}${isLast ? "、直前の一手" : ""}`}
+                  aria-label={`${en ? `Row ${row + 1}, column ${col + 1}, ` : `${row + 1}行${col + 1}列、`}${label}${target ? (en ? ", destination" : "、移動先") : ""}${isLast ? (en ? ", last move" : "、直前の一手") : ""}`}
                   onClick={() => selectCell(index)}
                   className={`relative grid aspect-square min-w-0 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight} ${target ? "hover:from-board-kaya-hi hover:to-board-kaya-hi-dark" : ""}`}
                 >
@@ -406,7 +409,7 @@ export function HasamiShogiGame() {
                             className={`absolute inset-px bg-gradient-to-br from-board-kaya-hi to-board-kaya-hi-dark ${PIECE_SHAPE}`}
                           />
                           <span className="relative translate-y-[12%] font-serif text-base font-bold leading-none text-board-ink sm:text-xl">
-                            {piece === 0 ? "歩" : "と"}
+                            {en ? (piece === 0 ? "A" : "B") : (piece === 0 ? "歩" : "と")}
                           </span>
                         </span>
                       </span>

@@ -38,8 +38,8 @@ function PersonIcon() {
 
 function avatarGlyph(playerIndex: number, label: string) {
   if (label === "CPU") return <CpuIcon />;
-  if (label === "あなた") return <PersonIcon />;
-  const numbered = label.match(/^(?:プレイヤー|P)\s*(\d+)/);
+  if (label === "あなた" || label === "You") return <PersonIcon />;
+  const numbered = label.match(/^(?:プレイヤー|Player|P)\s*(\d+)/);
   if (numbered) return numbered[1];
   const first = Array.from(label.trim())[0];
   return first ?? String(playerIndex + 1);
