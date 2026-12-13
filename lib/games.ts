@@ -60,7 +60,7 @@ export type GameMeta = {
 const games: GameMeta[] = [
   {
     slug: "monk-memory",
-    title: "坊主と姫の記憶戦",
+    title: "坊主宣言",
     description:
       "同じ紋の札をそろえる2人用の神経衰弱。坊主を引くと失点するけれど、先に宣言して当てれば3点に！",
     origin: "original",

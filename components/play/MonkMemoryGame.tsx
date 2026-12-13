@@ -27,7 +27,7 @@ export function MonkMemoryGame() {
   if (!game) {
     return (
       <SetupPanel
-        title="坊主と姫の記憶戦"
+        title="坊主宣言"
         description="同じ紋の札をそろえよう。坊主の場所が読めたら、めくる前に坊主宣言！"
         playerCount={2}
         playerOptions={[2]}
