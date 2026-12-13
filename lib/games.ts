@@ -79,7 +79,8 @@ const games: GameMeta[] = [
       "全8組を取り終えたら得点の多い方が勝ち。同点は引き分け。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-14",
   },
   {
     slug: "star-trade",

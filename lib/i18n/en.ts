@@ -12,6 +12,7 @@ export const home = {
 };
 
 export const gameCopy: Record<string, [title: string, summary: string] | undefined> = {
+  "monk-memory": ["Call the Monk", "Match pairs of crests. Reveal a monk and lose points, or call his spot first to earn three."],
   "nebula-link": ["Nebula Link", "Fit blocks together to trap the star core on your side of the board."],
   "senkai-senki": ["Turret Tactics", "Outmaneuver the other team and capture its command tank."],
   reversi: ["Reversi", "Trap discs between your own to flip them. Finish with the most discs."],
