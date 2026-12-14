@@ -15,7 +15,8 @@ import {
   shouldShowOnlineRoomGate,
 } from "@/components/play/shared/OnlineRoomGate";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
-import { setupPillClass } from "@/components/play/shared/PlaySetupCard";
+import { PlaySetupSection, setupPillClass } from "@/components/play/shared/PlaySetupCard";
+import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineKingRole } from "@/hooks/useOnlineKingRole";
@@ -30,6 +31,15 @@ import type { PlayMode } from "@/lib/online/types";
 import { kingRoleSeatFromHost } from "@/lib/play/king-and-spy/game-options";
 import { playerRoleLabel } from "@/lib/play/king-and-spy/labels";
 import { roleForSeat } from "@/lib/play/king-and-spy/rules";
+import {
+  chooseKingAndSpyCard,
+  createKingAndSpyCpuMemory,
+  rememberTrick,
+  type KingAndSpyCpuMemory,
+  type Role,
+} from "@/lib/play/king-and-spy/ai";
+import { cpuThinkDelayMs } from "@/lib/play/cpu/difficulty";
+import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   applyKingAndSpyCommit,
   applyKingAndSpyHandReady,
@@ -55,6 +65,9 @@ const HAND_REMOVE_MS = 450;
 const BOTH_VISIBLE_MS = 500;
 /** 相手がまだ出していないとき、減った手札を見せてから交代するまで */
 const SOLO_HAND_MS = 400;
+/** CPU 対戦では人がプレイヤー1、CPU がプレイヤー2 */
+const HUMAN_SEAT = 0;
+const CPU_SEAT = 1;
 
 type HandPin = {
   seat: 0 | 1;
@@ -91,6 +104,12 @@ export function KingAndSpyGame() {
   const [mode, setMode] = useState<PlayMode>("local");
   const [localPhase, setLocalPhase] = useState<LocalPhase>("setup");
   const [hostStartsAsKingLocal, setHostStartsAsKingLocal] = useState(true);
+  const [localKind, setLocalKind] = useState<LocalMatchSetupKind>("pvp");
+  const [difficulty, setDifficulty] = useState<CpuDifficulty>("normal");
+  /** CPU が覚えるのは公開された札だけ。伏せ札・相手の手札は渡さない */
+  const cpuMemoryRef = useRef<KingAndSpyCpuMemory>(createKingAndSpyCpuMemory());
+  const cpuTrickRef = useRef<{ handSize: number; role: Role } | null>(null);
+  const cpuSeenShowcaseRef = useRef<KingAndSpyPublicState["showcase"]>(null);
   const [publicState, setPublicState] = useState<KingAndSpyPublicState>(() =>
     initialKingAndSpyPublicState(0)
   );
@@ -118,6 +137,8 @@ export function KingAndSpyGame() {
 
   const isOnlinePlay =
     online.phase === "playing" || online.phase === "finished";
+  const cpuMode = !isOnlinePlay && localKind === "cpu";
+  const cpuModeRef = useRef(cpuMode);
 
   useEffect(() => {
     if (
@@ -128,9 +149,9 @@ export function KingAndSpyGame() {
     ) {
       setPlayMode({ mode: "online", roomCode: online.room.code });
     } else if (localPhase === "playing" || localPhase === "game-over") {
-      setPlayMode({ mode: "local" });
+      setPlayMode(localKind === "cpu" ? { mode: "cpu", humanSeat: HUMAN_SEAT } : { mode: "local" });
     }
-  }, [online.room?.code, online.phase, localPhase, setPlayMode]);
+  }, [online.room?.code, online.phase, localPhase, localKind, setPlayMode]);
 
   const onlineView: KingAndSpyViewState | null = useMemo(() => {
     if (!isOnlinePlay || !online.gameState) return null;
@@ -173,7 +194,7 @@ export function KingAndSpyGame() {
   const finishShowcase = useCallback(() => {
     setMyCommittedCard(null);
     if (!isOnlineRef.current) {
-      setLocalActiveSeat(publicRef.current.kingRoleSeat);
+      setLocalActiveSeat(cpuModeRef.current ? HUMAN_SEAT : publicRef.current.kingRoleSeat);
       setPickedCardId(null);
     }
   }, []);
@@ -199,7 +220,14 @@ export function KingAndSpyGame() {
     !holdingReveal &&
     (!pinRelease || activeView.myHand.some((card) => card.id === pin.cardId));
   const displayHand = showPin && pin ? pin.cards : (displayView?.myHand ?? []);
-  const handLocked = isHandLocked || pin !== null;
+  const waitingForCpuKing =
+    !isOnlinePlay &&
+    localKind === "cpu" &&
+    localPhase === "playing" &&
+    publicState.phase === "selecting" &&
+    publicState.kingRoleSeat === CPU_SEAT &&
+    !publicState.committedReady[CPU_SEAT];
+  const handLocked = isHandLocked || pin !== null || waitingForCpuKing;
 
   const effectivePickedCardId = handLocked ? null : pickedCardId;
 
@@ -211,7 +239,9 @@ export function KingAndSpyGame() {
     localPhaseRef.current = localPhase;
     onlineMoveRef.current = online.handleMove;
     revealGenerationRef.current = revealGeneration;
+    cpuModeRef.current = cpuMode;
   }, [
+    cpuMode,
     activeView,
     publicState,
     secrets,
@@ -252,7 +282,7 @@ export function KingAndSpyGame() {
     setSecrets(sec);
     if (pub.phase === "game-over") setLocalPhase("game-over");
     const other: 0 | 1 = seat === 0 ? 1 : 0;
-    if (!pub.showcase && !pub.committedReady[other]) {
+    if (!cpuModeRef.current && !pub.showcase && !pub.committedReady[other]) {
       setLocalActiveSeat(other);
       setPickedCardId(null);
     }
@@ -340,16 +370,21 @@ export function KingAndSpyGame() {
         getSeatDisplayName(online.players, 1),
       ];
     }
+    if (cpuMode) return en ? ["You", "CPU"] : ["あなた", "CPU"];
     return en ? ["Player 1", "Player 2"] : ["プレイヤー1", "プレイヤー2"];
-  }, [isOnlinePlay, online.players, en]);
+  }, [isOnlinePlay, online.players, en, cpuMode]);
 
   const startLocal = useCallback(
-    (_kind: LocalMatchSetupKind) => {
+    (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
       const kingRoleSeat = kingRoleSeatFromHost(0, hostStartsAsKingLocal);
+      setLocalKind(kind);
+      cpuMemoryRef.current = createKingAndSpyCpuMemory();
+      cpuTrickRef.current = null;
+      cpuSeenShowcaseRef.current = null;
       setPublicState(initialKingAndSpyPublicState(kingRoleSeat));
       setSecrets(initialKingAndSpySecrets(kingRoleSeat));
-      setLocalActiveSeat(kingRoleSeat);
+      setLocalActiveSeat(kind === "cpu" ? HUMAN_SEAT : kingRoleSeat);
       setPickedCardId(null);
       setMyCommittedCard(null);
       setRevealGeneration((generation) => generation + 1);
@@ -388,6 +423,55 @@ export function KingAndSpyGame() {
     },
     [publicState, secrets, beginHandReveal]
   );
+
+  // CPU の手番。キング側なら先に、スパイ側なら人の確定後に出す（伏せ札は読まない）。
+  const cpuShouldCommit =
+    cpuMode &&
+    localPhase === "playing" &&
+    publicState.phase === "selecting" &&
+    !publicState.committedReady[CPU_SEAT] &&
+    !showcasePending &&
+    !isFieldAnimating &&
+    (publicState.kingRoleSeat === CPU_SEAT || publicState.committedReady[HUMAN_SEAT]);
+  useEffect(() => {
+    if (!cpuShouldCommit) return;
+    const timer = window.setTimeout(() => {
+      if (!aliveRef.current || !cpuModeRef.current || localPhaseRef.current !== "playing") return;
+      const pub = structuredClone(publicRef.current);
+      const sec = structuredClone(secretsRef.current);
+      if (pub.phase !== "selecting" || pub.committedReady[CPU_SEAT]) return;
+      const role = roleForSeat(CPU_SEAT, pub.kingRoleSeat);
+      const hand = sec.hands[CPU_SEAT];
+      const card = chooseKingAndSpyCard(hand, role, difficulty, cpuMemoryRef.current);
+      if (!card) return;
+      cpuTrickRef.current = { handSize: hand.length, role };
+      if (applyKingAndSpyCommit(pub, sec, CPU_SEAT, card.id, { deferResolve: true }).error) return;
+      applyKingAndSpyHandReady(pub, sec, CPU_SEAT);
+      publicRef.current = pub;
+      secretsRef.current = sec;
+      setPublicState(pub);
+      setSecrets(sec);
+      // 公開・得点はここで確定することがある（applyKingAndSpyHandReady が状態を書き換える）
+      if ((pub.phase as KingAndSpyPublicState["phase"]) === "game-over") setLocalPhase("game-over");
+    }, cpuThinkDelayMs(difficulty) + 250);
+    return () => window.clearTimeout(timer);
+  }, [cpuShouldCommit, difficulty]);
+
+  // 公開された組から、人が出した札だけを CPU の記録に加える
+  useEffect(() => {
+    const showcase = publicState.showcase;
+    if (!cpuMode || !showcase || showcase === cpuSeenShowcaseRef.current) return;
+    cpuSeenShowcaseRef.current = showcase;
+    const trick = cpuTrickRef.current;
+    cpuTrickRef.current = null;
+    if (!trick) return;
+    cpuMemoryRef.current = rememberTrick(
+      cpuMemoryRef.current,
+      trick.role === "king" ? "spy" : "king",
+      trick.handSize,
+      showcase.cards[HUMAN_SEAT]
+    );
+  }, [cpuMode, publicState.showcase]);
 
   const handleCommit = useCallback(() => {
     if (!pickedCardId || !activeView || handLocked) return;
@@ -535,9 +619,16 @@ export function KingAndSpyGame() {
         onStartLocal={startLocal}
         loading={online.loading}
         error={online.error}
-        extra={() => (
+        extra={(kind) => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-fg-muted">{en ? "Player 1 starts as" : "プレイヤー1の開始側"}</p>
+            {kind === "cpu" && (
+              <PlaySetupSection label={en ? "CPU difficulty" : "CPUの強さ"}>
+                <CpuDifficultyPicker value={difficulty} onChange={setDifficulty} />
+              </PlaySetupSection>
+            )}
+            <p className="text-center text-xs text-fg-muted">
+              {kind === "cpu" ? (en ? "You start as" : "あなたの開始側") : (en ? "Player 1 starts as" : "プレイヤー1の開始側")}
+            </p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
@@ -598,6 +689,8 @@ export function KingAndSpyGame() {
       activeView.committedReady[1]
     ) {
       action = (en ? "Both cards are in" : "両者のカードが揃いました");
+    } else if (waitingForCpuKing) {
+      action = en ? "CPU is choosing…" : "CPUが選んでいます";
     } else if (alreadyCommitted || myCommittedCard || pin) {
       action = (en ? "Waiting for opponent" : "相手の確定を待っています");
     }
@@ -670,7 +763,7 @@ export function KingAndSpyGame() {
             ? getSeatDisplayName(online.players, mySeat)
             : seatLabels[localActiveSeat]
         }
-        showTurnPhrase={!isOnlinePlay}
+        showTurnPhrase={!isOnlinePlay && !cpuMode}
         compact
         stats={stats}
         action={action}

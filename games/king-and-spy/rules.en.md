@@ -22,7 +22,13 @@ The King side has one King and four Citizens. The Spy side has one Spy and four 
 
 On one device, choose Player 1’s starting side. The player holding the King acts first, even after roles change. Look away while the other player chooses a card.
 
-Online, the host picks a starting side in the waiting room. The match can start as soon as both players have joined. Your opponent cannot see your hand. There is no CPU opponent.
+Online, the host picks a starting side in the waiting room. The match can start as soon as both players have joined. Your opponent cannot see your hand.
+
+Against the CPU, choose your starting side and the CPU level (Easy, Normal or Hard). When the CPU holds the King it plays first; as the Spy it waits for your card. The CPU only knows cards that have been revealed, never your hand or your face-down card.
+
+- Easy tends to hold its King or Spy until late. Spot the habit and you will win.
+- Normal plays its cards without any pattern, so it is hard to read.
+- Hard remembers when you play your King or Spy and punishes any habit it finds.
 
 ## Playing a round
 
