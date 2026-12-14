@@ -134,9 +134,10 @@ export async function GET(request: Request, { params }: Params) {
     ? (stateRow.state as GameState)
     : null;
 
+  // rooms.status を読んだ後に開始が確定すると、status は waiting のまま新しい対局状態を読むことがある。
+  // そのときも投影しないと自席の手札が欠けた状態を返すので、status では絞らない。
   if (
     stateRow &&
-    (room.status === "playing" || room.status === "finished") &&
     isOnlineSecretGame(room.game_slug) &&
     // 参加者以外には秘密情報を含む状態を返さない（公開状態のまま）
     mySeat != null
