@@ -41,11 +41,6 @@ function Setup({ start }: { start: (count: number, finalOnly: boolean) => void }
         : "カードも1枚1票。相手の考えを読んで0〜100の数字を選び、6票の平均の8割を狙おう。"}
     >
       <PlayModeLocalOnlineTabs mode="local" onlineSupported={false} onModeChange={() => {}} />
-      <div aria-hidden className="flex justify-center pb-2">
-        <span className="translate-y-2 -rotate-12"><NumberCard value={30} /></span>
-        <span className={`${cardStyle} z-10 border-accent bg-gradient-to-br from-accent-strong to-surface-base text-3xl text-white ring-4 ring-surface-raised`}>?</span>
-        <span className="translate-y-2 rotate-12"><NumberCard value={70} /></span>
-      </div>
       <PlaySetupSection
         label={en ? "Mode" : "モード"}
         hint={finalOnly

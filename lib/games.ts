@@ -77,7 +77,8 @@ const games: GameMeta[] = [
       "決勝では札の大小を1人1回だけ偽れます。的に近い方が1勝、2勝先取です。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-14",
   },
   {
     slug: "monk-memory",

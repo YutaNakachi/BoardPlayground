@@ -9,12 +9,11 @@ export type Locale = keyof typeof locales;
 
 export const englishGames = [
   "hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory",
-  "klondike", "spider", "mahjong-solitaire", "reversi", "checkers",
+  "klondike", "spider", "mahjong-solitaire", "reversi", "checkers", "number-read",
 ] as const;
 
 export function hasEnglishGame(slug: string) {
-  // 未掲載の翻訳も直リンクで試せる。公開一覧とサイトマップは掲載ゲームのみ。
-  return slug === "number-read" || englishGames.some(key => key === slug);
+  return englishGames.some(key => key === slug);
 }
 
 export function gamePaths(section: "games" | "play", slug: string) {

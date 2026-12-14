@@ -1,6 +1,6 @@
 # 平均の裏側（仮） / Read the Room
 
-企画第3案。オリジナル。日本語版と英語版を `number-read` で試作し、掲載は保留。実装後のルールは [日本語](../games/number-read/rules.md)・[English](../games/number-read/rules.en.md) を参照。
+企画第3案。オリジナル。日本語版と英語版を `number-read` で2026-12-14 に掲載。実装後のルールは [日本語](../games/number-read/rules.md)・[English](../games/number-read/rules.en.md) を参照。
 
 **「大きい札を出したよ」。そう言った相手が、いま狙っているのは20かもしれない。**
 
