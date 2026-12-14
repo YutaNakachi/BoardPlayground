@@ -598,6 +598,28 @@ const games: GameMeta[] = [
     listedAt: "2026-10-22",
   },
   {
+    slug: "coin-smuggling",
+    title: "コイン密輸戦",
+    description:
+      "運び屋と検査官を交代しながら読み合う2人用ゲーム。カバンに何枚入れるか、通すか調べるか。軽い検査は6枚以上しか見つけられず、徹底検査は2回だけ。",
+    origin: "original",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 10,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["心理戦"],
+    rulesSummary: [
+      "運び屋と検査官を1回ずつ交代して、全8回。運び屋は手持ち20枚から、毎回0〜10枚を相手に見えないようにカバンへ入れる。",
+      "検査官は「通す」（費用なし）・「軽く調べる」（1点、6枚以上なら没収）・「徹底的に調べる」（2点、1枚でもあれば没収、2回まで）から選ぶ。",
+      "通ったコインは運び屋の得点、没収したコインは検査官の得点。検査の費用は得点から引く。8回のあと得点の多い方が勝ち。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "jirai-glico",
     title: "地雷グリコ",
     description:

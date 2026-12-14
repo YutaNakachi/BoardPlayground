@@ -1,0 +1,124 @@
+/* コイン密輸戦の演出。動きを減らす設定のときは止める */
+
+.scene {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 1rem;
+  isolation: isolate;
+}
+
+.case {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 50%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 18px 18px rgb(0 0 0 / 0.55));
+}
+
+/* 運び屋が閉じたカバンがカウンターに置かれる */
+.drop {
+  animation: drop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both, idle 2.8s ease-in-out 520ms infinite;
+}
+@keyframes drop {
+  from { transform: translateY(-30%) scale(0.92); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* 検査を待つあいだ、かすかに揺れる */
+.idle {
+  animation: idle 2.8s ease-in-out infinite;
+}
+@keyframes idle {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-0.8deg); }
+}
+
+/* 通す：カバンが右へ抜けていく */
+.passOut {
+  animation: passOut 900ms ease-in 300ms both;
+}
+@keyframes passOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(130%); opacity: 0; }
+}
+
+/* 軽い検査：光の帯が上から下へ走る */
+.scan {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: 18%;
+  top: 20%;
+  background: linear-gradient(to bottom, transparent, rgb(125 211 252 / 0.55), transparent);
+  box-shadow: 0 0 24px rgb(125 211 252 / 0.6);
+  mix-blend-mode: screen;
+  animation: scan 1100ms ease-in-out 2 both;
+}
+@keyframes scan {
+  from { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translateY(330%); opacity: 0; }
+}
+
+/* 徹底検査：ふたを開ける前に強く照らす */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 70%, rgb(253 230 138 / 0.5), transparent 60%);
+  animation: flash 700ms ease-out both;
+}
+@keyframes flash {
+  from { opacity: 0; }
+  40% { opacity: 1; }
+  to { opacity: 0.25; }
+}
+
+/* 見つかったとき：赤い警告 */
+.alarm {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 60px rgb(239 68 68 / 0.75);
+  animation: alarm 450ms ease-in-out 3 both;
+}
+@keyframes alarm {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+/* コインが1枚ずつ現れる */
+.coinIn {
+  animation: coinIn 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes coinIn {
+  from { transform: translateY(-40%) scale(0.6); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* 結果のスタンプ */
+.stamp {
+  animation: stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes stamp {
+  from { transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; }
+}
+
+/* 点数が増えた側の数字を一瞬光らせる */
+.bump {
+  animation: bump 700ms ease-out both;
+}
+@keyframes bump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop, .idle, .passOut, .scan, .flash, .alarm, .coinIn, .stamp, .bump {
+    animation: none;
+  }
+  .passOut { opacity: 0; }
+}

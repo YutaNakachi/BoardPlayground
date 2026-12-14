@@ -5,7 +5,7 @@ import { useEnglish } from "@/hooks/useEnglish";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
-import { getGameBySlug } from "@/lib/games";
+import { getRegisteredGameBySlug } from "@/lib/games";
 import {
   PlaySetupCard,
   PlaySetupStack,
@@ -72,7 +72,7 @@ export function OnlineSetupPanel({
   const resolvedOnlineSupported = onlineCapable
     ? onlineAvailable
     : onlineSupported;
-  const cpuSupported = getGameBySlug(gameSlug)?.cpu ?? false;
+  const cpuSupported = getRegisteredGameBySlug(gameSlug)?.cpu ?? false;
   const [localMatchKind, setLocalMatchKind] =
     useState<LocalMatchSetupKind>("pvp");
   const [displayName, setDisplayName] = useState("");
