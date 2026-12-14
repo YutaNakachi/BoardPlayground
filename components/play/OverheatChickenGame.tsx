@@ -13,6 +13,14 @@ import {
 } from "@/components/play/shared/LocalFirstPlayerPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
+import {
+  resolveHumanSeatPreference,
+  type HumanSeatPreference,
+} from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import { chooseOverheatMove } from "@/lib/play/overheat-chicken/ai";
+import { cpuThinkDelayMs } from "@/lib/play/cpu/difficulty";
+import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   OnlineRoomGate,
   shouldShowOnlineRoomGate,
@@ -58,7 +66,7 @@ function playerLabel(player: PlayerId): string {
 }
 
 export function OverheatChickenGame() {
-  const { recordLocalPlay, setPlayMode } = usePlayPage();
+  const { recordLocalPlay, playMode, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("overheat-chicken");
   const { firstPlayer, onFirstPlayerChange } = useOnlineFirstPlayer(online);
@@ -67,8 +75,12 @@ export function OverheatChickenGame() {
   const [localFirstChoice, setLocalFirstChoice] =
     useState<FirstPlayerChoice>(0);
   const [localState, setLocalState] = useState<OverheatState | null>(null);
+  const [difficulty, setDifficulty] = useState<CpuDifficulty>("normal");
+  const [seatPreference, setSeatPreference] = useState<HumanSeatPreference>(0);
 
   const isOnline = online.phase === "playing" || online.phase === "finished";
+  const cpu = !isOnline && playMode.mode === "cpu";
+  const humanSeat = (playMode.humanSeat ?? 0) as PlayerId;
   const onlineState = isOnline
     ? (online.gameState as OverheatOnlineState | null)
     : null;
@@ -96,18 +108,47 @@ export function OverheatChickenGame() {
   usePlaySetupNavigation(isSetupScreen, backToSetup);
 
   const startLocal = useCallback(
-    (_kind: LocalMatchSetupKind) => {
+    (kind: LocalMatchSetupKind) => {
       recordLocalPlay();
-      setPlayMode({ mode: "local" });
-      const first = resolveFirstPlayerChoice(
-        localFirstChoice,
-        2
-      ) as PlayerId;
-      setLocalState(createOverheat(first));
+      if (kind === "cpu") {
+        // CPU 対戦は先手が席0。「あなたの順番」で人の席を決める
+        setPlayMode({ mode: "cpu", humanSeat: resolveHumanSeatPreference(seatPreference) });
+        setLocalState(createOverheat(0));
+      } else {
+        setPlayMode({ mode: "local" });
+        const first = resolveFirstPlayerChoice(
+          localFirstChoice,
+          2
+        ) as PlayerId;
+        setLocalState(createOverheat(first));
+      }
       setLocalPhase("playing");
     },
-    [localFirstChoice, recordLocalPlay, setPlayMode]
+    [localFirstChoice, seatPreference, recordLocalPlay, setPlayMode]
   );
+
+  // CPU の手番。見るのは水位（入れたチップから数えられる）と、この手番の枚数だけ
+  const cpuTurn =
+    cpu &&
+    localPhase === "playing" &&
+    localState !== null &&
+    localState.winner === null &&
+    localState.current !== humanSeat;
+  useEffect(() => {
+    if (!cpuTurn || !localState) return;
+    const timer = window.setTimeout(() => {
+      const move = chooseOverheatMove(
+        { fill: localState.fill, placed: localState.placed },
+        difficulty
+      );
+      if (!move) return;
+      const next = move.kind === "end" ? endTurn(localState) : placeChip(localState, move.size);
+      if (!next) return;
+      setLocalState(next);
+      if (next.winner !== null) setLocalPhase("game-over");
+    }, cpuThinkDelayMs(difficulty) + (localState.placed === 0 ? 350 : 150));
+    return () => window.clearTimeout(timer);
+  }, [cpuTurn, localState, difficulty]);
 
   const place = useCallback(
     (size: ChipSize) => {
@@ -117,12 +158,13 @@ export function OverheatChickenGame() {
         return;
       }
       if (!localState || localPhase !== "playing") return;
+      if (cpu && localState.current !== humanSeat) return;
       const next = placeChip(localState, size);
       if (!next) return;
       setLocalState(next);
       if (next.winner !== null) setLocalPhase("game-over");
     },
-    [isOnline, online, onlineState?.phase, localPhase, localState]
+    [isOnline, online, onlineState?.phase, localPhase, localState, cpu, humanSeat]
   );
 
   const finishTurn = useCallback(() => {
@@ -132,10 +174,11 @@ export function OverheatChickenGame() {
       return;
     }
     if (!localState || localPhase !== "playing") return;
+    if (cpu && localState.current !== humanSeat) return;
     const next = endTurn(localState);
     if (!next) return;
     setLocalState(next);
-  }, [isOnline, online, onlineState?.phase, localPhase, localState]);
+  }, [isOnline, online, onlineState?.phase, localPhase, localState, cpu, humanSeat]);
 
   if (shouldShowOnlineRoomGate(online)) {
     return (
@@ -166,12 +209,22 @@ export function OverheatChickenGame() {
         onCreateRoom={(displayName) => online.handleCreate(displayName)}
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
-        extra={() => (
-          <LocalFirstPlayerPicker
-            value={localFirstChoice}
-            onChange={setLocalFirstChoice}
-          />
-        )}
+        extra={(kind) =>
+          kind === "cpu" ? (
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={difficulty}
+              onDifficultyChange={setDifficulty}
+              humanSeat={seatPreference}
+              onHumanSeatChange={setSeatPreference}
+            />
+          ) : (
+            <LocalFirstPlayerPicker
+              value={localFirstChoice}
+              onChange={setLocalFirstChoice}
+            />
+          )
+        }
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
@@ -185,12 +238,18 @@ export function OverheatChickenGame() {
   const over = isOnline
     ? state.winner !== null
     : localPhase === "game-over" && state.winner !== null;
-  const myTurn = isOnline ? online.isMyTurn : true;
+  const myTurn = isOnline ? online.isMyTurn : cpu ? state.current === humanSeat : true;
+  const seatName = (seat: PlayerId) =>
+    isOnline
+      ? getSeatDisplayName(online.players, seat)
+      : cpu
+        ? seat === humanSeat ? "あなた" : "CPU"
+        : playerLabel(seat);
   const glassLabel = over
     ? "杯。水が溢れています。"
     : "杯。チップを入れています。";
   const action = !myTurn
-    ? "相手の手番です"
+    ? cpu ? "CPUがチップを入れています" : "相手の手番です"
     : state.placed <= 0
       ? "チップの大きさを選んでください。"
       : state.placed >= MAX_CHIPS_PER_TURN
@@ -198,7 +257,7 @@ export function OverheatChickenGame() {
         : "続けて入れるか、手番を終えてください。";
   const turnLabel = isOnline
     ? formatSeatLabel(online.players, state.current)
-    : playerLabel(state.current);
+    : seatName(state.current);
   const replayProps = getOnlineResultReplayProps(
     isOnline,
     online,
@@ -216,7 +275,9 @@ export function OverheatChickenGame() {
           winnersLabel={
             isOnline
               ? formatWinnersWithNames(online.players, [state.winner])
-              : undefined
+              : cpu
+                ? seatName(state.winner)
+                : undefined
           }
           {...replayProps}
           replayExtra={
@@ -238,7 +299,7 @@ export function OverheatChickenGame() {
 
       {!over ? (
         <TurnBanner
-          myTurn={isOnline ? online.isMyTurn : undefined}
+          myTurn={isOnline ? online.isMyTurn : cpu ? myTurn : undefined}
           playerIndex={state.current}
           playerLabel={turnLabel}
           action={action}
@@ -257,9 +318,7 @@ export function OverheatChickenGame() {
               className={`h-3 w-3 rounded-full ${getPlayerTurnStyle(seat).piece} ${getPlayerTurnStyle(seat).pieceGradient}`}
               aria-hidden
             />
-            {isOnline
-              ? getSeatDisplayName(online.players, seat)
-              : playerLabel(seat)}
+            {seatName(seat)}
           </span>
         ))}
       </div>
