@@ -2,7 +2,7 @@
 
 .scene {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 1rem;
   isolation: isolate;
@@ -12,9 +12,15 @@
   position: absolute;
   left: 50%;
   bottom: 6%;
-  width: 50%;
+  width: 46%;
   transform: translateX(-50%);
   filter: drop-shadow(0 18px 18px rgb(0 0 0 / 0.55));
+}
+
+/* 小さい画面では横長にして、操作まで1画面に収める */
+@media (max-width: 639px) {
+  .scene { aspect-ratio: 2 / 1; }
+  .case { width: 40%; bottom: 4%; }
 }
 
 /* 運び屋が閉じたカバンがカウンターに置かれる */

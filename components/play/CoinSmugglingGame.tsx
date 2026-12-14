@@ -112,7 +112,7 @@ function SeatPanel({
   const style = getPlayerTurnStyle(seat);
   return (
     <div
-      className={`rounded-2xl border p-3 transition-colors motion-reduce:transition-none ${
+      className={`rounded-2xl border px-3 py-2 transition-colors motion-reduce:transition-none ${
         active ? `${style.sectionBorder} ${style.sectionBg}` : "border-surface-border bg-surface-raised"
       }`}
     >
@@ -123,22 +123,24 @@ function SeatPanel({
           <span className="ml-auto shrink-0 rounded-full bg-surface-overlay px-2 py-0.5 text-[11px] text-fg-muted">{role}</span>
         ) : null}
       </div>
-      <p className="mt-2 flex items-baseline gap-1">
-        <span key={bump} className={`font-display text-3xl font-black tabular-nums text-fg ${bump ? styles.bump : ""}`}>
-          {state.scores[seat]}
-        </span>
-        <span className="text-xs text-fg-muted">点</span>
-      </p>
-      <div className="mt-1 flex items-center justify-between gap-2 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1">
-          <CoinIcon />
-          手持ち{state.stash[seat]}
-        </span>
-        <span className="inline-flex items-center gap-0.5" aria-label={`徹底検査 残り${state.fullChecks[seat]}回`}>
-          {Array.from({ length: 2 }, (_, i) => (
-            <MagnifierIcon key={i} used={i >= state.fullChecks[seat]} />
-          ))}
-        </span>
+      <div className="mt-0.5 flex items-end justify-between gap-2">
+        <p className="flex items-baseline gap-1">
+          <span key={bump} className={`font-display text-2xl font-black leading-none tabular-nums text-fg ${bump ? styles.bump : ""}`}>
+            {state.scores[seat]}
+          </span>
+          <span className="text-xs text-fg-muted">点</span>
+        </p>
+        <div className="flex flex-col items-end gap-0.5 text-xs text-fg-muted">
+          <span className="inline-flex items-center gap-1">
+            <CoinIcon className="h-3.5 w-3.5" />
+            手持ち{state.stash[seat]}
+          </span>
+          <span className="inline-flex items-center gap-0.5" aria-label={`徹底検査 残り${state.fullChecks[seat]}回`}>
+            {Array.from({ length: 2 }, (_, i) => (
+              <MagnifierIcon key={i} used={i >= state.fullChecks[seat]} />
+            ))}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -192,33 +194,36 @@ function PackPicker({
   max: number;
   onChange: (n: number) => void;
 }) {
-  const button = (n: number) => (
-    <button
-      key={n}
-      type="button"
-      disabled={n > max}
-      aria-pressed={value === n}
-      onClick={() => onChange(n)}
-      className={`min-h-11 rounded-lg text-base font-bold tabular-nums transition motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-30 ${CELL_FOCUS_CLASS} ${
-        value === n
-          ? "bg-amber-300 text-surface-base shadow-[0_0_16px_rgba(252,211,77,0.45)]"
-          : "bg-surface-overlay text-fg hover:bg-surface-overlay/70"
-      }`}
-    >
-      {n}
-    </button>
-  );
+  const safe = value < LIGHT_CHECK_THRESHOLD;
+  const step = (d: number) => onChange(Math.max(0, Math.min(max, value + d)));
+  const stepClass = `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-surface-overlay text-xl font-bold text-fg transition hover:bg-surface-overlay/70 disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none ${CELL_FOCUS_CLASS}`;
   return (
     <div className="space-y-2">
-      <div>
-        <p className="mb-1 text-[11px] text-emerald-200">0〜5枚：軽い検査は抜けられる</p>
-        <div className="grid grid-cols-6 gap-1.5">{[0, 1, 2, 3, 4, 5].map(button)}</div>
+      <div className="flex items-baseline gap-2">
+        <span className="font-display text-3xl font-black leading-none tabular-nums text-amber-200">{value}</span>
+        <span className="text-sm font-bold text-fg">枚</span>
+        <span className={`ml-auto text-xs ${safe ? "text-emerald-200" : "text-red-300"}`}>
+          {safe ? "5枚まで：軽い検査は抜けられる" : "6枚以上：軽い検査でも見つかる"}
+        </span>
       </div>
-      <div>
-        <p className="mb-1 text-[11px] text-red-300">6〜10枚：軽い検査でも見つかる</p>
-        <div className="grid grid-cols-6 gap-1.5">
-          {[6, 7, 8, 9, 10].map(button)}
-        </div>
+      <div className="flex items-center gap-2">
+        <button type="button" className={stepClass} disabled={value <= 0} onClick={() => step(-1)} aria-label="1枚減らす">
+          −
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={SMUGGLE_MAX_PER_RUN}
+          step={1}
+          value={value}
+          onChange={(e) => onChange(Math.min(max, Number(e.target.value)))}
+          aria-label="カバンに入れる枚数"
+          aria-valuetext={`${value}枚`}
+          className={`h-11 min-w-0 flex-1 cursor-pointer accent-amber-300 ${CELL_FOCUS_CLASS}`}
+        />
+        <button type="button" className={stepClass} disabled={value >= max} onClick={() => step(1)} aria-label="1枚増やす">
+          ＋
+        </button>
       </div>
     </div>
   );
@@ -422,7 +427,8 @@ export function CoinSmugglingGame() {
         />
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start">
+      <div className="grid grid-cols-2 gap-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
         {([0, 1] as const).map((seat) => (
           <SeatPanel
             key={seat}
@@ -436,21 +442,15 @@ export function CoinSmugglingGame() {
         ))}
       </div>
 
-      <div data-board>
+      <div data-board className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <SmuggleScene view={view} label={sceneLabel} />
       </div>
 
       {!over && state.step === "pack" && humanActs ? (
-        <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <p className="text-sm font-bold text-fg">カバンに入れる枚数</p>
-            <p className="text-xs text-fg-muted">
-              手持ち{state.stash[runner]}枚、相手の徹底検査は残り{state.fullChecks[inspector]}回
-            </p>
-          </div>
+        <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-3 lg:col-start-2 lg:row-start-2">
           <PackPicker value={Math.min(draft, maxPack(state))} max={maxPack(state)} onChange={setDraft} />
           <div className={BOARD_ACTIONS_CLASS}>
-            <button type="button" onClick={closeCase} className="btn-primary btn-lg w-full sm:w-auto">
+            <button type="button" onClick={closeCase} className="btn-primary btn-lg w-full">
               {Math.min(draft, maxPack(state))}枚でカバンを閉じる
             </button>
           </div>
@@ -458,11 +458,8 @@ export function CoinSmugglingGame() {
       ) : null}
 
       {!over && state.step === "inspect" && humanActs ? (
-        <div className="space-y-2">
-          <p className="text-center text-xs text-fg-muted">
-            {seatName(runner)}の手持ちは残り{state.stash[runner]}枚、運びは4回中{Math.floor(state.round / 2) + 1}回目
-          </p>
-          <div className="grid gap-2 sm:grid-cols-3">
+        <div className="space-y-2 lg:col-start-2 lg:row-start-2">
+          <div className="grid gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
             {(["pass", "light", "full"] as const).map((a) => {
               const enabled = canInspect(state, a);
               return (
@@ -471,7 +468,7 @@ export function CoinSmugglingGame() {
                   type="button"
                   disabled={!enabled}
                   onClick={() => chooseInspect(a)}
-                  className={`flex min-h-16 flex-col items-start rounded-2xl border border-surface-border bg-surface-raised px-4 py-3 text-left transition hover:border-amber-300/60 hover:bg-surface-overlay disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${CELL_FOCUS_CLASS}`}
+                  className={`flex min-h-12 flex-col items-start rounded-2xl border border-surface-border bg-surface-raised px-4 py-1.5 text-left transition hover:border-amber-300/60 hover:bg-surface-overlay disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${CELL_FOCUS_CLASS}`}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="text-base font-bold text-fg">{ACTION_LABEL[a]}</span>
@@ -479,7 +476,7 @@ export function CoinSmugglingGame() {
                       {INSPECT_COST[a] === 0 ? "費用なし" : `費用${INSPECT_COST[a]}点`}
                     </span>
                   </span>
-                  <span className="mt-1 text-xs text-fg-muted">
+                  <span className="text-xs text-fg-muted">
                     {ACTION_HINT[a]}
                     {a === "full" ? `（残り${state.fullChecks[inspector]}回）` : ""}
                   </span>
@@ -491,12 +488,13 @@ export function CoinSmugglingGame() {
       ) : null}
 
       {!over && state.step === "reveal" ? (
-        <div className={BOARD_ACTIONS_CLASS}>
-          <button type="button" onClick={advance} className="btn-primary btn-lg w-full sm:w-auto">
+        <div className={`${BOARD_ACTIONS_CLASS} lg:col-start-2 lg:row-start-2`}>
+          <button type="button" onClick={advance} className="btn-primary btn-lg w-full">
             {state.round + 1 >= SMUGGLE_ROUNDS ? "結果を見る" : "次の運びへ"}
           </button>
         </div>
       ) : null}
+      </div>
 
       <HistoryTable history={state.history} name={seatName} />
 
