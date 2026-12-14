@@ -1,5 +1,8 @@
 import { HAND_SHORT, HAND_STEPS, type JankenHand } from "@/lib/play/jirai-glico";
 import styles from "./jirai.module.css";
+import { useEnglish } from "@/hooks/useEnglish";
+
+const namesEn: Record<JankenHand, string> = { rock: "Rock", scissors: "Scissors", paper: "Paper" };
 
 const words: Record<JankenHand, string> = {
   rock: "グリコ",
@@ -14,14 +17,15 @@ const shapes: Record<JankenHand, string> = {
 };
 
 export function JiraiGlicoHand({ hand }: { hand: JankenHand }) {
+  const en = useEnglish();
   return (
     <>
       <svg viewBox="0 0 54 48" className="mx-auto h-7 w-8" aria-hidden="true">
         <path d={shapes[hand]} fill="currentColor" />
       </svg>
-      <span className="block text-xs font-bold">{HAND_SHORT[hand]}</span>
+      <span className="block text-xs font-bold">{en ? namesEn[hand] : HAND_SHORT[hand]}</span>
       <span className="block whitespace-nowrap text-[11px] leading-4 text-fg-muted">
-        {words[hand]} +{HAND_STEPS[hand]}
+        {en ? `+${HAND_STEPS[hand]} steps` : `${words[hand]} +${HAND_STEPS[hand]}`}
       </span>
     </>
   );
@@ -32,6 +36,7 @@ export function JiraiGlicoReveal({ hands, labels, ready = [true, true] }: {
   labels: readonly [string, string];
   ready?: readonly [boolean, boolean];
 }) {
+  const en = useEnglish();
   return (
     <div className="grid grid-cols-2 gap-2 text-center">
       {labels.map((label, seat) => (
@@ -42,7 +47,7 @@ export function JiraiGlicoReveal({ hands, labels, ready = [true, true] }: {
               <JiraiGlicoHand hand={hands[seat as 0 | 1]} />
             </div>
           ) : ready[seat as 0 | 1] ? (
-            <div className={`${styles.cardBack} flex h-[3.75rem] items-center justify-center text-xs font-semibold text-fg`}>伏せ札</div>
+            <div className={`${styles.cardBack} flex h-[3.75rem] items-center justify-center text-xs font-semibold text-fg`}>{en ? "Face down" : "伏せ札"}</div>
           ) : null}
         </div>
       ))}

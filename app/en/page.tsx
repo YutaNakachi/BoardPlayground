@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageContainer } from "@/components/PageContainer";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
 import { getAllGames } from "@/lib/games";
-import { hasEnglishGame, homePaths, locales, localizedAlternates } from "@/lib/i18n";
+import { MIND_GAME_PATHS, hasEnglishGame, homePaths, locales, localizedAlternates } from "@/lib/i18n";
 import { gameCopy, home } from "@/lib/i18n/en";
 import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
 
@@ -41,6 +41,7 @@ export default function EnglishHome() {
         {home.groups.map((label, i) => (
           <a key={label} className="btn-secondary btn-sm min-h-11" href={`#group-${i}`}>{label}</a>
         ))}
+        <a className="btn-secondary btn-sm min-h-11" href={MIND_GAME_PATHS.en}>Mind games for two</a>
       </nav>
       {home.groups.map((label, i) => (
         <section key={label} id={`group-${i}`} className="mt-10 scroll-mt-5">

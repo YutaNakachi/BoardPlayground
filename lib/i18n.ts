@@ -10,6 +10,7 @@ export type Locale = keyof typeof locales;
 export const englishGames = [
   "hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory",
   "klondike", "spider", "mahjong-solitaire", "reversi", "checkers", "number-read",
+  "jirai-glico", "limited-element", "overheat-chicken",
 ] as const;
 
 export function hasEnglishGame(slug: string) {
@@ -21,7 +22,11 @@ export function gamePaths(section: "games" | "play", slug: string) {
   return { ja, en: `/en${ja}` };
 }
 
+/** ゲーム以外で英語版があるページ（日本語のパス） */
+export const MIND_GAME_PATHS = { ja: "/category/mind-game", en: "/en/category/mind-game" } as const;
+
 export function translatedPaths(path: string) {
+  if (path === MIND_GAME_PATHS.ja) return { ...MIND_GAME_PATHS };
   const match = /^\/(games|play)\/([^/]+)$/.exec(path);
   return match && hasEnglishGame(match[2]) ? { ja: path, en: `/en${path}` } : undefined;
 }

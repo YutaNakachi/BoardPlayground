@@ -33,5 +33,11 @@ for (const slug of englishGames) {
   }
 }
 
+assert.deepEqual(translatedPaths("/category/mind-game"), { ja: "/category/mind-game", en: "/en/category/mind-game" });
+assert.deepEqual(
+  buildPageMetadata({ title: "t", description: "d", path: "/category/mind-game" }).alternates?.languages,
+  { ja: "/category/mind-game", en: "/en/category/mind-game", "x-default": "/category/mind-game" }
+);
+assert.equal(translatedPaths("/category/board"), undefined);
 assert.equal(translatedPaths("/play/nonexistent"), undefined);
 assert.equal(translatedPaths("/games/hex/extra"), undefined);

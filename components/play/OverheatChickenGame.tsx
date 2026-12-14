@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { useCallback, useEffect, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -61,11 +63,17 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const SETUP_DESCRIPTION =
   "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
 
+const SETUP_DESCRIPTION_EN =
+  "A manga-inspired cup gamble with our own rules. Drop small, medium or large chips into a brim-full cup. Whoever makes it overflow loses. Drop up to three chips a turn, then press the button to pass.";
+
+const CHIP_LABEL_EN: Record<ChipSize, string> = { s: "Small", m: "Medium", l: "Large" };
+
 function playerLabel(player: PlayerId): string {
   return localSeatLabel(player);
 }
 
 export function OverheatChickenGame() {
+  const en = useEnglish();
   const { recordLocalPlay, playMode, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("overheat-chicken");
@@ -201,8 +209,8 @@ export function OverheatChickenGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="オーバーヒート・チキンレース"
-        description={SETUP_DESCRIPTION}
+        title={en ? "One Chip Too Many" : "オーバーヒート・チキンレース"}
+        description={en ? SETUP_DESCRIPTION_EN : SETUP_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -243,18 +251,18 @@ export function OverheatChickenGame() {
     isOnline
       ? getSeatDisplayName(online.players, seat)
       : cpu
-        ? seat === humanSeat ? "あなた" : "CPU"
-        : playerLabel(seat);
+        ? seat === humanSeat ? (en ? "You" : "あなた") : "CPU"
+        : en ? englishLabel(playerLabel(seat)) : playerLabel(seat);
   const glassLabel = over
-    ? "杯。水が溢れています。"
-    : "杯。チップを入れています。";
+    ? (en ? "Cup. The water has overflowed." : "杯。水が溢れています。")
+    : (en ? "Cup. Chips are being dropped in." : "杯。チップを入れています。");
   const action = !myTurn
-    ? cpu ? "CPUがチップを入れています" : "相手の手番です"
+    ? cpu ? (en ? "CPU is dropping chips…" : "CPUがチップを入れています") : (en ? "Opponent’s turn" : "相手の手番です")
     : state.placed <= 0
-      ? "チップの大きさを選んでください。"
+      ? (en ? "Choose a chip size." : "チップの大きさを選んでください。")
       : state.placed >= MAX_CHIPS_PER_TURN
-        ? "手番を終えてください。"
-        : "続けて入れるか、手番を終えてください。";
+        ? (en ? "End your turn." : "手番を終えてください。")
+        : (en ? "Add another chip or end your turn." : "続けて入れるか、手番を終えてください。");
   const turnLabel = isOnline
     ? formatSeatLabel(online.players, state.current)
     : seatName(state.current);
@@ -291,7 +299,7 @@ export function OverheatChickenGame() {
           }
           details={
             <p className="text-sm text-fg-muted">
-              水が溢れました。溢れさせた側の負けです。
+              {en ? "The cup overflowed. Whoever spilled it loses." : "水が溢れました。溢れさせた側の負けです。"}
             </p>
           }
         />
@@ -335,7 +343,7 @@ export function OverheatChickenGame() {
               <button
                 key={size}
                 type="button"
-                aria-label={`${CHIP_LABEL[size]}のチップ`}
+                aria-label={en ? `${CHIP_LABEL_EN[size]} chip` : `${CHIP_LABEL[size]}のチップ`}
                 disabled={!myTurn || state.placed >= MAX_CHIPS_PER_TURN}
                 onClick={() => place(size)}
                 className={`rounded-full p-0.5 transition duration-150 enabled:hover:-translate-y-1 enabled:hover:drop-shadow-[0_6px_10px_rgba(0,0,0,0.55)] enabled:active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none motion-reduce:enabled:hover:translate-y-0 ${CELL_FOCUS_CLASS}`}
@@ -358,7 +366,7 @@ export function OverheatChickenGame() {
             onClick={finishTurn}
             className="btn-secondary min-h-12 min-w-[7.5rem] rounded-full px-5 text-base font-bold"
           >
-            手番を終える
+            {en ? "End turn" : "手番を終える"}
           </button>
         </div>
       ) : null}
