@@ -1,6 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import { usePlayStats } from "@/components/PlayStatsProvider";
+import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
+import { OnlineRoomGate, shouldShowOnlineRoomGate } from "./shared/OnlineRoomGate";
+import { OnlineSetupPanel } from "./shared/OnlineSetupPanel";
 import { useEnglish } from "@/hooks/useEnglish";
 import { selectableClass } from "@/lib/chip-styles";
 import { getGameBySlug } from "@/lib/games";
@@ -28,19 +33,25 @@ function NumberCard({ value }: { value: number }) {
   );
 }
 
-function Setup({ start }: { start: (count: number, finalOnly: boolean) => void }) {
+type Online = ReturnType<typeof useOnlineRoom>;
+
+function Setup({ start, online }: { online: Online; start: (count: number, finalOnly: boolean) => void }) {
   const en = useEnglish();
   const [finalOnly, setFinalOnly] = useState(false);
-  const [count, setCount] = useState(1);
+  const { playMode, setPlayMode } = usePlayPage();
+  const { onlineEnabled, backendLoading } = usePlayStats();
+  const remote = onlineEnabled && playMode.mode === "online";
+  const [localCount, setLocalCount] = useState(1);
+  const [roomCount, setRoomCount] = useState(2);
+  const count = remote ? roomCount : localCount;
+  const min = remote ? 2 : 1;
   const size = finalOnly ? 2 : 5;
-  return (
-    <PlaySetupCard
-      title={en ? "Read the Room" : "平均の裏側"}
-      description={en
-        ? "Pick a number from 0 to 100. Aim for 80% of the average of all six votes, including the cards."
-        : "カードも1枚1票。相手の考えを読んで0〜100の数字を選び、6票の平均の8割を狙おう。"}
-    >
-      <PlayModeLocalOnlineTabs mode="local" onlineSupported={false} onModeChange={() => {}} />
+  const title = en ? "Read the Room" : "平均の裏側";
+  const description = en
+    ? "Pick a number from 0 to 100. Aim for 80% of the average of all six votes, including the cards."
+    : "カードも1枚1票。相手の考えを読んで0〜100の数字を選び、6票の平均の8割を狙おう。";
+  const settings = (
+    <>
       <PlaySetupSection
         label={en ? "Mode" : "モード"}
         hint={finalOnly
@@ -51,27 +62,43 @@ function Setup({ start }: { start: (count: number, finalOnly: boolean) => void }
           {[false, true].map(duel => (
             <button key={String(duel)} type="button" aria-pressed={finalOnly === duel}
               className={setupPillClass(finalOnly === duel)}
-              onClick={() => { setFinalOnly(duel); if (duel && count > 2) setCount(2); }}>
+              onClick={() => { setFinalOnly(duel); if (duel) { setLocalCount(n => Math.min(n, 2)); setRoomCount(2); } }}>
               {duel ? (en ? "Final only" : "決勝だけ") : (en ? "Full match" : "5人戦")}
             </button>
           ))}
         </div>
       </PlaySetupSection>
       <PlaySetupSection
-        label={en ? "Players sharing this device" : "この端末で遊ぶ人数"}
+        label={remote ? (en ? "Players in the room" : "部屋の募集人数") : (en ? "Players sharing this device" : "この端末で遊ぶ人数")}
         hint={count === size
-          ? (en ? "Pass the device between turns" : "手番ごとに端末を渡して遊びます")
+          ? remote ? (en ? "Everyone plays on their own device" : "各自の端末で遊びます")
+            : (en ? "Pass the device between turns" : "手番ごとに端末を渡して遊びます")
           : (en ? `Human × ${count} · CPU × ${size - count}` : `参加者 ${count}人 ＋ CPU ${size - count}人`)}
       >
         <div className="flex flex-wrap justify-center gap-2">
-          {Array.from({ length: size }, (_, i) => (
-            <button key={i} type="button" aria-pressed={count === i + 1} onClick={() => setCount(i + 1)}
-              className={`min-w-11 !px-2 sm:!px-5 ${setupPillClass(count === i + 1)}`}>
-              {en ? i + 1 : `${i + 1}人`}
+          {Array.from({ length: size - min + 1 }, (_, i) => i + min).map(n => (
+            <button key={n} type="button" aria-pressed={count === n} onClick={() => remote ? setRoomCount(n) : setLocalCount(n)}
+              className={`min-w-11 !px-2 sm:!px-5 ${setupPillClass(count === n)}`}>
+              {en ? n : `${n}人`}
             </button>
           ))}
         </div>
       </PlaySetupSection>
+    </>
+  );
+  if (remote) return (
+    <OnlineSetupPanel title={title} description={description} mode="online"
+      onModeChange={mode => setPlayMode({ mode })} onlineSupported
+      onCreateRoom={name => online.handleCreate(name, { playerCount: roomCount, finalOnly })}
+      onJoinRoom={online.handleJoin} onStartLocal={() => start(localCount, finalOnly)}
+      initialJoinCode={online.joinCodeFromUrl} loading={online.loading} error={online.error}
+      createExtra={<div className="flex flex-col items-center gap-5">{settings}</div>} />
+  );
+  return (
+    <PlaySetupCard title={title} description={description}>
+      <PlayModeLocalOnlineTabs mode="local" onlineSupported={onlineEnabled} onlineCapable
+        onlineStatusLoading={backendLoading} onModeChange={mode => setPlayMode({ mode })} />
+      {settings}
       <button type="button" className="btn-primary btn-lg" onClick={() => start(count, finalOnly)}>
         {en ? "Start game" : "ゲーム開始"}
       </button>
@@ -109,7 +136,7 @@ function ChooseCard({ hand, canLie, send }: { hand: number[]; canLie: boolean; s
   );
 }
 
-function RoundSummary({ result }: { result: Result }) {
+function RoundSummary({ result, label }: { result: Result; label: typeof nameOf }) {
   const en = useEnglish();
   return (
     <div className={`${panel} space-y-3`}>
@@ -120,7 +147,7 @@ function RoundSummary({ result }: { result: Result }) {
       <Scale votes={result.rows.map(p => p.vote)} target={result.target} average={result.average} />
       {result.rows.map(p => (
         <div key={p.id} className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-surface-overlay px-3 py-2 text-sm">
-          <b>{nameOf(p)}</b>
+          <b>{label(p)}</b>
           <strong className="text-lg tabular-nums">{p.vote}</strong>
           <span className="text-xs text-fg-muted">{en ? "Off by" : "差"} {(p.gap / 15).toFixed(2)}</span>
           <span className={p.lost ? "text-accent" : p.closest ? "text-amber-200" : ""}>
@@ -152,11 +179,28 @@ function roundName(en: boolean, round: Pick<Match, "final" | "round">) {
 
 export function NumberReadGame() {
   const en = useEnglish();
-  const { recordLocalPlay } = usePlayPage();
-  const [game, setGame] = useState<Match | null>(null);
+  const { recordLocalPlay, setPlayMode } = usePlayPage();
+  const online = useOnlineRoom("number-read");
+  useEffect(() => {
+    if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });
+    else if (online.joinCodeFromUrl) setPlayMode({ mode: "online" });
+  }, [online.room?.code, online.joinCodeFromUrl, setPlayMode]);
+  const [local, setGame] = useState<Match | null>(null);
   const [handoff, setHandoff] = useState(false);
   const reset = useCallback(() => setGame(null), []);
-  usePlaySetupNavigation(!game, reset);
+  usePlaySetupNavigation(online.phase !== "idle" || !local, reset);
+  if (shouldShowOnlineRoomGate(online)) {
+    const duel = online.room?.gameOptions.finalOnly;
+    return <OnlineRoomGate online={online} onStart={() => online.handleStart()}
+      extra={<p className="text-sm text-fg-muted">{duel ? (en ? "Final only" : "決勝だけ")
+        : (en ? `Full match · CPU × ${5 - online.maxPlayers}` : `5人戦 · CPU ${5 - online.maxPlayers}人`)}</p>} />;
+  }
+  const remote = online.phase === "playing" || online.phase === "finished";
+  const view = remote && online.gameState && "claims" in online.gameState ? online.gameState : null;
+  if (remote && !view) return null;
+  const game = view ?? local;
+  const label: typeof nameOf = p => (!remote || p.cpu ? nameOf(p)
+    : online.players.find(s => s.seatIndex === p.id)?.displayName || nameOf(p));
 
   function show(next: Match, previous?: number) {
     const seat = currentSeat(next);
@@ -165,12 +209,14 @@ export function NumberReadGame() {
     window.scrollTo(0, 0);
   }
 
-  if (!game) return <Setup start={(count, duel) => {
+  if (!game) return <Setup online={online} start={(count, duel) => {
     if (getGameBySlug("number-read")) recordLocalPlay();
     show(startMatch(count, duel));
   }} />;
 
-  const seat = currentSeat(game);
+  const mine = view?.seats.find(s => s.id === online.mySeat);
+  const waiting = view && view.committedReady[online.mySeat] !== false;
+  const seat = view ? mine : currentSeat(game);
   const { result, final, cards, seats } = game;
   const title = roundName(en, game);
   const winners = result?.winners;
@@ -180,7 +226,7 @@ export function NumberReadGame() {
       {game.history.slice().reverse().map(r => (
         <div key={roundName(en, r)} className="mb-4">
           <h3 className="mb-2 text-sm font-bold">{roundName(en, r)}</h3>
-          <RoundSummary result={r} />
+          <RoundSummary label={label} result={r} />
         </div>
       ))}
     </details>
@@ -188,11 +234,18 @@ export function NumberReadGame() {
   if (result) return (
     <div className="mx-auto max-w-lg space-y-3">
       {winners && <ResultPanel variant="inline" winners={winners} draw={winners.length > 1}
-        winnersLabel={result.rows.filter(p => winners.includes(p.id)).map(nameOf).join(" / ")}
-        onReplay={reset} />}
+        winnersLabel={result.rows.filter(p => winners.includes(p.id)).map(label).join(" / ")}
+        sfxSeat={remote ? online.mySeat : undefined}
+        {...getOnlineResultReplayProps(remote, online, () => online.handleRematch(), reset)} />}
       <h2 className="text-center font-display font-bold">{title} · {en ? "Reveal" : "答え合わせ"}</h2>
-      <RoundSummary result={result} />
-      {!winners && <button type="button" className="btn-primary btn-lg w-full" onClick={() => show(advance(game))}>
+      <RoundSummary label={label} result={result} />
+      {view && online.moveError && <p role="alert">{online.moveError}</p>}
+      {!winners && waiting && <p className="text-center text-sm text-fg-muted">
+        {en ? "Waiting for the remaining players" : "残っているプレイヤーの確認待ち"}
+      </p>}
+      {!winners && !waiting && <button type="button" className="btn-primary btn-lg w-full"
+        disabled={remote && online.movePending} onClick={() => remote
+          ? online.handleMove({ type: "number-read", action: { kind: "advance" } })?.catch(() => undefined) : show(advance(game))}>
         {result.rows.every(p => p.cpu || !p.life) ? (en ? "Finish CPU rounds" : "CPU戦を最後まで進める")
           : !final && result.rows.filter(p => p.life).length === 2 ? (en ? "Start final" : "決勝へ進む")
           : (en ? "Next round" : "次のラウンドへ")}
@@ -200,11 +253,31 @@ export function NumberReadGame() {
       {history}
     </div>
   );
+  if (view && (waiting || !seat)) {
+    const pending = seats.filter(s => !s.cpu && !view.committedReady[s.id]);
+    return <div className="mx-auto max-w-lg space-y-3">
+      <TurnBanner playerIndex={online.mySeat} playerLabel={!seat ? (en ? "Eliminated · Watching" : "脱落 · 観戦中")
+        : view.redraw !== undefined ? (en ? "Waiting for redraw" : "引き直し待ち")
+        : (en ? "Locked in" : "確定済み")} stats={title} myTurn={false} showTurnPhrase={false} notice={online.moveError ?? undefined} />
+      <div className={`${panel} space-y-3 text-center`}>
+        <p>{en ? "Public cards" : "公開札"}　{cards.join(" · ")}</p>
+        {seat?.card && <p>{en ? "Your card" : "あなたの伏せ札"}　{seat.card.value}</p>}
+        {seat?.vote !== undefined && <p>{en ? "Your vote" : "あなたの数字"}　{seat.vote}</p>}
+        {view.final && seats.map(s => view.claims[s.id] !== undefined && (
+          <p key={s.id} className="text-sm">
+            {label(s)} · {view.claims[s.id] ? (en ? "High" : "大札") : (en ? "Low" : "小札")}
+          </p>
+        ))}
+        <p className="break-words text-sm text-fg-muted">{en ? "Waiting for " : "入力待ち　"}{pending.map(label).join(" · ")}</p>
+      </div>
+      {history}
+    </div>;
+  }
   if (!seat) return null;
-  if (handoff) return (
+  if (!remote && handoff) return (
     <div className={`${panel} mx-auto max-w-md space-y-5 py-12 text-center`}>
       <div className="text-sm text-fg-muted">{title}</div>
-      <div className="font-display text-4xl font-bold text-accent">{nameOf(seat)}</div>
+      <div className="font-display text-4xl font-bold text-accent">{label(seat)}</div>
       <p>{en ? "Pass the device. Keep your screen private." : "次の人に端末を渡し、画面を隠してください。"}</p>
       <button className="btn-primary btn-lg" onClick={() => setHandoff(false)}>
         {en ? "I’m ready" : "受け取った"}
@@ -212,20 +285,25 @@ export function NumberReadGame() {
     </div>
   );
   const other = seats.find(p => p.id !== seat.id)!;
+  const otherClaim = view ? view.claims[other.id] : other.card?.high;
   const voting = !final || !!seat.card;
   function send(move: Move) {
+    if (remote) {
+      void online.handleMove({ type: "number-read", action: move })?.catch(() => undefined);
+      return;
+    }
     if (game && seat) show(commit(game, seat.id, move), seat.id);
   }
   return (
-    <div key={title + seat.id} className="mx-auto max-w-lg space-y-3">
-      <TurnBanner playerIndex={seat.id} playerLabel={nameOf(seat)} stats={title}
+    <div key={title + seat.id + (online.room?.roundId ?? "")} className="mx-auto max-w-lg space-y-3">
+      <TurnBanner playerIndex={seat.id} playerLabel={label(seat)} stats={title} notice={view ? online.moveError ?? undefined : undefined}
         action={game.redraw !== undefined ? (en ? "Redraw" : "引き直し")
           : voting ? (en ? "Vote" : "数字を選ぶ") : (en ? "Claim" : "札を選ぶ")} />
       <div className={`${panel} text-center`}>
         <div className="flex flex-wrap justify-center gap-2 text-xs">
           {seats.map(s => (
             <span key={s.id} className="rounded-lg bg-surface-overlay px-2 py-1.5">
-              <b>{nameOf(s)}</b>{" "}
+              <b>{label(s)}</b>{" "}
               {final ? <>{s.wins}{en ? "W" : "勝"} · {en ? "Bluff" : "ブラフ"} {Number(s.bluff)}</>
                 : <><span className="text-accent">♥{s.life}</span> <span className="text-amber-200">★{s.stars}</span></>}
             </span>
@@ -236,26 +314,28 @@ export function NumberReadGame() {
           {cards.map((n, i) => <NumberCard key={i} value={n} />)}
         </div>
       </div>
-      {game.redraw !== undefined ? (
-        <div className={`${panel} space-y-3 text-center`}>
-          <p>{en ? "More stars! Redraw one card or keep both." : "星の多いあなたは、公開札を1枚だけ引き直せます。"}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {cards.map((n, i) => <button key={i} className="btn-secondary min-h-11" onClick={() => send({ kind: "redraw", index: i })}>
-              {en ? `Redraw ${n}` : `${n}を引き直す`}
-            </button>)}
+      <fieldset disabled={remote && online.movePending} className="min-w-0">
+        {game.redraw !== undefined ? (
+          <div className={`${panel} space-y-3 text-center`}>
+            <p>{en ? "More stars! Redraw one card or keep both." : "星の多いあなたは、公開札を1枚だけ引き直せます。"}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {cards.map((n, i) => <button key={i} className="btn-secondary min-h-11" onClick={() => send({ kind: "redraw", index: i })}>
+                {en ? `Redraw ${n}` : `${n}を引き直す`}
+              </button>)}
+            </div>
+            <button className="btn-primary btn-md w-full" onClick={() => send({ kind: "redraw", index: -1 })}>{en ? "Keep both" : "このまま進む"}</button>
           </div>
-          <button className="btn-primary btn-md w-full" onClick={() => send({ kind: "redraw", index: -1 })}>{en ? "Keep both" : "このまま進む"}</button>
-        </div>
-      ) : seat.hand ? (
-        <ChooseCard hand={seat.hand} canLie={seat.bluff} send={send} />
-      ) : (
-        <VotePanel cards={cards}
-          others={seats.filter(s => s.id !== seat.id).map(s => ({ label: nameOf(s), last: s.last }))}
-          duel={seat.card && other.card ? {
-            own: seat.card.value, ownClaim: seat.card.high, high: other.card.high, canLie: other.bluff,
-          } : undefined}
-          submit={value => send({ kind: "vote", value })} />
-      )}
+        ) : seat.hand ? (
+          <ChooseCard hand={seat.hand} canLie={seat.bluff} send={send} />
+        ) : (
+          <VotePanel cards={cards}
+            others={seats.filter(s => s.id !== seat.id).map(s => ({ label: label(s), last: s.last }))}
+            duel={seat.card && otherClaim !== undefined ? {
+              own: seat.card.value, ownClaim: seat.card.high, high: otherClaim, canLie: other.bluff,
+            } : undefined}
+            submit={value => send({ kind: "vote", value })} />
+        )}
+      </fieldset>
       {history}
     </div>
   );

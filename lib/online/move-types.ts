@@ -192,6 +192,8 @@ export type NineMensMorrisOnlineState = MorrisState & {
 };
 
 export type GameState =
+  | import("./move-adapters/monk-memory").MonkMemoryOnlineState
+  | import("./move-adapters/number-read").NumberReadOnlineState
   | LimitedElementOnlineState
   | JiraiGlicoOnlineState
   | ReversiState
@@ -218,6 +220,9 @@ export type GameState =
   | NineMensMorrisOnlineState;
 
 export type MovePayload =
+  | { type: "monk-reveal"; index: number; call: boolean }
+  | { type: "monk-advance" }
+  | { type: "number-read"; action: import("@/lib/play/number-read").Move | { kind: "advance" } }
   | { type: "limited-element-commit"; kind: ElementKind }
   | { type: "jirai-mines"; steps: number[] }
   | { type: "jirai-hand"; hand: JankenHand }

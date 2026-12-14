@@ -32,8 +32,10 @@ export type RoomGameState = {
   currentPlayer: number | null;
 };
 
-/** Games that support online play (2-player or host-selected 2–4) */
+/** Games that support online play (2-player or host-selected 2–5) */
 export const ONLINE_GAME_SLUGS = [
+  "number-read",
+  "monk-memory",
   "reversi",
   "tic-tac-toe",
   "gomoku",

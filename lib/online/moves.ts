@@ -13,6 +13,8 @@ import { dejarikAdapter, dejarikTurnSeat } from "./move-adapters/dejarik";
 import { miniShogiAdapter } from "./move-adapters/mini-shogi";
 import { ludoAdapter, ludoSeatForPlayer } from "./move-adapters/ludo";
 import { nebulaLinkAdapter } from "./move-adapters/nebula-link";
+import { monkMemoryAdapter } from "./move-adapters/monk-memory";
+import { numberReadAdapter } from "./move-adapters/number-read";
 import { limitedElementAdapter } from "./move-adapters/limited-element";
 import { jiraiGlicoAdapter } from "./move-adapters/jirai-glico";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
@@ -84,6 +86,8 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "nebula-link": nebulaLinkAdapter,
   "king-and-spy": kingAndSpyAdapter,
   "jirai-glico": jiraiGlicoAdapter,
+  "monk-memory": monkMemoryAdapter,
+  "number-read": numberReadAdapter,
   "limited-element": limitedElementAdapter,
   "overheat-chicken": overheatChickenAdapter,
   "given-four": givenFourAdapter,

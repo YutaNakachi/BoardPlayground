@@ -8,6 +8,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const requiredFields = {
+  "monk-reveal": { index: isFiniteInt, call: (v: unknown) => typeof v === "boolean" },
+  "monk-advance": {},
+  "number-read": { action: isRecord },
   "limited-element-commit": { kind: (value: unknown) => ELEMENT_KINDS.some((kind) => kind === value) },
   "jirai-mines": { steps: (value: unknown) => Array.isArray(value) && value.length === 3 && value.every(isFiniteInt) },
   "jirai-hand": { hand: (value: unknown) => HANDS.some((hand) => hand === value) },

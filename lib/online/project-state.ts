@@ -4,6 +4,7 @@ import type {
   KingAndSpySecrets,
   KingAndSpyViewState,
 } from "@/lib/play/king-and-spy/types";
+import { projectNumberRead, type NumberReadOnlineState } from "./move-adapters/number-read";
 import { projectLimitedElement, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { projectJiraiGlico, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { isOnlineSecretGame } from "./secret-games";
@@ -17,6 +18,9 @@ export function projectGameStateForSeat(
 ): GameState {
   if (!isOnlineSecretGame(slug)) {
     return state;
+  }
+  if (slug === "number-read") {
+    return projectNumberRead(state as NumberReadOnlineState, secretsPayload as Parameters<typeof projectNumberRead>[1], seatIndex);
   }
   if (slug === "limited-element") {
     return projectLimitedElement(state as LimitedElementOnlineState, secretsPayload as Parameters<typeof projectLimitedElement>[1], seatIndex);

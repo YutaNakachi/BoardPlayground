@@ -2,7 +2,9 @@
 
 ## How to play
 
-Share one device. Start a five-seat match with one to five people. CPU opponents fill empty seats. Or start a final with a friend or a CPU opponent. Pass the device on the handoff screen.
+Share one device or play online. Start a five-seat match with one to five people. CPU opponents fill empty seats. Or start a final with a friend or a CPU opponent. When sharing, pass the device on the handoff screen.
+
+Online, invite two to five players including yourself using a room code or link. Final only requires two people. Submit simultaneously on separate devices. Claims and votes are revealed once everyone has submitted for that step. All remaining players confirm the result to continue. Eliminated players can stay and watch.
 
 Secretly pick a whole number from 0 to 100. Each player and each card contributes one vote. **The target is 80% of the average of all six votes.** Only players compete. The game uses exact distances and rounds only for display.
 

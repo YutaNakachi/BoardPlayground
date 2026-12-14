@@ -2,13 +2,15 @@
 
 ## How to win
 
-Two players share a device. Match crests, collect points and try to predict which cards hide monks. A game takes about eight minutes.
+Play against the CPU, share a device or join a two-player online room. Match crests, collect points and try to predict which cards hide monks. A game takes about eight minutes.
 
 As soon as all eight pairs have been claimed, the player with more points wins. Leave any remaining monks on the table. Nobody gets the points left in the pot. Equal scores mean a draw.
 
 ## Set up
 
-Shuffle 20 cards face down in four rows of five. Both players and the pot start at zero. Pink goes first.
+Shuffle 20 cards face down in four rows of five. Both players and the pot start at zero. Pink starts locally. Against the CPU, choose your seat and one of three difficulty levels. The CPU remembers only revealed cards.
+
+Online, share a room code or invite link. The host chooses who starts. Both players confirm each turn’s outcome before the cards are covered again.
 
 | Card | In the deck | Effect |
 |---|---|---|
