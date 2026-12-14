@@ -10,6 +10,8 @@ import {
 } from "@/lib/play/number-read";
 import { usePlayPage } from "./PlayPageContext";
 import { usePlaySetupNavigation } from "./usePlaySetupNavigation";
+import { PlayModeLocalOnlineTabs } from "./shared/PlayModeLocalOnlineTabs";
+import { PlaySetupCard, PlaySetupSection, setupPillClass } from "./shared/PlaySetupCard";
 import { ResultPanel } from "./shared/ResultPanel";
 import { TurnBanner } from "./shared/TurnBanner";
 import { Scale, VotePanel } from "./number-read/Simulator";
@@ -32,42 +34,53 @@ function Setup({ start }: { start: (count: number, finalOnly: boolean) => void }
   const [count, setCount] = useState(1);
   const size = finalOnly ? 2 : 5;
   return (
-    <section className={`${panel} space-y-5 text-center sm:p-7`}>
-      <div aria-hidden className="flex justify-center py-3">
+    <PlaySetupCard
+      title={en ? "Read the Room" : "平均の裏側"}
+      description={en
+        ? "Pick a number from 0 to 100. Aim for 80% of the average of all six votes, including the cards."
+        : "カードも1枚1票。相手の考えを読んで0〜100の数字を選び、6票の平均の8割を狙おう。"}
+    >
+      <PlayModeLocalOnlineTabs mode="local" onlineSupported={false} onModeChange={() => {}} />
+      <div aria-hidden className="flex justify-center pb-2">
         <span className="translate-y-2 -rotate-12"><NumberCard value={30} /></span>
         <span className={`${cardStyle} z-10 border-accent bg-gradient-to-br from-accent-strong to-surface-base text-3xl text-white ring-4 ring-surface-raised`}>?</span>
         <span className="translate-y-2 rotate-12"><NumberCard value={70} /></span>
       </div>
-      <div>
-        <h2 className="font-display text-xl font-extrabold">{en ? "Six votes. One target." : "狙うのは、6票の平均の8割。"}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          {en ? "Pick 0–100 in secret. Cards count as votes too. Try the simulator before you decide." : "カードも1枚1票。相手の考えを読んで、0〜100の数字を選ぼう。計算は予想シミュレーターにおまかせ。"}
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        {[false, true].map(duel => (
-          <button key={String(duel)} type="button" aria-pressed={finalOnly === duel}
-            className={`rounded-2xl px-2 py-4 text-sm ${selectableClass(finalOnly === duel)}`}
-            onClick={() => { setFinalOnly(duel); if (duel && count > 2) setCount(2); }}>
-            <strong className="block text-base">{duel ? (en ? "Final only" : "決勝だけ") : (en ? "Full match" : "5人戦")}</strong>
-            {duel ? (en ? "Bluff once" : "ブラフは1回") : (en ? "Two lives each" : "ライフは2つ")}
-          </button>
-        ))}
-      </div>
-      <div>
-        <p className="mb-2 text-sm text-fg-muted">{en ? "People sharing this device" : "この端末で遊ぶ人数"}</p>
-        <div className="flex justify-center gap-2">
-          {Array.from({ length: size }, (_, i) => (
-            <button key={i} type="button" aria-pressed={count === i + 1} onClick={() => setCount(i + 1)}
-              className={`min-h-11 min-w-11 rounded-full ${selectableClass(count === i + 1)}`}>{i + 1}</button>
+      <PlaySetupSection
+        label={en ? "Mode" : "モード"}
+        hint={finalOnly
+          ? (en ? "One bluff each. First to two wins." : "ブラフは1人1回。先に2勝で優勝")
+          : (en ? "Two lives each. The last two face off." : "ライフは2つ。残り2人で決勝へ")}
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          {[false, true].map(duel => (
+            <button key={String(duel)} type="button" aria-pressed={finalOnly === duel}
+              className={setupPillClass(finalOnly === duel)}
+              onClick={() => { setFinalOnly(duel); if (duel && count > 2) setCount(2); }}>
+              {duel ? (en ? "Final only" : "決勝だけ") : (en ? "Full match" : "5人戦")}
+            </button>
           ))}
         </div>
-        <p className="mt-3 text-sm">{en ? `Human × ${count} · CPU × ${size - count}` : `参加者 ${count}人 ＋ CPU ${size - count}人`}</p>
-      </div>
-      <button type="button" className="btn-primary btn-lg w-full" onClick={() => start(count, finalOnly)}>
+      </PlaySetupSection>
+      <PlaySetupSection
+        label={en ? "Players sharing this device" : "この端末で遊ぶ人数"}
+        hint={count === size
+          ? (en ? "Pass the device between turns" : "手番ごとに端末を渡して遊びます")
+          : (en ? `Human × ${count} · CPU × ${size - count}` : `参加者 ${count}人 ＋ CPU ${size - count}人`)}
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          {Array.from({ length: size }, (_, i) => (
+            <button key={i} type="button" aria-pressed={count === i + 1} onClick={() => setCount(i + 1)}
+              className={`min-w-11 !px-2 sm:!px-5 ${setupPillClass(count === i + 1)}`}>
+              {en ? i + 1 : `${i + 1}人`}
+            </button>
+          ))}
+        </div>
+      </PlaySetupSection>
+      <button type="button" className="btn-primary btn-lg" onClick={() => start(count, finalOnly)}>
         {en ? "Start game" : "ゲーム開始"}
       </button>
-    </section>
+    </PlaySetupCard>
   );
 }
 
