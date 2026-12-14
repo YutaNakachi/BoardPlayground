@@ -27,6 +27,16 @@ import {
   resolveFirstPlayerChoice,
   type FirstPlayerChoice,
 } from "@/components/play/shared/LocalFirstPlayerPicker";
+import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
+import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
+import {
+  localCpuTurnLabel,
+  useCpuTurnScheduler,
+  useLocalCpuMatch,
+  useStateRef,
+} from "@/hooks/useLocalCpuMatch";
+import { chooseNebulaMove, type NebulaCpuMove } from "@/lib/play/nebula-link/ai";
+import type { BinaryPlayer, CpuDifficulty } from "@/lib/play/cpu/types";
 import { OnlinePlayerCountPicker } from "@/components/play/shared/OnlinePlayerCountPicker";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import {
@@ -243,7 +253,26 @@ export function NebulaLinkGame() {
     online.phase === "playing" || online.phase === "finished";
   const onlineState = online.gameState as NebulaOnlineState | null;
   const isOnline = isOnlinePlay;
-  const canAct = !isOnline || online.isMyTurn;
+  const {
+    matchKind,
+    cpuDifficulty,
+    setCpuDifficulty,
+    humanTurn,
+    cpuThinking,
+    cpuSeat,
+    prepareLocalStart,
+    humanSeat,
+    humanSeatPreference,
+    setHumanSeatPreference,
+  } = useLocalCpuMatch({
+    mode,
+    setPlayMode,
+    isOnline: isOnlinePlay,
+    localActive: localPhase === "playing" || localPhase === "game-over",
+    gameOver: localPhase === "game-over",
+    turnPlayer: (localGame?.currentPlayer ?? 0) as BinaryPlayer,
+  });
+  const canAct = isOnline ? online.isMyTurn : humanTurn && !cpuThinking;
   const game: NebulaState | null =
     isOnline && onlineState ? onlineState : localGame;
   const phase: Phase =
@@ -280,13 +309,14 @@ export function NebulaLinkGame() {
   const [placingPointer, setPlacingPointer] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((kind: LocalMatchSetupKind) => {
     recordLocalPlay();
-    const base = initialNebulaLink(playerCount);
-    const openingSeat = resolveFirstPlayerChoice(
-      localFirstChoice,
-      playerCount
-    );
+    prepareLocalStart(kind);
+    // CPU 対戦は2人（北・南）で、北から始める
+    const count = kind === "cpu" ? 2 : playerCount;
+    const base = initialNebulaLink(count);
+    const openingSeat =
+      kind === "cpu" ? 0 : resolveFirstPlayerChoice(localFirstChoice, count);
     setLocalGame({ ...base, currentPlayer: openingSeat });
     setNotice(null);
     setSelectedPieceId(null);
@@ -294,7 +324,7 @@ export function NebulaLinkGame() {
     setSpinning(false);
     setHoverIndex(null);
     setLocalPhase("playing");
-  }, [recordLocalPlay, playerCount, localFirstChoice]);
+  }, [recordLocalPlay, prepareLocalStart, playerCount, localFirstChoice]);
 
   const allowedPieces = useMemo(() => {
     if (!game) return [NEBULA_MONO_ID];
@@ -405,6 +435,58 @@ export function NebulaLinkGame() {
     if (next.gameOver) setLocalPhase("game-over");
   }, [phase, game, isOnline, online]);
 
+  // CPU の手番：ルーレットを回す → 形を置く（置けなければパス）
+  const localSnapshotRef = useStateRef(localGame);
+  const cpuSpinPending = useRef(false);
+  const chooseCpuMove = useCallback(
+    (snapshot: NebulaState | null, difficulty: CpuDifficulty) =>
+      snapshot ? chooseNebulaMove(snapshot, difficulty, cpuSeat) : null,
+    [cpuSeat]
+  );
+  const applyCpuMove = useCallback(
+    (snapshot: NebulaState | null, move: NebulaCpuMove) => {
+      if (!snapshot) return;
+      if (move.kind === "spin") {
+        cpuSpinPending.current = true;
+        setSpinning(true);
+        window.setTimeout(() => {
+          cpuSpinPending.current = false;
+          const next = applyNebulaSpinRoulette(snapshot);
+          if (next) setLocalGame(next);
+          setSpinning(false);
+        }, 600);
+        return;
+      }
+      const next =
+        move.kind === "pass"
+          ? applyNebulaPass(snapshot)
+          : applyNebulaPlace(snapshot, move.placement);
+      if (!next) return;
+      setNotice(move.kind === "pass" ? "CPUは置ける形がないためパスしました。" : null);
+      setSelectedPieceId(null);
+      setRotation(0);
+      setHoverIndex(null);
+      setLocalGame(next);
+      if (next.gameOver) setLocalPhase("game-over");
+    },
+    []
+  );
+  const cpuCanAct = useCallback(
+    (snapshot: NebulaState | null) =>
+      Boolean(snapshot && !snapshot.gameOver && snapshot.currentPlayer === cpuSeat) &&
+      !cpuSpinPending.current,
+    [cpuSeat]
+  );
+  useCpuTurnScheduler({
+    enabled: cpuThinking && localPhase === "playing",
+    difficulty: cpuDifficulty,
+    state: localGame,
+    stateRef: localSnapshotRef,
+    chooseMove: chooseCpuMove,
+    applyMove: applyCpuMove,
+    canActOnSnapshot: cpuCanAct,
+  });
+
   const winner = useMemo(() => {
     if (!game?.gameOver) return null;
     const w = nebulaWinners(game);
@@ -490,9 +572,9 @@ export function NebulaLinkGame() {
           })
         }
         onJoinRoom={online.handleJoin}
-        onStartLocal={() => {
+        onStartLocal={(kind) => {
           setMode("local");
-          startGame();
+          startGame(kind);
         }}
         loading={online.loading}
         error={online.error}
@@ -504,7 +586,21 @@ export function NebulaLinkGame() {
             onChange={setOnlinePlayerCount}
           />
         }
-        extra={
+        extra={(kind) =>
+          kind === "cpu" ? (
+            <>
+              <LocalCpuSetupExtra
+                kind={kind}
+                difficulty={cpuDifficulty}
+                onDifficultyChange={setCpuDifficulty}
+                humanSeat={humanSeatPreference}
+                onHumanSeatChange={setHumanSeatPreference}
+              />
+              <p className="text-xs text-fg-subtle">
+                CPU対戦は2人用です。先手は北、後手は南がホーム辺です。初手はホーム辺から、2手目以降は自分のブロックに角だけでつなぎます。
+              </p>
+            </>
+          ) : (
           <>
             <OnlinePlayerCountPicker
               value={playerCount as PlayerCountOption}
@@ -523,6 +619,7 @@ export function NebulaLinkGame() {
             />
             {setupHint}
           </>
+          )
         }
       />
     );
@@ -696,12 +793,19 @@ export function NebulaLinkGame() {
               ? "…"
               : isOnline
                 ? formatSeatLabel(online.players, game.currentPlayer)
-                : localSeatLabel(game.currentPlayer)
+                : localCpuTurnLabel(
+                    matchKind,
+                    game.currentPlayer as BinaryPlayer,
+                    humanSeat,
+                    localSeatLabel(game.currentPlayer)
+                  )
           }
           subtitleLines={2}
           stats={`ホーム辺：${homeEdgeLabel(home)} · 置ける手 ${legalMoves.length}`}
           action={
-            isOnline && !online.roomSyncReady
+            cpuThinking
+              ? "CPUの手番…"
+              : isOnline && !online.roomSyncReady
               ? "盤面を同期しています…"
               : isOnline && online.moveError
                 ? online.moveError

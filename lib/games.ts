@@ -138,7 +138,7 @@ const games: GameMeta[] = [
     playersMax: 4,
     durationMinutes: 10,
     complexity: "normal",
-    cpu: false,
+    cpu: true,
     team: false,
     tags: ["ボード", "心理戦"],
     rulesSummary: [
