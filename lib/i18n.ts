@@ -9,7 +9,7 @@ export type Locale = keyof typeof locales;
 
 export const englishGames = [
   "hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory",
-  "klondike", "spider", "mahjong-solitaire", "reversi", "checkers",
+  "klondike", "spider", "mahjong-solitaire", "reversi", "checkers", "number-read",
 ] as const;
 
 export function hasEnglishGame(slug: string) {

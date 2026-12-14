@@ -45,7 +45,7 @@ export function MindGameFeature({ picks }: { picks: ReturnType<typeof mindGamePi
                 </div>
                 <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-10">
                   <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-fg-muted">
-                    <span>同じ端末で2人</span>
+                    <span>同じ端末で{slug === "number-read" ? game.players : "2"}人</span>
                     {game.cpu && <CpuBadge />}
                     <GameRulesOnlineBadge slug={slug} />
                   </div>

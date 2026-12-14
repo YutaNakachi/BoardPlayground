@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from "next/image";
+import numberReadCover from "@/public/games/number-read/catalog-cover.webp";
 import monkMemoryCover from "@/public/games/monk-memory/catalog-cover.webp";
 import miniShogiCover from "@/public/games/mini-shogi/catalog-cover.webp";
 import ludoCover from "@/public/games/ludo/catalog-cover.webp";
@@ -303,6 +304,7 @@ function bannerGradient(game: GameMeta): string {
 }
 
 const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
+  "number-read": numberReadCover,
   "monk-memory": monkMemoryCover,
   "mini-shogi": miniShogiCover,
   "ludo": ludoCover,

@@ -20,7 +20,7 @@ export default async function EnglishRules({ params }: Props) {
   const { slug } = await params;
   const { game, rules } = englishGame(slug);
   const play = (
-    <RulesPlayLink slug={slug} locale="en" trackClick className="btn-primary btn-lg">
+    <RulesPlayLink slug={slug} locale="en" trackClick={game.listed} className="btn-primary btn-lg">
       Play {game.title}
     </RulesPlayLink>
   );
@@ -30,7 +30,7 @@ export default async function EnglishRules({ params }: Props) {
         <Link href="/en" className="inline-flex min-h-11 items-center text-fg-muted">← All games</Link>
         <h1 className="font-display text-3xl font-bold">How to play {game.title}</h1>
         <p className="text-accent">
-          {game.playersMax === 1 ? "1 player" : `${game.players} players`} · About {game.durationMinutes} min
+          {game.playersMax === 1 ? "1 player" : `${game.players.replace("〜", "–")} players`} · About {game.durationMinutes} min
         </p>
         <p>{game.description}</p>
         {play}
@@ -39,7 +39,7 @@ export default async function EnglishRules({ params }: Props) {
         </div>
         {play}
       </article>
-      <JsonLd data={gameJsonLd(game, { locale: "en" })} />
+      {game.listed && <JsonLd data={gameJsonLd(game, { locale: "en" })} />}
     </PageContainer>
   );
 }
