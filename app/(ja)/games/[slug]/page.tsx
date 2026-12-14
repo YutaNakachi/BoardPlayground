@@ -12,6 +12,7 @@ import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   CATEGORY_INDEX_PATH,
+  MIND_GAME_PATH,
   categoryPath,
   getOriginCategory,
   getRelatedGames,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/game-seo";
 import {
   getAllGames,
+  getGameBySlug,
   getAllRegisteredGames,
   getRegisteredGameBySlug,
 } from "@/lib/games";
@@ -169,6 +171,22 @@ export default async function GameDetailPage({ params }: Props) {
         </RulesPlayLink>
       ) : (
         <p className="text-fg-muted">プレイ実装は準備中です。</p>
+      )}
+
+      {game.listed && game.tags.includes("心理戦") && (
+        <aside className="mt-8 rounded-2xl border border-surface-border bg-surface-raised px-5 py-3">
+          {slug === "jirai-glico" && getGameBySlug("monk-memory") && (
+            <p className="mt-2 text-fg-muted">
+              隠れた地雷を読んだら、次は伏せ札の坊主を見抜ける？
+              <Link href="/games/monk-memory" className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+                坊主宣言のルールを見る
+              </Link>
+            </p>
+          )}
+          <Link href={MIND_GAME_PATH} className="inline-flex min-h-11 items-center font-bold text-accent hover:underline">
+            頭脳戦・心理戦ゲーム特集で次の勝負を探す →
+          </Link>
+        </aside>
       )}
 
       {related.length > 0 ? (

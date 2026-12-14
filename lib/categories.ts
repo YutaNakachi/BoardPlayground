@@ -88,9 +88,9 @@ const TAG_INTRO: Record<GameTag, { heading: string; intro: string }> = {
       "サイコロを振ってコマを進め、ゴールを目指すゲームです。運とちょっとした作戦で、年齢を問わず盛り上がれます。",
   },
   心理戦: {
-    heading: "心理戦・かけひきが熱いゲーム",
+    heading: "頭脳戦・心理戦ゲーム特集",
     intro:
-      "相手の狙いを読んだり、裏をかいたりするかけひきが中心のゲームです。友だちや家族との対戦で特に盛り上がります。",
+      "漫画や小説で見たような頭脳戦を、今度は自分の手で。友だちと2人で読み合うもよし、1人でCPUに挑むもよし。気になる駆け引きを選んでみよう。",
   },
   運要素: {
     heading: "運も味方につけるゲーム",
@@ -234,7 +234,9 @@ const TAG_CATEGORIES: readonly CategoryDef[] = (
   group: "tag" as const,
   label: tag,
   heading: TAG_INTRO[tag].heading,
-  description: `${TAG_INTRO[tag].heading}の無料ゲーム一覧。${TAG_INTRO[tag].intro}`,
+  description: tag === "心理戦"
+    ? "地雷グリコ、坊主宣言、キング＆スパイなど、2人で遊べる頭脳戦・心理戦ゲームを特集。相手の手を読む場面から選んで、登録不要の無料ブラウザゲームで対戦。CPU対戦やオンライン対戦に対応したゲームも紹介します。"
+    : `${TAG_INTRO[tag].heading}の無料ゲーム一覧。${TAG_INTRO[tag].intro}`,
   intro: [TAG_INTRO[tag].intro, COMMON_FOOTER],
   match: (game: GameMeta) => game.tags.includes(tag),
 }));
@@ -248,6 +250,7 @@ export function categoryPath(key: string): string {
 }
 
 export const SOLO_CATEGORY_PATH = categoryPath("solo");
+export const MIND_GAME_PATH = categoryPath(TAG_CATEGORY_KEY.心理戦);
 
 /** 定義済みカテゴリ全件（該当ゲーム0件も含む） */
 export function getAllCategoryDefs(): readonly CategoryDef[] {
