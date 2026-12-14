@@ -327,6 +327,9 @@ export function NumberReadGame() {
           </div>
         ) : seat.hand ? (
           <ChooseCard hand={seat.hand} canLie={seat.bluff} send={send} />
+        ) : final && !seat.card ? (
+          // 決勝で手札も伏せ札も無いのは同期の途中だけ。6票がそろわないので予想は出さない。
+          <p className={`${panel} text-center text-sm text-fg-muted`}>{en ? "Syncing…" : "同期中…"}</p>
         ) : (
           <VotePanel cards={cards}
             others={seats.filter(s => s.id !== seat.id).map(s => ({ label: label(s), last: s.last }))}
