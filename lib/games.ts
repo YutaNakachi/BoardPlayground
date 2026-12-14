@@ -59,6 +59,27 @@ export type GameMeta = {
 
 const games: GameMeta[] = [
   {
+    slug: "number-read",
+    title: "平均の裏側",
+    description: "数字を秘密に選んで、6票の平均の8割を狙う心理戦。決勝は伏せ札の大小を一度だけ偽れます。",
+    origin: "original",
+    players: "1〜5",
+    playersMin: 1,
+    playersMax: 5,
+    durationMinutes: 10,
+    complexity: "normal",
+    cpu: true,
+    team: false,
+    tags: ["心理戦", "カード", "運要素"],
+    rulesSummary: [
+      "0〜100の整数を選び、全員の投票と数字カードを合わせた6票の平均の80%を狙います。",
+      "予選は的から最も遠い人がライフを失い、残り2人で決勝へ。決勝だけでも遊べます。",
+      "決勝では札の大小を1人1回だけ偽れます。的に近い方が1勝、2勝先取です。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "monk-memory",
     title: "坊主宣言",
     description:

@@ -12,6 +12,7 @@ export const home = {
 };
 
 export const gameCopy: Record<string, [title: string, summary: string] | undefined> = {
+  "number-read": ["Read the Room", "Predict 80% of the average of six votes. In the final, you can lie once about your hidden card."],
   "monk-memory": ["Call the Monk", "Match pairs of crests. Reveal a monk and lose points, or call his spot first to earn three."],
   "nebula-link": ["Nebula Link", "Fit blocks together to trap the star core on your side of the board."],
   "senkai-senki": ["Turret Tactics", "Outmaneuver the other team and capture its command tank."],

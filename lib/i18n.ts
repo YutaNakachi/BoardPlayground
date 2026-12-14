@@ -13,7 +13,8 @@ export const englishGames = [
 ] as const;
 
 export function hasEnglishGame(slug: string) {
-  return englishGames.some(key => key === slug);
+  // 未掲載の翻訳も直リンクで試せる。公開一覧とサイトマップは掲載ゲームのみ。
+  return slug === "number-read" || englishGames.some(key => key === slug);
 }
 
 export function gamePaths(section: "games" | "play", slug: string) {
