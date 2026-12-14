@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { ELEMENT_LABEL } from "@/lib/play/limited-element/labels";
+import { ELEMENT_LABEL, ELEMENT_LABEL_EN } from "@/lib/play/limited-element/labels";
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   ELEMENT_KINDS,
   type ElementHand,
@@ -23,10 +24,11 @@ const DIGITS = [
 ];
 
 function LedNumber({ value, decreased }: { value: number; decreased: boolean }) {
+  const en = useEnglish();
   return (
     <svg
       role="img"
-      aria-label={`${value}枚`}
+      aria-label={en ? `${value} cards` : `${value}枚`}
       viewBox="0 0 23 14"
       className={`le-led-digits ${decreased ? "le-led-decrease" : ""}`}
     >
@@ -64,6 +66,7 @@ export function LimitedElementBoard({
   state, board, previousBoard, seatLabel, revealing, revealed, settled, starTransfer,
   onlineReady,
 }: Props) {
+  const en = useEnglish();
   const finished = state.phase === "game-over";
   const reveal = settled || finished ? state.lastReveal : null;
   const pair = state.activePair ?? reveal?.pair;
@@ -74,18 +77,23 @@ export function LimitedElementBoard({
   const from = reveal?.loser != null ? seatPoints[reveal.loser] : null;
   const to = reveal?.winner != null ? seatPoints[reveal.winner] : null;
   const humanResult = state.result?.human;
-  const verdict = humanResult
-    ? humanResult.eliminated ? "脱落" : humanResult.survived ? "生き残り" : "生存（星3つ未満）"
-    : state.result?.draw ? "引き分け"
-      : state.result?.winners.map((seat) => `${seatLabel(seat)}の${onlineReady ? "勝ち" : "勝利"}`).join("・");
+  const verdict = en
+    ? humanResult
+      ? humanResult.eliminated ? "Out" : humanResult.survived ? "Survived" : "Still in (under 3 stars)"
+      : state.result?.draw ? "Draw"
+        : state.result?.winners.map((seat) => `${seatLabel(seat)} wins`).join(" & ")
+    : humanResult
+      ? humanResult.eliminated ? "脱落" : humanResult.survived ? "生き残り" : "生存（星3つ未満）"
+      : state.result?.draw ? "引き分け"
+        : state.result?.winners.map((seat) => `${seatLabel(seat)}の${onlineReady ? "勝ち" : "勝利"}`).join("・");
 
   return (
     <div className="space-y-2">
-      <section className="le-led" aria-label="公開・残り枚数">
-        <span className="le-led-title">公開残数</span>
+      <section className="le-led" aria-label={en ? "Cards left in play" : "公開・残り枚数"}>
+        <span className="le-led-title">{en ? "Cards left" : "公開残数"}</span>
         {ELEMENT_KINDS.map((kind) => (
           <div key={kind} className="le-led-cell">
-            <span>{ELEMENT_LABEL[kind]}</span>
+            <span>{en ? ELEMENT_LABEL_EN[kind] : ELEMENT_LABEL[kind]}</span>
             <LedNumber key={board[kind]} value={board[kind]} decreased={previousBoard !== null && board[kind] < previousBoard[kind]} />
           </div>
         ))}
@@ -113,14 +121,14 @@ export function LimitedElementBoard({
               data-eliminated={player.eliminated}
               style={{ left: `${x}%`, top: `${y}%` }}
             >
-              <span>{seatLabel(seat)}{player.eliminated ? "・脱落" : state.byeSeat === seat ? "・休み" : ""}</span>
-              <span className="le-seat-stars"><StarBadge /> <span>星{player.stars}</span></span>
-              {total !== null && <span className="le-seat-total">残り{total}枚</span>}
+              <span>{seatLabel(seat)}{player.eliminated ? (en ? " · out" : "・脱落") : state.byeSeat === seat ? (en ? " · bye" : "・休み") : ""}</span>
+              <span className="le-seat-stars"><StarBadge /> <span>{en ? `${player.stars}` : `星${player.stars}`}</span></span>
+              {total !== null && <span className="le-seat-total">{en ? `${total} cards` : `残り${total}枚`}</span>}
             </div>
           );
         })}
 
-        <div className="le-field" aria-label="勝負の場">
+        <div className="le-field" aria-label={en ? "Showdown area" : "勝負の場"}>
           {pair && ([pair.a, pair.b] as const).map((seat, index) => {
             const committed = onlineReady?.[seat] ?? (state.commits?.[seat] !== undefined);
             // 公開時刻までカードの種類を描画に渡さない。

@@ -7,6 +7,8 @@ import { PlayModeLocalOnlineTabs } from "@/components/play/shared/PlayModeLocalO
 import { useJiraiReveal } from "@/components/play/jirai-glico/useJiraiReveal";
 import { JiraiGlicoOnlineMatch } from "@/components/play/jirai-glico/JiraiGlicoOnlineMatch";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { localSeatLabel } from "@/lib/local-seat-label";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -52,6 +54,9 @@ import {
 } from "@/lib/play/jirai-glico";
 import { playSfx, resolveOutcomeSfx } from "@/lib/sfx";
 
+const GAME_DESCRIPTION_EN =
+  "A rock paper scissors race up a 46-step stairway, inspired by a Japanese mystery novel. Hide three traps first. The winning hand climbs, and landing on your rival’s trap sends you back down.";
+
 const GAME_DESCRIPTION =
   "青崎有吾の小説『地雷グリコ』に登場する階段のじゃんけん勝負。先に地雷を伏せて置き、勝った手が進む。相手の地雷に止まると下がる。";
 
@@ -69,16 +74,23 @@ const REASONS = {
   limit: `${MAX_ROUNDS}回の勝負で決着がつかず、段の高さで判定しました。`,
 } as const;
 
+const REASONS_EN = {
+  goal: "Reached step 46.",
+  limit: `No one reached the top in ${MAX_ROUNDS} rounds, so the higher step wins.`,
+} as const;
+
 function playerName(
   seat: PlayerId,
   isCpuMatch: boolean,
-  humanSeat: PlayerId
+  humanSeat: PlayerId,
+  en = false
 ): string {
-  if (!isCpuMatch) return localSeatLabel(seat);
-  return seat === humanSeat ? "あなた" : "CPU";
+  if (!isCpuMatch) return en ? englishLabel(localSeatLabel(seat)) : localSeatLabel(seat);
+  return seat === humanSeat ? (en ? "You" : "あなた") : "CPU";
 }
 
 export function JiraiGlicoGame() {
+  const en = useEnglish();
   useSfxUnlock();
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
   const online = useOnlineRoom("jirai-glico");
@@ -256,7 +268,7 @@ export function JiraiGlicoGame() {
         }
 
         if (event?.winner === null) {
-          setNotice("あいこ · やり直し");
+          setNotice(en ? "Tie · play again" : "あいこ · やり直し");
           setActiveSeat(isCpuMatch ? humanSeat : 0);
           setPhase(isCpuMatch ? "duel-pick" : "duel-handoff");
           return;
@@ -269,7 +281,7 @@ export function JiraiGlicoGame() {
 
       animateReveal(snapshot, next, afterReveal);
     },
-    [animateReveal, humanSeat, isCpuMatch]
+    [animateReveal, humanSeat, isCpuMatch, en]
   );
 
   const confirmHand = useCallback(() => {
@@ -361,8 +373,8 @@ export function JiraiGlicoGame() {
   if (phase === "setup" && onlineEnabled && playMode.mode === "online") {
     return (
       <OnlineSetupPanel
-        title="地雷グリコ"
-        description={GAME_DESCRIPTION}
+        title={en ? "Stairway Traps" : "地雷グリコ"}
+        description={en ? GAME_DESCRIPTION_EN : GAME_DESCRIPTION}
         mode="online"
         onModeChange={(mode) => setPlayMode({ mode })}
         onlineSupported
@@ -378,7 +390,7 @@ export function JiraiGlicoGame() {
 
   if (phase === "setup") {
     return (
-      <PlaySetupCard title="地雷グリコ" description={GAME_DESCRIPTION}>
+      <PlaySetupCard title={en ? "Stairway Traps" : "地雷グリコ"} description={en ? GAME_DESCRIPTION_EN : GAME_DESCRIPTION}>
         <PlayModeLocalOnlineTabs mode="local" onModeChange={(mode) => setPlayMode({ mode })} onlineSupported={onlineEnabled} onlineCapable onlineStatusLoading={backendLoading} />
         <div className="flex w-full flex-col items-center gap-3">
           <div className={`w-full max-w-[19rem] ${setupKind === "cpu" ? "hidden sm:block" : ""}`}>
@@ -392,9 +404,9 @@ export function JiraiGlicoGame() {
         </div>
         {setupKind === "cpu" && (
           <>
-            <PlaySetupSection label="CPUの強さ">
+            <PlaySetupSection label={en ? "CPU difficulty" : "CPUの強さ"}>
               <div className="flex justify-center gap-2">
-                {([["easy", "弱"], ["normal", "普通"]] as const).map(
+                {(en ? ([["easy", "Easy"], ["normal", "Normal"]] as const) : ([["easy", "弱"], ["normal", "普通"]] as const)).map(
                   ([value, label]) => (
                     <button
                       key={value}
@@ -417,7 +429,7 @@ export function JiraiGlicoGame() {
           </>
         )}
         <button className="btn-primary btn-lg" type="button" onClick={startGame}>
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       </PlaySetupCard>
     );
@@ -426,14 +438,14 @@ export function JiraiGlicoGame() {
   if (phase === "mine-handoff") {
     return (
       <HandoffGate
-        eyebrow="地雷配置"
-        title={`${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
-        description="端末を渡したら、地雷を置く準備ができてから開始してください。相手に画面を見せないでください。"
+        eyebrow={en ? "Hide traps" : "地雷配置"}
+        title={en ? `${playerName(activeSeat, isCpuMatch, humanSeat, true)}’s turn` : `${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
+        description={en ? "Pass the device, then start when you are ready to hide your traps. Keep the screen away from your rival." : "端末を渡したら、地雷を置く準備ができてから開始してください。相手に画面を見せないでください。"}
         onContinue={() => {
           setDraftMines([]);
           setPhase("mine-place");
         }}
-        continueLabel="配置を開始"
+        continueLabel={en ? "Hide traps" : "配置を開始"}
       />
     );
   }
@@ -441,16 +453,16 @@ export function JiraiGlicoGame() {
   if (phase === "duel-handoff") {
     return (
       <HandoffGate
-        eyebrow={`勝負 ${state.round}/${MAX_ROUNDS} · ${state.positions[0]}段 vs ${state.positions[1]}段`}
-        title={`${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
-        description="端末を渡したら、手を選ぶ準備ができてから開始してください。相手に画面を見せないでください。"
+        eyebrow={en ? `Round ${state.round}/${MAX_ROUNDS} · step ${state.positions[0]} vs ${state.positions[1]}` : `勝負 ${state.round}/${MAX_ROUNDS} · ${state.positions[0]}段 vs ${state.positions[1]}段`}
+        title={en ? `${playerName(activeSeat, isCpuMatch, humanSeat, true)}’s turn` : `${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
+        description={en ? "Pass the device, then start when you are ready to pick a hand. Keep the screen away from your rival." : "端末を渡したら、手を選ぶ準備ができてから開始してください。相手に画面を見せないでください。"}
         onContinue={startDuelPick}
-        continueLabel="手を選ぶ"
+        continueLabel={en ? "Pick a hand" : "手を選ぶ"}
       />
     );
   }
 
-  const label = (seat: PlayerId) => playerName(seat, isCpuMatch, humanSeat);
+  const label = (seat: PlayerId) => playerName(seat, isCpuMatch, humanSeat, en);
   const faceUp = animation?.faceUp ?? true;
   const bannerSeat =
     phase === "reveal" && faceUp
@@ -461,34 +473,36 @@ export function JiraiGlicoGame() {
   if (phase === "mine-place") {
     action =
       draftMines.length < MINE_COUNT
-        ? `地雷を選ぶ（${draftMines.length}/${MINE_COUNT}）`
-        : "確定してください";
+        ? (en ? `Choose traps (${draftMines.length}/${MINE_COUNT})` : `地雷を選ぶ（${draftMines.length}/${MINE_COUNT}）`)
+        : (en ? "Confirm your traps" : "確定してください");
   } else if (phase === "duel-pick") {
     action =
       isCpuMatch && committed[humanSeat] !== null
-        ? "CPUが選択中…"
+        ? (en ? "CPU is choosing…" : "CPUが選択中…")
         : pickedHand
-          ? "確定してください"
-          : "手を選ぶ";
+          ? (en ? "Confirm your hand" : "確定してください")
+          : (en ? "Pick a hand" : "手を選ぶ");
   } else if (phase === "reveal") {
-    action = "公開中…";
+    action = en ? "Revealing…" : "公開中…";
   }
 
   const positions = animation?.positions ?? state.positions;
   const firstStatsSeat = isCpuMatch ? humanSeat : 0;
   const secondStatsSeat = firstStatsSeat === 0 ? 1 : 0;
-  const stats = `${label(firstStatsSeat)} ${Math.min(positions[firstStatsSeat], GOAL_STEP)}段・${label(secondStatsSeat)} ${Math.min(positions[secondStatsSeat], GOAL_STEP)}段`;
+  const stats = en
+    ? `${label(firstStatsSeat)} step ${Math.min(positions[firstStatsSeat], GOAL_STEP)} · ${label(secondStatsSeat)} step ${Math.min(positions[secondStatsSeat], GOAL_STEP)}`
+    : `${label(firstStatsSeat)} ${Math.min(positions[firstStatsSeat], GOAL_STEP)}段・${label(secondStatsSeat)} ${Math.min(positions[secondStatsSeat], GOAL_STEP)}段`;
   const event = phase === "reveal" ? state.lastEvent : null;
   const revealed = animation?.revealed ?? state.revealed;
   const goal = state.result?.reason === "goal" && positions.some((step) => step >= GOAL_STEP);
   const roundNotice = event && faceUp
     ? event.winner === null
-      ? "あいこ"
+      ? (en ? "Tie" : "あいこ")
       : explodeStep !== null || (!animation && event.hitOpponentMine)
-        ? `地雷！${event.finalStep}段へ後退`
+        ? (en ? `Trap! Back to step ${event.finalStep}` : `地雷！${event.finalStep}段へ後退`)
         : event.revealedOwnMine && positions[event.winner] === event.finalStep
-          ? "自分の地雷を公開"
-          : `${label(event.winner)}の勝ち`
+          ? (en ? "Own trap revealed" : "自分の地雷を公開")
+          : (en ? `${label(event.winner)} wins` : `${label(event.winner)}の勝ち`)
     : undefined;
   return (
     <div className="mx-auto max-w-[35rem] space-y-2">
@@ -504,8 +518,10 @@ export function JiraiGlicoGame() {
           draw={state.result.winner === null}
           details={
             <p className="text-fg-muted">
-              {REASONS[state.result.reason]}（{state.positions[0]}段 vs{" "}
-              {state.positions[1]}段）
+              {en
+                ? `${REASONS_EN[state.result.reason]} (step ${state.positions[0]} vs ${state.positions[1]})`
+                : <>{REASONS[state.result.reason]}（{state.positions[0]}段 vs{" "}
+              {state.positions[1]}段）</>}
             </p>
           }
           onReplay={replay}
@@ -530,6 +546,7 @@ export function JiraiGlicoGame() {
         goal={goal}
         jumping={animation?.jumping}
         falling={animation?.falling}
+        playerLabels={en ? [label(0), label(1)] : undefined}
       />
 
       {phase === "mine-place" && (
@@ -545,7 +562,7 @@ export function JiraiGlicoGame() {
             disabled={draftMines.length !== MINE_COUNT}
             onClick={confirmMines}
           >
-            地雷を確定
+            {en ? "Confirm traps" : "地雷を確定"}
           </button>
         </div>
       )}
@@ -577,7 +594,7 @@ export function JiraiGlicoGame() {
               disabled={pickedHand === null}
               onClick={confirmHand}
             >
-              この手で確定
+              {en ? "Play this hand" : "この手で確定"}
             </button>
           </div>
         )}

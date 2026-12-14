@@ -1,5 +1,6 @@
 import { GOAL_STEP, type RevealedMine } from "@/lib/play/jirai-glico";
 import styles from "./jirai.module.css";
+import { useEnglish } from "@/hooks/useEnglish";
 
 type Props = {
   positions: readonly [number, number];
@@ -22,12 +23,14 @@ function point(step: number) {
   return { x: 102 + 342 * progress, y: 324 - 233 * progress, w: 74 - 43 * progress };
 }
 
-export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, goal, jumping, falling, playerLabels = ["先手", "後手"], mineLabels }: Props) {
+export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, goal, jumping, falling, playerLabels: labelsProp, mineLabels }: Props) {
+  const en = useEnglish();
+  const playerLabels = labelsProp ?? (en ? ["First", "Second"] : ["先手", "後手"]);
   const id = SVG_ID;
   const blast = explodeStep == null ? null : point(explodeStep);
   return (
     <svg viewBox="0 0 560 352" className="block w-full rounded-2xl border border-surface-border"
-      role="img" aria-label={`神社の石段。${playerLabels[0]}${Math.min(positions[0], GOAL_STEP)}段、${playerLabels[1]}${Math.min(positions[1], GOAL_STEP)}段`}>
+      role="img" aria-label={en ? `Shrine stairway. ${playerLabels[0]} on step ${Math.min(positions[0], GOAL_STEP)}, ${playerLabels[1]} on step ${Math.min(positions[1], GOAL_STEP)}` : `神社の石段。${playerLabels[0]}${Math.min(positions[0], GOAL_STEP)}段、${playerLabels[1]}${Math.min(positions[1], GOAL_STEP)}段`}>
       <defs>
         <linearGradient id={id + "sky"} x2="0%" y2="100%">
           <stop stopColor="hsl(240 26% 17%)" />
@@ -93,7 +96,7 @@ export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, g
         {ownMines.map((step) => {
           const { x, y } = point(step);
           return <path key={step} d={`M${x} ${y - 4}l6 5-6 5-6-5Z`} fill="hsl(38 94% 74%)" stroke="hsl(20 32% 25%)">
-            {mineLabels && <title>{`あなたの地雷：${step}段`}</title>}
+            {mineLabels && <title>{en ? `Your trap: step ${step}` : `あなたの地雷：${step}段`}</title>}
           </path>;
         })}
         {revealed.map((mine) => {
@@ -101,7 +104,7 @@ export function JiraiGlicoStairs({ positions, ownMines, revealed, explodeStep, g
           const cx = x + (mine.owner === 0 ? -10 : 10);
           return <ellipse key={`${mine.owner}-${mine.step}`} cx={cx} cy={y + 2}
             rx={mine.disabled ? 9 : 5} ry="3.5" fill={mine.disabled ? "hsl(270 9% 15%)" : "hsl(38 90% 76%)"}>
-            {mineLabels && <title>{`${mineLabels[mine.owner]}の地雷：${mine.step}段`}</title>}
+            {mineLabels && <title>{en ? `${mineLabels[mine.owner]}’s trap: step ${mine.step}` : `${mineLabels[mine.owner]}の地雷：${mine.step}段`}</title>}
           </ellipse>;
         })}
         {positions.map((step, player) => {

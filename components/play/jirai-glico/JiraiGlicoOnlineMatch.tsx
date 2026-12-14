@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
 import type { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
+  const en = useEnglish();
   const [draft, setDraft] = useState<number[]>([]);
   const [hand, setHand] = useState<JankenHand | null>(null);
   const [showcase, setShowcase] = useState<JiraiGlicoOnlineState | null>(null);
@@ -40,7 +42,7 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
   const opponent = seat === 0 ? 1 : 0;
   const names = [getSeatDisplayName(online.players, 0), getSeatDisplayName(online.players, 1)] as const;
   const mineLabels: [string, string] = [...names];
-  mineLabels[seat] = "あなた";
+  mineLabels[seat] = en ? "You" : "あなた";
   const placing = state.phase === "placement";
   const confirmed = state.committedReady[seat];
   const opponentReady = state.committedReady[opponent];
@@ -51,15 +53,15 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
   const event = showcase?.lastEvent;
   const displayEvent = animation?.faceUp === false ? null : event;
   const bannerSeat = choosing || showcase ? seat : opponent;
-  const action = showcase ? "公開中…" : confirmed
-    ? "相手の選択待ち"
-    : placing ? `地雷を選ぶ（${draft.length}/${MINE_COUNT}）` : "手を選ぶ";
+  const action = showcase ? (en ? "Revealing…" : "公開中…") : confirmed
+    ? (en ? "Waiting for your rival" : "相手の選択待ち")
+    : placing ? (en ? `Choose traps (${draft.length}/${MINE_COUNT})` : `地雷を選ぶ（${draft.length}/${MINE_COUNT}）`) : (en ? "Pick a hand" : "手を選ぶ");
   const eventNotice = displayEvent
-    ? displayEvent.winner === null ? "あいこ"
-      : explodeStep !== null ? `地雷！${displayEvent.finalStep}段へ後退`
+    ? displayEvent.winner === null ? (en ? "Tie" : "あいこ")
+      : explodeStep !== null ? (en ? `Trap! Back to step ${displayEvent.finalStep}` : `地雷！${displayEvent.finalStep}段へ後退`)
         : displayEvent.revealedOwnMine && positions[displayEvent.winner] === displayEvent.finalStep
-          ? `${mineLabels[displayEvent.winner]}の地雷を公開`
-          : `${names[displayEvent.winner]}の勝ち`
+          ? (en ? `${mineLabels[displayEvent.winner]}’s own trap revealed` : `${mineLabels[displayEvent.winner]}の地雷を公開`)
+          : (en ? `${names[displayEvent.winner]} wins` : `${names[displayEvent.winner]}の勝ち`)
     : undefined;
 
   function submit(move: MovePayload) {
@@ -78,8 +80,8 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           sfxSeat={seat}
           details={
             <p>{state.result.reason === "goal" && state.result.winner !== null
-              ? `${names[state.result.winner]}がゴールに到達しました。`
-              : "規定の手数が終了し、進んだ段数で結果が決まりました。"}</p>
+              ? (en ? `${names[state.result.winner]} reached the top.` : `${names[state.result.winner]}がゴールに到達しました。`)
+              : (en ? "The round limit was reached, so the higher step decides." : "規定の手数が終了し、進んだ段数で結果が決まりました。")}</p>
           }
           {...getOnlineResultReplayProps(true, online, () => online.handleRematch(), online.handleLeave)}
         />
@@ -89,9 +91,11 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           playerIndex={bannerSeat}
           playerLabel={names[bannerSeat]}
           showTurnPhrase={false}
-          stats={placing ? undefined : `あなた ${Math.min(positions[seat], GOAL_STEP)}段・${names[opponent]} ${Math.min(positions[opponent], GOAL_STEP)}段`}
+          stats={placing ? undefined : en
+            ? `You step ${Math.min(positions[seat], GOAL_STEP)} · ${names[opponent]} step ${Math.min(positions[opponent], GOAL_STEP)}`
+            : `あなた ${Math.min(positions[seat], GOAL_STEP)}段・${names[opponent]} ${Math.min(positions[opponent], GOAL_STEP)}段`}
           action={action}
-          notice={online.moveError ?? eventNotice ?? (opponentReady ? "相手は選択済み" : undefined)}
+          notice={online.moveError ?? eventNotice ?? (opponentReady ? (en ? "Your rival is ready" : "相手は選択済み") : undefined)}
           myTurn={choosing && !online.movePending}
         />
       )}
@@ -118,7 +122,7 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           <button type="button" className="btn-primary btn-md min-h-11"
             disabled={online.movePending || draft.length !== MINE_COUNT}
             onClick={() => submit({ type: "jirai-mines", steps: draft })}>
-            地雷を確定
+            {en ? "Confirm traps" : "地雷を確定"}
           </button>
         </div>
       )}
@@ -137,7 +141,7 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
           <button type="button" className="btn-primary btn-md min-h-11"
             disabled={online.movePending || hand === null}
             onClick={() => { if (hand) submit({ type: "jirai-hand", hand }); }}>
-            この手で確定
+            {en ? "Play this hand" : "この手で確定"}
           </button>
         </div>
       )}

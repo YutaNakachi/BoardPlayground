@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   domeRise,
   type ChipSize,
@@ -411,6 +412,7 @@ const GLASS_CSS = `
 `;
 
 export function OverheatGlass({ state, label }: Props) {
+  const en = useEnglish();
   const rawId = useId().replace(/:/g, "");
   const id = (name: string) => `overheat-${rawId}-${name}`;
   const url = (name: string) => `url(#${id(name)})`;
@@ -1071,7 +1073,7 @@ export function OverheatGlass({ state, label }: Props) {
           </svg>
         </div>
       </div>
-      <p className="sr-only">水位と上限の数字は出しません。</p>
+      <p className="sr-only">{en ? "The water level and the overflow limit are never shown as numbers." : "水位と上限の数字は出しません。"}</p>
     </div>
   );
 }

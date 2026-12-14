@@ -30,7 +30,7 @@ export default async function EnglishRules({ params }: Props) {
         <Link href="/en" className="inline-flex min-h-11 items-center text-fg-muted">← All games</Link>
         <h1 className="font-display text-3xl font-bold">How to play {game.title}</h1>
         <p className="text-accent">
-          {game.playersMax === 1 ? "1 player" : `${game.players.replace("〜", "–")} players`} · About {game.durationMinutes} min
+          {game.playersMax === 1 ? "1 player" : `${game.players.replace("〜", "–").replace("・", " or ")} players`} · About {game.durationMinutes} min
         </p>
         <p>{game.description}</p>
         {play}

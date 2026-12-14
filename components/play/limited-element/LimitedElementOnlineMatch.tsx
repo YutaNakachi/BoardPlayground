@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { TurnBanner } from "@/components/play/shared/TurnBanner";
@@ -28,6 +29,7 @@ type Showcase = {
 };
 
 export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
+  const en = useEnglish();
   useSfxUnlock();
   const [picked, setPicked] = useState<ElementKind | null>(null);
   const [showcase, setShowcase] = useState<Showcase | null>(null);
@@ -73,8 +75,8 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
   const frame = showcase ? settled ? showcase.after : showcase.before : state;
   const reveal = showcase?.after.lastReveal;
   const notice = settled && reveal
-    ? reveal.winner === null ? "あいこ" : `${name(reveal.winner)}の勝ち`
-    : state.committedReady[opponent] ? "相手は選択済み" : undefined;
+    ? reveal.winner === null ? (en ? "Tie" : "あいこ") : (en ? `${name(reveal.winner)} wins` : `${name(reveal.winner)}の勝ち`)
+    : state.committedReady[opponent] ? (en ? "Your rival is ready" : "相手は選択済み") : undefined;
 
   return (
     <div className="le-scene mx-auto w-full max-w-lg space-y-2 sm:space-y-3" style={{
@@ -86,7 +88,7 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
         <ResultPanel
           variant="inline"
           winners={state.result.winners}
-          winnersLabel={state.result.winners.map(name).join("・")}
+          winnersLabel={state.result.winners.map(name).join(en ? " & " : "・")}
           draw={state.result.draw}
           sfxSeat={seat}
           {...getOnlineResultReplayProps(true, online, () => online.handleRematch(), online.handleLeave)}
@@ -97,8 +99,8 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
           playerIndex={bannerSeat}
           playerLabel={name(bannerSeat)}
           showTurnPhrase={false}
-          stats={`勝負 ${showcase?.before.round ?? state.round}/${state.maxRounds}`}
-          action={showcase ? "公開中" : confirmed ? "相手の選択待ち" : "カードを選ぶ"}
+          stats={en ? `Hand ${showcase?.before.round ?? state.round}/${state.maxRounds}` : `勝負 ${showcase?.before.round ?? state.round}/${state.maxRounds}`}
+          action={showcase ? (en ? "Revealing" : "公開中") : confirmed ? (en ? "Waiting for your rival" : "相手の選択待ち") : (en ? "Choose a card" : "カードを選ぶ")}
           notice={online.moveError ?? notice}
           myTurn={choosing && !online.movePending}
         />
@@ -116,7 +118,7 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
         board={frame.totals}
         previousBoard={settled ? showcase.before.totals : null}
         onlineReady={showcase ? [true, true] : state.committedReady}
-        seatLabel={(player) => formatSeatLabel(online.players, player, player === seat ? "あなた" : undefined)}
+        seatLabel={(player) => formatSeatLabel(online.players, player, player === seat ? (en ? "You" : "あなた") : undefined)}
         revealing={!!showcase}
         revealed={!!showcase && showcase.stage !== "flipping"}
         settled={settled}
@@ -139,7 +141,7 @@ export function LimitedElementOnlineMatch({ online, state, seat }: Props) {
                   playSfx("card-flip");
                   void online.handleMove({ type: "limited-element-commit", kind: picked })?.catch(() => undefined);
                 }}>
-                確定
+                {en ? "Confirm" : "確定"}
               </button>
             </div>
           )}

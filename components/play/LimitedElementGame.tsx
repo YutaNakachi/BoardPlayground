@@ -39,6 +39,7 @@ import {
   type LimitedCpuDifficulty,
 } from "@/lib/play/limited-element/ai";
 import { playerDisplayName } from "@/lib/play/limited-element/labels";
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   applyReveal,
   commitPlay,
@@ -56,6 +57,9 @@ import type {
 
 type Phase = "setup" | "handoff" | "playing" | "game-over";
 
+const GAME_DESCRIPTION_EN =
+  "A card duel based on a limited rock paper scissors game from a Japanese gambling manga. Each player has four Rock, four Scissors and four Paper cards plus three stars. Win a hand to take a star from your rival.";
+
 const GAME_DESCRIPTION =
   "漫画『賭博黙示録カイジ』に登場する限定ジャンケンをもとにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。";
 
@@ -65,6 +69,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function LimitedElementGame() {
+  const en = useEnglish();
   const { playMode, recordLocalPlay, setPlayMode } = usePlayPage();
   const online = useOnlineRoom("limited-element");
   const { onlineEnabled, backendLoading } = usePlayStats();
@@ -101,8 +106,9 @@ export function LimitedElementGame() {
       playerDisplayName(seat, gameMode, {
         humanSeat,
         isCpuMatch: gameMode === "duel" && setupKind === "cpu",
+        en,
       }),
-    [gameMode, humanSeat, setupKind]
+    [gameMode, humanSeat, setupKind, en]
   );
 
   const resetToSetup = useCallback(() => {
@@ -306,8 +312,8 @@ export function LimitedElementGame() {
   if (phase === "setup" && onlineEnabled && playMode.mode === "online") {
     return (
       <OnlineSetupPanel
-        title="限定ジャンケン"
-        description={GAME_DESCRIPTION}
+        title={en ? "Limited Rock Paper Scissors" : "限定ジャンケン"}
+        description={en ? GAME_DESCRIPTION_EN : GAME_DESCRIPTION}
         mode="online"
         onModeChange={(mode) => setPlayMode({ mode })}
         onlineSupported
@@ -323,19 +329,19 @@ export function LimitedElementGame() {
 
   if (phase === "setup") {
     return (
-      <PlaySetupCard title="限定ジャンケン" description={GAME_DESCRIPTION}>
+      <PlaySetupCard title={en ? "Limited Rock Paper Scissors" : "限定ジャンケン"} description={en ? GAME_DESCRIPTION_EN : GAME_DESCRIPTION}>
         <PlayModeLocalOnlineTabs mode="local" onModeChange={(mode) => setPlayMode({ mode })} onlineSupported={onlineEnabled} onlineCapable onlineStatusLoading={backendLoading} />
         <div className="le-setup-preview" aria-hidden="true">
           <div><ElementCard kind="rock" /></div>
           <div><ElementCard kind="scissors" /></div>
           <div><ElementCard kind="paper" /></div>
         </div>
-        <PlaySetupSection label="モード">
+        <PlaySetupSection label={en ? "Mode" : "モード"}>
           <div className="flex flex-wrap justify-center gap-2">
             {(
               [
-                ["duel", "2人対戦"],
-                ["table", "テーブル（4人）"],
+                ["duel", en ? "Two-player duel" : "2人対戦"],
+                ["table", en ? "Table (4 players)" : "テーブル（4人）"],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -358,17 +364,17 @@ export function LimitedElementGame() {
           />
         ) : (
           <p className="text-center text-xs text-fg-subtle">
-            あなた＋CPU3人でプレイします
+            {en ? "You play against three CPU players." : "あなた＋CPU3人でプレイします"}
           </p>
         )}
 
         {(gameMode === "table" || setupKind === "cpu") && (
-          <PlaySetupSection label="CPUの強さ">
+          <PlaySetupSection label={en ? "CPU difficulty" : "CPUの強さ"}>
             <div className="flex justify-center gap-2">
               {(
                 [
-                  ["easy", "弱"],
-                  ["normal", "普通"],
+                  ["easy", en ? "Easy" : "弱"],
+                  ["normal", en ? "Normal" : "普通"],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -385,7 +391,7 @@ export function LimitedElementGame() {
         )}
 
         <button type="button" className="btn-primary btn-lg" onClick={startGame}>
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       </PlaySetupCard>
     );
@@ -394,11 +400,11 @@ export function LimitedElementGame() {
   if (phase === "handoff" && state) {
     return (
       <HandoffGate
-        eyebrow={`勝負 ${state.round}/${state.maxRounds} · 星 ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}`}
-        title={`${seatLabel(handoffSeat)}の番です`}
-        description="端末を渡したら、手札を見る準備ができてから開始してください。相手の選択は公開まで見えません。"
+        eyebrow={en ? `Hand ${state.round}/${state.maxRounds} · stars ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}` : `勝負 ${state.round}/${state.maxRounds} · 星 ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}`}
+        title={en ? `${seatLabel(handoffSeat)}’s turn` : `${seatLabel(handoffSeat)}の番です`}
+        description={en ? "Pass the device, then start when you are ready to see your cards. Your rival’s choice stays hidden until the reveal." : "端末を渡したら、手札を見る準備ができてから開始してください。相手の選択は公開まで見えません。"}
         onContinue={() => setPhase("playing")}
-        continueLabel="手札を見る"
+        continueLabel={en ? "See my cards" : "手札を見る"}
       />
     );
   }
@@ -425,34 +431,34 @@ export function LimitedElementGame() {
   if (isGameOver) {
     stats =
       state.mode === "duel"
-        ? `最終星 ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}`
-        : `あなたの星 ${state.result?.human?.stars ?? state.players[0]?.stars ?? 0}`;
-    action = "終了";
+        ? (en ? `Final stars ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}` : `最終星 ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}`)
+        : (en ? `Your stars ${state.result?.human?.stars ?? state.players[0]?.stars ?? 0}` : `あなたの星 ${state.result?.human?.stars ?? state.players[0]?.stars ?? 0}`);
+    action = en ? "Finished" : "終了";
   } else if (revealing) {
     stats =
       state.mode === "duel"
-        ? `勝負 ${state.round}/${state.maxRounds}`
-        : `ラウンド ${state.round}`;
-    action = "公開中";
+        ? (en ? `Hand ${state.round}/${state.maxRounds}` : `勝負 ${state.round}/${state.maxRounds}`)
+        : (en ? `Round ${state.round}` : `ラウンド ${state.round}`);
+    action = en ? "Revealing" : "公開中";
     bannerSeat = state.activePair?.a ?? humanSeat;
-    bannerLabel = "勝負";
+    bannerLabel = en ? "Showdown" : "勝負";
     const reveal = displayState.lastReveal;
     if (settled && reveal) {
       notice =
         reveal.winner === null
-          ? "あいこ"
-          : `${seatLabel(reveal.winner)}の勝ち · 星を獲得`;
+          ? (en ? "Tie" : "あいこ")
+          : (en ? `${seatLabel(reveal.winner)} wins a star` : `${seatLabel(reveal.winner)}の勝ち · 星を獲得`);
     }
   } else if (selecting !== null) {
     stats =
       state.mode === "duel"
-        ? `勝負 ${state.round}/${state.maxRounds} · 星 ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}`
-        : `ラウンド ${state.round} · 星 ${state.players.map((p) => p.stars).join("-")}`;
+        ? (en ? `Hand ${state.round}/${state.maxRounds} · stars ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}` : `勝負 ${state.round}/${state.maxRounds} · 星 ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}`)
+        : (en ? `Round ${state.round} · stars ${state.players.map((p) => p.stars).join("-")}` : `ラウンド ${state.round} · 星 ${state.players.map((p) => p.stars).join("-")}`);
     if (humanTurn) {
-      action = "カードを1枚選んで確定";
+      action = en ? "Choose a card and confirm" : "カードを1枚選んで確定";
     } else {
-      action = "CPUの選択待ち";
-      notice = isHumanInActivePair(state, humanSeat) ? undefined : "この勝負は見学です";
+      action = en ? "Waiting for the CPU" : "CPUの選択待ち";
+      notice = isHumanInActivePair(state, humanSeat) ? undefined : (en ? "You are watching this hand" : "この勝負は見学です");
     }
   }
 
@@ -462,19 +468,20 @@ export function LimitedElementGame() {
       <div className="space-y-1 text-sm text-fg-muted">
         <p>
           {result.human.eliminated
-            ? "脱落"
+            ? (en ? "Out" : "脱落")
             : result.human.survived
-              ? "生き残り"
-              : "生存（星3つ未満）"}
+              ? (en ? "Survived" : "生き残り")
+              : (en ? "Still in (under 3 stars)" : "生存（星3つ未満）")}
           {" · "}
-          順位：{result.human.rank}位 · 星{result.human.stars}
+          {en ? `Rank ${result.human.rank} · ${result.human.stars} stars` : `順位：${result.human.rank}位 · 星${result.human.stars}`}
         </p>
         {result.standings ? (
           <ul className="text-xs text-fg-subtle">
             {result.standings.map((row) => (
               <li key={row.seat}>
-                {row.rank}位 {seatLabel(row.seat)}：星{row.stars}
-                {row.survived ? "（生き残り）" : row.eliminated ? "（脱落）" : ""}
+                {en
+                  ? `${row.rank}. ${seatLabel(row.seat)}: ${row.stars} stars${row.survived ? " (survived)" : row.eliminated ? " (out)" : ""}`
+                  : `${row.rank}位 ${seatLabel(row.seat)}：星${row.stars}${row.survived ? "（生き残り）" : row.eliminated ? "（脱落）" : ""}`}
               </li>
             ))}
           </ul>
@@ -499,7 +506,7 @@ export function LimitedElementGame() {
           winnersLabel={
             result.draw
               ? undefined
-              : result.winners.map((w) => seatLabel(w as PlayerId)).join("・")
+              : result.winners.map((w) => seatLabel(w as PlayerId)).join(en ? " & " : "・")
           }
           details={tableDetails}
           onReplay={startGame}
@@ -549,7 +556,7 @@ export function LimitedElementGame() {
               onClick={handleConfirm}
               className="btn-primary btn-md min-h-11 min-w-[8rem]"
             >
-              確定
+              {en ? "Confirm" : "確定"}
             </button>
           </div>
         </div>
