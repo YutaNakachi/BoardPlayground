@@ -104,7 +104,9 @@ function PlayPageShellInner({ game, rules, children }: Props) {
       <div className="mb-3 sm:mb-6">
         <div className="flex items-center justify-between gap-3">
           <PlayCatalogLink className="inline-flex min-h-8 items-center text-xs text-fg-muted transition hover:text-white sm:text-sm" />
-          {setupNav.isSetupScreen && playMode.mode !== "online" ? null : (
+          {setupNav.isSetupScreen && playMode.mode !== "online" ? null : en && game.playersMax === 1 ? (
+            <Badge variant="local">Solo</Badge>
+          ) : (
             <Suspense fallback={<PlayModeBadge {...playMode} />}>
               <SpectatorModeBadge><PlayModeBadge {...playMode} /></SpectatorModeBadge>
             </Suspense>

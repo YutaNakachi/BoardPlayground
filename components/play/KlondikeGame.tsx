@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -62,6 +64,7 @@ function foundationCount(state: KlondikeState): number {
 }
 
 export function KlondikeGame() {
+  const en = useEnglish();
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<KlondikeState>(initialKlondike);
@@ -185,11 +188,11 @@ export function KlondikeGame() {
   if (phase === "idle") {
     return (
       <PlaySetupCard
-        title="クロンダイク"
-        description="7列の場札と4つの組札で遊ぶ1人用ソリティア。山札は1枚ずつめくります。4つの組札をAからKまで揃えればクリアです。"
+        title={en ? "Klondike Solitaire" : "クロンダイク"}
+        description={en ? "Draw one card at a time. Build all four foundations from ace to king, one suit per pile." : "7列の場札と4つの組札で遊ぶ1人用ソリティア。山札は1枚ずつめくります。4つの組札をAからKまで揃えればクリアです。"}
       >
         <button type="button" onClick={startGame} className="btn-game">
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       </PlaySetupCard>
     );
@@ -211,7 +214,7 @@ export function KlondikeGame() {
           onReplay={startGame}
           details={
             <p className="text-fg-muted">
-              {formatElapsed(elapsed)}・{history.length}手で4つの組札をすべて完成させました。
+              {en ? `Completed all four foundations in ${formatElapsed(elapsed)} (${history.length} moves).` : `${formatElapsed(elapsed)}・${history.length}手で4つの組札をすべて完成させました。`}
             </p>
           }
         />
@@ -219,11 +222,11 @@ export function KlondikeGame() {
 
       <SoloHud
         stats={[
-          { label: "時間", value: formatElapsed(elapsed) },
-          { label: "手数", value: String(history.length) },
-          { label: "組札", value: `${done}/52` },
+          { label: en ? "Time" : "時間", value: formatElapsed(elapsed) },
+          { label: en ? "Moves" : "手数", value: String(history.length) },
+          { label: (en ? "Foundations" : "組札"), value: `${done}/52` },
         ]}
-        notice={canAutoComplete ? "すべて表になりました。「自動で仕上げる」でクリアできます" : undefined}
+        notice={canAutoComplete ? (en ? "All cards are face up. Tap Auto-finish to win." : "すべて表になりました。「自動で仕上げる」でクリアできます") : undefined}
       />
 
       <div data-board className={boardFrameClass("felt", "w-full max-w-2xl p-2 sm:p-4")}>
@@ -236,9 +239,9 @@ export function KlondikeGame() {
             aria-label={
               stockEmpty
                 ? canRecycle
-                  ? "捨て札を山札に戻す"
-                  : "山札なし"
-                : `山札をめくる（残り${state.stock.length}枚）`
+                  ? (en ? "Recycle waste into stock" : "捨て札を山札に戻す")
+                  : (en ? "Empty stock" : "山札なし")
+                : (en ? `Draw from stock (${state.stock.length} left)` : `山札をめくる（残り${state.stock.length}枚）`)
             }
             className={`${SLOT_BUTTON} relative`}
           >
@@ -264,7 +267,7 @@ export function KlondikeGame() {
             type="button"
             disabled={!wasteTop || isGameOver || autoRunning}
             onClick={() => onSource({ kind: "waste" })}
-            aria-label={wasteTop ? `捨て札 ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}` : "捨て札なし"}
+            aria-label={wasteTop ? (en ? `Waste: ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}` : `捨て札 ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}`) : (en ? "Empty waste" : "捨て札なし")}
             className={`${SLOT_BUTTON} relative`}
           >
             {wasteUnder && (
@@ -290,7 +293,7 @@ export function KlondikeGame() {
                 type="button"
                 disabled={isGameOver || autoRunning}
                 onClick={() => tryMove({ kind: "foundation", suit })}
-                aria-label={`組札 ${SUIT_SYMBOL[suit]}（${pile.length}枚）`}
+                aria-label={(en ? `Foundation ${SUIT_SYMBOL[suit]} (${pile.length})` : `組札 ${SUIT_SYMBOL[suit]}（${pile.length}枚）`)}
                 className={SLOT_BUTTON}
               >
                 {top ? (
@@ -313,7 +316,7 @@ export function KlondikeGame() {
                   type="button"
                   disabled={isGameOver || autoRunning}
                   onClick={() => tryMove({ kind: "tableau", col: colIdx })}
-                  aria-label={`${colIdx + 1}列目（空き）`}
+                  aria-label={en ? `Column ${colIdx + 1}, empty` : `${colIdx + 1}列目（空き）`}
                   className={`${SLOT_BUTTON} self-start`}
                 >
                   <CardSlot label="K" target={target} />
@@ -342,8 +345,8 @@ export function KlondikeGame() {
                       }}
                       aria-label={
                         cell.faceUp
-                          ? `${colIdx + 1}列目 ${SUIT_SYMBOL[cell.card.suit]}${cell.card.rank}`
-                          : `${colIdx + 1}列目 裏向き`
+                          ? (en ? `Column ${colIdx + 1}, ${SUIT_SYMBOL[cell.card.suit]}${cell.card.rank}` : `${colIdx + 1}列目 ${SUIT_SYMBOL[cell.card.suit]}${cell.card.rank}`)
+                          : en ? `Column ${colIdx + 1}, face down` : `${colIdx + 1}列目 裏向き`
                       }
                       style={rowIdx > 0 ? { marginTop: fanMarginTop(prevUp ? FAN_UP : FAN_DOWN) } : undefined}
                       className={`${SLOT_BUTTON} relative focus-visible:z-10`}
@@ -373,7 +376,7 @@ export function KlondikeGame() {
             }}
             className="btn-primary btn-md min-h-11"
           >
-            自動で仕上げる
+            {en ? "Auto-finish" : "自動で仕上げる"}
           </button>
         )}
         <button
@@ -382,14 +385,14 @@ export function KlondikeGame() {
           disabled={!history.length || isGameOver || autoRunning}
           className="btn-secondary btn-md min-h-11 disabled:opacity-40"
         >
-          1手戻す
+          {en ? "Undo" : "1手戻す"}
         </button>
         <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
-          配り直す
+          {en ? "New deal" : "配り直す"}
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        カードをタップして選び、置き先をタップ。選んだカードをもう一度タップすると組札へ送ります。
+        {en ? "Tap a card, then its destination. Tap the selected card again to send it to a foundation." : "カードをタップして選び、置き先をタップ。選んだカードをもう一度タップすると組札へ送ります。"}
       </p>
     </div>
   );

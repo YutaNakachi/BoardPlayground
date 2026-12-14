@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -72,6 +74,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const isEmptyCell = (cell: number | null) => cell === null;
 
 export function CheckersGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("checkers");
@@ -361,8 +364,8 @@ export function CheckersGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="チェッカー"
-        description="黒マスだけを使います。斜めに進み、隣の相手を飛び越えて取ります。取れるときは必ず取ってください。"
+        title={en ? "Checkers" : "チェッカー"}
+        description={en ? "Move diagonally on dark squares. Jump over opposing pieces to capture them. If you can jump, you must." : "黒マスだけを使います。斜めに進み、隣の相手を飛び越えて取ります。取れるときは必ず取ってください。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -425,7 +428,7 @@ export function CheckersGame() {
           }
           details={
             <p className="text-fg-muted">
-              相手の駒がなくなったか、相手が動ける手がありませんでした。
+              {en ? "The opponent has no pieces or no legal moves left." : "相手の駒がなくなったか、相手が動ける手がありませんでした。"}
             </p>
           }
         />
@@ -440,16 +443,16 @@ export function CheckersGame() {
         )}
         action={
           cpuThinking
-            ? "CPUの手番…"
+            ? (en ? "CPU thinking…" : "CPUの手番…")
             : isOnline && !online.isMyTurn
-              ? "相手の手番です"
+              ? (en ? "Waiting for opponent" : "相手の手番です")
               : activeLockFrom != null
-                ? "ジャンプ継続"
+                ? (en ? "Keep jumping" : "ジャンプ継続")
                 : mustCapture
-                  ? "ジャンプ必須"
+                  ? (en ? "Capture required" : "ジャンプ必須")
                   : undefined
         }
-        notice={activeNotice ?? undefined}
+        notice={en && activeNotice ? "Continue jumping with the same piece." : activeNotice ?? undefined}
       />
       )}
 
@@ -476,12 +479,12 @@ export function CheckersGame() {
               } ${isLast && !isFrom && !isDest ? LAST_MOVE_RING_CLASS : ""}`}
               aria-label={
                 piece
-                  ? `${getSeatDisplayName(roomPlayers, piece.player)}${piece.king ? " キング" : ""}${isLast ? "（直前の一手）" : ""}`
+                  ? (en ? `${isOnline ? getSeatDisplayName(roomPlayers, piece.player) : `Player ${piece.player + 1}`}${piece.king ? " king" : " piece"}${isLast ? ", last move" : ""}` : `${getSeatDisplayName(roomPlayers, piece.player)}${piece.king ? " キング" : ""}${isLast ? "（直前の一手）" : ""}`)
                   : isDest
-                    ? "移動先"
+                    ? (en ? "Legal destination" : "移動先")
                     : dark
-                      ? "黒マス"
-                      : "白マス"
+                      ? (en ? "Dark square" : "黒マス")
+                      : (en ? "Light square" : "白マス")
               }
             >
               {piece ? (

@@ -29,7 +29,9 @@ export default async function EnglishRules({ params }: Props) {
       <article className="mx-auto max-w-4xl space-y-5">
         <Link href="/en" className="inline-flex min-h-11 items-center text-fg-muted">← All games</Link>
         <h1 className="font-display text-3xl font-bold">How to play {game.title}</h1>
-        <p className="text-accent">{game.players} players · About {game.durationMinutes} min</p>
+        <p className="text-accent">
+          {game.playersMax === 1 ? "1 player" : `${game.players} players`} · About {game.durationMinutes} min
+        </p>
         <p>{game.description}</p>
         {play}
         <div className="rounded-2xl border border-surface-border bg-surface-raised p-4 sm:p-8">

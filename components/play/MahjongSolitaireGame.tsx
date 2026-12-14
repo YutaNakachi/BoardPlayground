@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -61,6 +63,7 @@ const LAYER_SHADOW = [
 ];
 
 export function MahjongSolitaireGame() {
+  const en = useEnglish();
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<MahjongState>(initialMahjongSolitaire);
@@ -136,11 +139,11 @@ export function MahjongSolitaireGame() {
   if (phase === "idle") {
     return (
       <PlaySetupCard
-        title="麻雀ソリティア"
-        description="積まれた牌から、同じ絵柄の「自由な牌」を2枚ずつ取り除きます。すべて取り除けばクリア。配牌は必ず全部取り除ける並びになっています。"
+        title={en ? "Mahjong Solitaire" : "麻雀ソリティア"}
+        description={en ? "Match two free tiles at a time to clear the board. Every deal has a solution." : "積まれた牌から、同じ絵柄の「自由な牌」を2枚ずつ取り除きます。すべて取り除けばクリア。配牌は必ず全部取り除ける並びになっています。"}
       >
         <button type="button" onClick={startGame} className="btn-game">
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       </PlaySetupCard>
     );
@@ -162,8 +165,8 @@ export function MahjongSolitaireGame() {
           details={
             <p className="text-fg-muted">
               {won
-                ? `${formatElapsed(elapsed)}ですべての牌を取り除きました。`
-                : `取れるペアがなくなりました（残り${pairsLeft}ペア）。取る順番を変えれば全部取り除けます。`}
+                ? (en ? `Cleared every tile in ${formatElapsed(elapsed)}.` : `${formatElapsed(elapsed)}ですべての牌を取り除きました。`)
+                : (en ? `No more matches (${pairsLeft} pairs left). Try a different order.` : `取れるペアがなくなりました（残り${pairsLeft}ペア）。取る順番を変えれば全部取り除けます。`)}
             </p>
           }
         />
@@ -171,11 +174,11 @@ export function MahjongSolitaireGame() {
 
       <SoloHud
         stats={[
-          { label: "時間", value: formatElapsed(elapsed) },
-          { label: "残り", value: `${pairsLeft}ペア` },
-          { label: "取れる", value: `${availablePairs}組` },
+          { label: en ? "Time" : "時間", value: formatElapsed(elapsed) },
+          { label: (en ? "Pairs left" : "残り"), value: (en ? String(pairsLeft) : `${pairsLeft}ペア`) },
+          { label: (en ? "Available" : "取れる"), value: (en ? String(availablePairs) : `${availablePairs}組`) },
         ]}
-        notice={selectedTile ? `「${mahjongTileName(selectedTile.type)}」と同じ牌を選んでください` : undefined}
+        notice={selectedTile ? (en ? `Match the ${mahjongTileName(selectedTile.type, true)} tile.` : `「${mahjongTileName(selectedTile.type)}」と同じ牌を選んでください`) : undefined}
       />
 
       <div data-board className={boardFrameClass("night", "w-full max-w-xl p-2 sm:p-4")}>
@@ -195,7 +198,7 @@ export function MahjongSolitaireGame() {
                 type="button"
                 disabled={!free || isGameOver || isFading}
                 onClick={() => onTile(tile.id)}
-                aria-label={`${mahjongTileName(tile.type)}${free ? "" : "（選べません）"}`}
+                aria-label={(en ? `${mahjongTileName(tile.type, true)}${free ? "" : ", blocked"}` : `${mahjongTileName(tile.type)}${free ? "" : "（選べません）"}`)}
                 aria-pressed={isSel}
                 style={tileStyle(tile)}
                 className={`absolute p-px focus-visible:outline-none [&:focus-visible>span]:ring-2 [&:focus-visible>span]:ring-white ${
@@ -229,11 +232,11 @@ export function MahjongSolitaireGame() {
 
       <div className={BOARD_ACTIONS_CLASS}>
         <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
-          配り直す
+          {en ? "New deal" : "配り直す"}
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        暗くなっていない牌が選べる牌です。同じ絵柄の2枚を続けてタップすると取り除きます。
+        {en ? "Tap two matching tiles to remove them. Dimmed tiles are blocked." : "暗くなっていない牌が選べる牌です。同じ絵柄の2枚を続けてタップすると取り除きます。"}
       </p>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { useEffect, useState } from "react";
 import type { Board } from "@/lib/play/reversi";
 import { playerPieceClasses } from "@/lib/player-colors";
@@ -113,6 +115,7 @@ export function ReversiScoreCountUp({
   counts: readonly number[];
   labels: readonly [string, string];
 }) {
+  const en = useEnglish();
   const a = counts[0] ?? 0;
   const b = counts[1] ?? 0;
   const shownA = useCountUp(a, 1100, 250);
@@ -125,7 +128,7 @@ export function ReversiScoreCountUp({
     <div
       className="mx-auto mt-1 w-full max-w-xs"
       role="img"
-      aria-label={`${labels[0]} ${a}個、${labels[1]} ${b}個`}
+      aria-label={en ? `${labels[0]} ${a}, ${labels[1]} ${b}` : `${labels[0]} ${a}個、${labels[1]} ${b}個`}
     >
       <div className="flex items-center justify-between gap-3">
         {[0, 1].map((seat) => {
