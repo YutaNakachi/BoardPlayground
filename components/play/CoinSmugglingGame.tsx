@@ -56,7 +56,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const ART = "/games/coin-smuggling";
 
 const SETUP_DESCRIPTION =
-  "運び屋と検査官を交代しながら8回。運び屋は手持ち20枚から、毎回0〜10枚をこっそりカバンへ。検査官は中身を見ずに、通すか、軽く調べるか（6枚以上だけ見つかる）、徹底的に調べるか（2回まで）を選びます。最後に得点の多い方が勝ち。";
+  "運び屋と検査官を交代しながら8回。運び屋は手持ち20枚から、毎回0〜10枚をこっそりカバンへ。検査官は中身を見ずに、通すか、軽く調べるか（6枚以上だけ見つかる）、徹底的に調べるか（2回まで）を選びます。最後に得点の多い方の勝ちです。";
 
 const ACTION_LABEL: Record<InspectAction, string> = {
   pass: "通す",
@@ -132,7 +132,7 @@ function SeatPanel({
       <div className="mt-1 flex items-center justify-between gap-2 text-xs text-fg-muted">
         <span className="inline-flex items-center gap-1">
           <CoinIcon />
-          手持ち {state.stash[seat]}
+          手持ち{state.stash[seat]}
         </span>
         <span className="inline-flex items-center gap-0.5" aria-label={`徹底検査 残り${state.fullChecks[seat]}回`}>
           {Array.from({ length: 2 }, (_, i) => (
@@ -341,7 +341,7 @@ export function CoinSmugglingGame() {
   const actor: SmugglePlayer | null =
     state.step === "pack" ? runner : state.step === "inspect" ? inspector : null;
   const humanActs = actor !== null && (!cpu || actor === humanSeat);
-  const roundLabel = `${Math.min(state.round + 1, SMUGGLE_ROUNDS)}回目 / ${SMUGGLE_ROUNDS}`;
+  const roundLabel = `${Math.min(state.round + 1, SMUGGLE_ROUNDS)}回目（全${SMUGGLE_ROUNDS}回）`;
 
   // 同じ画面の2人対戦では、秘密の入力の前に端末を渡す
   const gateKey = `${state.round}:${state.step}`;
@@ -371,7 +371,7 @@ export function CoinSmugglingGame() {
         : { kind: "closed" };
 
   const revealText = last
-    ? `${seatName(last.runner)}の${last.carried}枚 · ${ACTION_LABEL[last.action]} → ${OUTCOME_LABEL[last.outcome]}`
+    ? `${seatName(last.runner)}の${last.carried}枚に「${ACTION_LABEL[last.action]}」→ ${OUTCOME_LABEL[last.outcome]}`
     : null;
 
   const action = cpu && actor !== null && !humanActs
@@ -417,7 +417,7 @@ export function CoinSmugglingGame() {
           playerLabel={actor === null ? "結果" : seatName(actor)}
           subtitleLines={2}
           showTurnPhrase={actor !== null}
-          stats={`${roundLabel} · 運び屋 ${seatName(runner)}`}
+          stats={`${roundLabel} · 運び屋：${seatName(runner)}`}
           action={action}
         />
       ) : null}
@@ -442,10 +442,10 @@ export function CoinSmugglingGame() {
 
       {!over && state.step === "pack" && humanActs ? (
         <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-4">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <p className="text-sm font-bold text-fg">カバンに入れる枚数</p>
             <p className="text-xs text-fg-muted">
-              手持ち {state.stash[runner]}枚 · 相手の徹底検査 残り{state.fullChecks[inspector]}回
+              手持ち{state.stash[runner]}枚、相手の徹底検査は残り{state.fullChecks[inspector]}回
             </p>
           </div>
           <PackPicker value={Math.min(draft, maxPack(state))} max={maxPack(state)} onChange={setDraft} />
@@ -460,7 +460,7 @@ export function CoinSmugglingGame() {
       {!over && state.step === "inspect" && humanActs ? (
         <div className="space-y-2">
           <p className="text-center text-xs text-fg-muted">
-            {seatName(runner)}の手持ち残り {state.stash[runner]}枚 · {seatName(runner)}の運びは{Math.floor(state.round / 2) + 1}回目 / 4
+            {seatName(runner)}の手持ちは残り{state.stash[runner]}枚、運びは4回中{Math.floor(state.round / 2) + 1}回目
           </p>
           <div className="grid gap-2 sm:grid-cols-3">
             {(["pass", "light", "full"] as const).map((a) => {
@@ -476,7 +476,7 @@ export function CoinSmugglingGame() {
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="text-base font-bold text-fg">{ACTION_LABEL[a]}</span>
                     <span className="text-xs text-fg-muted">
-                      {INSPECT_COST[a] === 0 ? "費用なし" : `費用 ${INSPECT_COST[a]}点`}
+                      {INSPECT_COST[a] === 0 ? "費用なし" : `費用${INSPECT_COST[a]}点`}
                     </span>
                   </span>
                   <span className="mt-1 text-xs text-fg-muted">
