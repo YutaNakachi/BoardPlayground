@@ -11,6 +11,9 @@ import {
   initialKingAndSpyPublicState,
   initialKingAndSpySecrets,
 } from "@/lib/play/king-and-spy/state";
+import { initialNumberReadOnline } from "@/lib/online/move-adapters/number-read";
+import { initialMonkMemoryOnline } from "@/lib/online/move-adapters/monk-memory";
+import { numberReadOptions } from "@/lib/online/player-count";
 import { initialLimitedElementOnline } from "@/lib/online/move-adapters/limited-element";
 import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
 import { createInitialState, turnSeatForState } from "@/lib/online/moves";
@@ -175,6 +178,18 @@ export async function POST(request: Request, { params }: Params) {
     gameOptionsToStore = { ...gameOptions, kingRoleSeat };
     initialState = initialKingAndSpyPublicState(kingRoleSeat);
     secretsPayload = initialKingAndSpySecrets(kingRoleSeat);
+  } else if (room.game_slug === "number-read") {
+    const options = numberReadOptions(gameOptions);
+    if (!options || options.playerCount !== maxPlayers) return apiError("対戦人数が正しくありません", 400);
+    const initial = initialNumberReadOnline(maxPlayers, options.finalOnly);
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
+  } else if (room.game_slug === "monk-memory") {
+    const first = parseOpeningSeat(gameOptions, 2);
+    if (first === null || maxPlayers !== 2) return apiError("対戦設定が正しくありません", 400);
+    const initial = initialMonkMemoryOnline(first);
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
   } else if (room.game_slug === "limited-element") {
     if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
     const initial = initialLimitedElementOnline();

@@ -10,6 +10,16 @@ export function parsePlayerCount(raw: unknown): PlayerCountOption | undefined {
   return undefined;
 }
 
+export function numberReadOptions(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !("playerCount" in raw)) return null;
+  if (Object.keys(raw).some(k => k !== "playerCount" && k !== "finalOnly")) return null;
+  const { playerCount } = raw;
+  const finalOnly = "finalOnly" in raw ? raw.finalOnly : false;
+  if (typeof playerCount !== "number" || !Number.isInteger(playerCount) || playerCount < 2 ||
+      playerCount > 5 || typeof finalOnly !== "boolean" || (finalOnly && playerCount !== 2)) return null;
+  return { playerCount, finalOnly };
+}
+
 export function gameAllowsVariablePlayerCount(game: GameMeta): boolean {
   return game.slug !== "limited-element" && game.playersMax > 2;
 }
@@ -21,6 +31,7 @@ export function resolveMaxPlayers(
 ): number | null {
   const game = getRegisteredGameBySlug(gameSlug);
   if (!game) return null;
+  if (gameSlug === "number-read") return numberReadOptions(gameOptions)?.playerCount ?? null;
   if (gameSlug === "limited-element") return 2;
   if (!gameAllowsVariablePlayerCount(game)) {
     return game.playersMax;
@@ -43,6 +54,7 @@ export function requiredPlayerCountFromRoom(
   const game = getRegisteredGameBySlug(gameSlug);
   if (!game) return 2;
   if (!gameAllowsVariablePlayerCount(game)) return game.playersMax;
+  if (gameSlug === "number-read") return numberReadOptions(gameOptions)?.playerCount ?? 2;
   return parsePlayerCount(gameOptions) ?? 2;
 }
 

@@ -3,6 +3,8 @@ import {
   applyKingAndSpyOnlineMove,
   parseKingAndSpySecrets,
 } from "./king-and-spy-online";
+import { acceptNumberReadVersion, applyNumberReadOnlineMove, type NumberReadOnlineState } from "./move-adapters/number-read";
+import { applyMonkMemoryOnlineMove, type MonkMemoryOnlineState } from "./move-adapters/monk-memory";
 import { applyLimitedElementOnlineMove, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { applyJiraiGlicoOnlineMove, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import type { GameState, MovePayload } from "./moves";
@@ -74,7 +76,18 @@ async function commitSecretMoveSerialized(
 
     let result;
     try {
-      if (slug === "king-and-spy") {
+      if (slug === "number-read") {
+        const state = stateRow.state as NumberReadOnlineState;
+        if (!acceptNumberReadVersion(expectedVersion, stateRow.version, state)) return { error: "State conflict" };
+        result = applyNumberReadOnlineMove(state, secretsRow.payload as Parameters<typeof applyNumberReadOnlineMove>[1], seatIndex, move);
+      } else if (slug === "monk-memory") {
+        const state = stateRow.state as MonkMemoryOnlineState;
+        const valid = move.type === "monk-advance"
+          ? acceptSimultaneousMoveVersion(expectedVersion, stateRow.version, state.committedReady, seatIndex)
+          : expectedVersion === stateRow.version;
+        if (!valid) return { error: "State conflict" };
+        result = applyMonkMemoryOnlineMove(state, secretsRow.payload as Parameters<typeof applyMonkMemoryOnlineMove>[1], seatIndex, move);
+      } else if (slug === "king-and-spy") {
         result = applyKingAndSpyOnlineMove(
           stateRow.state as import("@/lib/play/king-and-spy/types").KingAndSpyPublicState,
           parseKingAndSpySecrets(secretsRow.payload),
@@ -102,7 +115,7 @@ async function commitSecretMoveSerialized(
     }
 
     const finished = result.state.phase === "game-over";
-    const discardSecrets = finished && slug === "king-and-spy";
+    const discardSecrets = finished && (slug === "king-and-spy" || slug === "monk-memory" || slug === "number-read");
     const committed = await commitRoomMove(db, {
       roomId,
       expectedVersion: stateRow.version,

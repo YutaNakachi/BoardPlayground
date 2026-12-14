@@ -137,14 +137,14 @@ const CUSTOM_PLAY_PAGES: Readonly<
   Partial<Record<string, { titleSuffix: string; description: (game: GameMeta) => string }>>
 > = {
   "number-read": {
-    titleSuffix: "1〜5人・CPU対戦",
+    titleSuffix: "CPU対戦・2〜5人でオンライン対戦",
     description: (game) =>
-      `平均の裏側は6票の平均の8割を狙う数字の心理戦。相手の数字を予想してシミュレーターで試せます。1人でCPU対戦、友達とは1台で最大5人まで。登録不要で約${game.durationMinutes}分です。`,
+      `平均の裏側は6票の平均の8割を狙う数字の心理戦。相手の数字を予想してシミュレーターで試せます。1人でCPU対戦、2〜5人でオンラインや同じ端末で対戦。登録不要で約${game.durationMinutes}分です。`,
   },
   "monk-memory": {
-    titleSuffix: "2人用の和風神経衰弱",
+    titleSuffix: "CPU対戦・オンライン対戦",
     description: (game) =>
-      `坊主宣言は同じ画面で2人が交代して遊ぶ和風神経衰弱。坊主をめくると失点、先に場所を言い当てれば3点獲得。登録不要で1回約${game.durationMinutes}分です。`,
+      `坊主宣言はCPU対戦・オンライン対戦・同じ端末での対戦ができる和風神経衰弱。坊主をめくると失点、先に場所を言い当てれば3点獲得。登録不要で1回約${game.durationMinutes}分です。`,
   },
   klondike: {
     titleSuffix: "登録不要のトランプゲーム",

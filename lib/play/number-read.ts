@@ -150,16 +150,21 @@ export function currentSeat(game: Match) {
 export type Move = { kind: "redraw"; index: number } | { kind: "card"; value: number; lie: boolean }
   | { kind: "vote"; value: number };
 
-export function commit(game: Match, id: number, move: Move): Match {
-  const seat = currentSeat(game);
-  if (!seat || seat.id !== id) return game;
+export function commit(game: Match, id: number, move: Move, simultaneous = false): Match {
+  const turn = currentSeat(game);
+  if (!turn || (!simultaneous && turn.id !== id)) return game;
+  const seat = game.seats.find(s => s.id === id);
+  if (!seat || seat.cpu || seat.vote !== undefined) return game;
+  // 同時入力でも引き直しは権利者だけ。全員の宣言が揃うまで投票はできない。
+  if (game.redraw !== undefined && game.redraw !== id) return game;
+  if (game.final && !turn.card && seat.card) return game;
   if (game.redraw !== undefined) {
     if (move.kind !== "redraw" || ![-1, 0, 1].includes(move.index)) return game;
     const cards = game.cards.map((v, i) => i === move.index ? draw(PUBLIC) : v);
     return deal({ ...game, redraw: undefined, cards });
   }
   if (game.final && !seat.card) {
-    if (move.kind !== "card" || !seat.hand?.includes(move.value) || (move.lie && !seat.bluff)) return game;
+    if (move.kind !== "card" || !seat.hand?.includes(move.value) || typeof move.lie !== "boolean" || (move.lie && !seat.bluff)) return game;
     const card = { value: move.value, high: (move.value > 50) !== move.lie };
     const seats = game.seats.map(s => s.id === id ? { ...s, hand: undefined, card } : s);
     const next = { ...game, seats };

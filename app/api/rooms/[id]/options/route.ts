@@ -37,7 +37,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options, expires_at")
+    .select("id, game_slug, status, host_player_id, game_options, max_players, expires_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -93,7 +93,7 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const merged = mergeGameOptions(room.game_slug, room.game_options, gameOptions);
-  if (merged === null) {
+  if (merged === null || (room.game_slug === "number-read" && "playerCount" in merged && merged.playerCount !== room.max_players)) {
     return apiError("対戦設定が正しくありません", 400);
   }
 

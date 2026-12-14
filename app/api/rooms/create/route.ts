@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const maxPlayers = resolveMaxPlayers(gameSlug, validatedOptions);
   if (maxPlayers === null) {
     const message = gameAllowsVariablePlayerCount(game)
-      ? "人数（2〜4）を選んでください"
+      ? `人数（2〜${game.playersMax}）を選んでください`
       : "対戦設定が正しくありません";
     return NextResponse.json({ error: message }, { status: 400 });
   }

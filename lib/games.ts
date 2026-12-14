@@ -91,7 +91,7 @@ const games: GameMeta[] = [
     playersMax: 2,
     durationMinutes: 8,
     complexity: "easy",
-    cpu: false,
+    cpu: true,
     team: false,
     tags: ["カード", "そろえる", "心理戦", "運要素"],
     rulesSummary: [

@@ -4,6 +4,7 @@ import type { TttMode } from "@/lib/play/tic-tac-toe";
 import { parseHostStartsAsKing } from "@/lib/play/king-and-spy/game-options";
 import type { KingAndSpyStoredOptions } from "@/lib/play/king-and-spy/online-options";
 import {
+  numberReadOptions,
   parseOpeningSeat,
   parsePlayerCount,
   requiredPlayerCountFromRoom,
@@ -52,6 +53,7 @@ export type GivenFourGameOptions = CommonGameOptions & {
 };
 
 export type OnlineGameOptions =
+  | { playerCount: number; finalOnly: boolean }
   | TicTacToeGameOptions
   | DotsBoxesGameOptions
   | FoxHoundsGameOptions
@@ -316,6 +318,10 @@ export function validateGameOptions(
     case "ludo":
     case "nebula-link":
       return parseVariablePlayerGameOptions(raw);
+    case "number-read":
+      return numberReadOptions(raw);
+    case "monk-memory":
+      return parseCommonGameOptions(raw);
     case "limited-element":
     case "jirai-glico":
       return raw == null || (typeof raw === "object" && !Array.isArray(raw) && Object.keys(raw).length === 0) ? {} : null;
