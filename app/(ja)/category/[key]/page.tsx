@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryLinks } from "@/components/CategoryLinks";
 import { GameCard } from "@/components/GameCard";
+import { MindGameFeature } from "@/components/MindGameFeature";
+import { mindGamePicks } from "@/lib/mind-games";
 import { PageContainer } from "@/components/PageContainer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   CATEGORY_INDEX_PATH,
+  MIND_GAME_PATH,
   categoryPath,
   getCategoryByKey,
   getCategoryGames,
@@ -30,7 +33,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = getCategoryByKey(key);
   if (!category) return { title: "カテゴリが見つかりません" };
   return buildPageMetadata({
-    title: `${category.heading}一覧｜無料でブラウザですぐ遊べる`,
+    title: categoryPath(key) === MIND_GAME_PATH
+      ? `${category.heading}｜2人で遊べる無料ブラウザゲーム`
+      : `${category.heading}一覧｜無料でブラウザですぐ遊べる`,
     description: category.description,
     path: categoryPath(category.key),
   });
@@ -45,6 +50,7 @@ export default async function CategoryPage({ params }: Props) {
   if (games.length === 0) notFound();
 
   const isSolo = key === "solo";
+  const isMindGame = categoryPath(key) === MIND_GAME_PATH;
   const solitaireGames = isSolo
     ? games.filter((game) => isSolitaireGame(game.slug) && game.status === "playable")
     : [];
@@ -84,10 +90,17 @@ export default async function CategoryPage({ params }: Props) {
             </Link>
           </nav>
         ) : null}
-        <p className="mt-3 text-sm text-fg-muted">
+        {!isMindGame && <p className="mt-3 text-sm text-fg-muted">
           {isSolo ? `1人用パズル ${games.length}件` : `${games.length}件のゲーム`}
-        </p>
+        </p>}
       </header>
+
+      {isMindGame && (
+        <>
+          <MindGameFeature picks={mindGamePicks(games)} />
+          <h2 className="mb-4 font-display text-xl font-bold">頭脳戦・心理戦ゲーム一覧（{games.length}件）</h2>
+        </>
+      )}
 
       <div id={isSolo ? "solo-puzzles" : undefined} className="scroll-mt-20 space-y-10">
         {groups.map((group) => (

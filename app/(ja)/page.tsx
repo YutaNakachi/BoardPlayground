@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 import { GameCatalog } from "@/components/GameCatalog";
@@ -10,7 +11,7 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { HomeNews } from "@/components/home/HomeNews";
 import { PageContainer } from "@/components/PageContainer";
 import { SiteAnnouncementBar } from "@/components/SiteAnnouncementBar";
-import { SOLO_CATEGORY_PATH, categoryPath } from "@/lib/categories";
+import { MIND_GAME_PATH, SOLO_CATEGORY_PATH, categoryPath } from "@/lib/categories";
 import { getHomeRecommendations } from "@/lib/home-recommendation";
 import { fetchGameCounts } from "@/lib/stats/game-counts";
 import { getAllGames } from "@/lib/games";
@@ -63,6 +64,15 @@ export default async function HomePage() {
       <PageContainer padding="home">
         <HomeHero playableSlugs={playableSlugs} soloHref={soloHref} />
         <HomeDailyRecommendations recommendations={recommendations} />
+        <Link
+          href={MIND_GAME_PATH}
+          className="mb-6 flex min-h-11 items-center gap-3 rounded-2xl border border-accent/40 bg-gradient-to-r from-accent/10 to-surface-raised px-4 py-3 hover:border-accent sm:mb-8 sm:px-6"
+        >
+          <span className="rounded-full bg-accent-strong px-3 py-1 text-xs font-bold text-white">特集</span>
+          <span className="font-display font-bold sm:text-lg">頭脳戦・心理戦ゲーム</span>
+          <span className="hidden text-sm text-fg-muted md:inline">漫画や小説で見たような駆け引きを、友だちと。</span>
+          <span aria-hidden className="ml-auto text-xl text-accent">→</span>
+        </Link>
         <GameCatalog games={games} initialPlayCounts={initialPlayCounts} />
         {/* 遊びたい人はヒーロー＋一覧からすぐ始められるよう、案内はカタログの下に置く */}
         <div className="mt-16 space-y-12 border-t border-surface-border pt-12 sm:mt-20 sm:space-y-14">

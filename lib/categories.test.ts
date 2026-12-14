@@ -6,6 +6,7 @@ import {
   getVisibleCategories,
 } from "./categories";
 import { getAllGames, getGameBySlug, getRegisteredGameBySlug } from "./games";
+import { mindGamePicks } from "./mind-games";
 
 function assert(cond: boolean, message: string) {
   if (!cond) throw new Error(message);
@@ -19,6 +20,12 @@ for (const key of keys) {
 }
 
 const visible = getVisibleCategories();
+const mindGames = getCategoryGames(getCategoryByKey("mind-game")!);
+const picks = mindGamePicks(mindGames);
+assert(picks.length === 5, "心理戦特集の5本を掲載ゲームから取得できる");
+assert(new Set(picks.map(pick => pick.slug)).size === picks.length, "特集のゲームに重複がない");
+assert(mindGamePicks(mindGames.map(game => ({ ...game, listed: false }))).length === 0,
+  "非掲載のゲームを特集に出さない");
 for (const category of visible) {
   const games = getCategoryGames(category);
   assert(games.length > 0, `表示カテゴリに掲載ゲームがない: ${category.key}`);
