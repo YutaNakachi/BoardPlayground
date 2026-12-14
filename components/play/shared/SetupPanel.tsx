@@ -4,7 +4,7 @@ import { useEnglish } from "@/hooks/useEnglish";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
-import { getGameBySlug } from "@/lib/games";
+import { getRegisteredGameBySlug } from "@/lib/games";
 import { CpuDifficultyPicker } from "@/components/play/shared/CpuDifficultyPicker";
 import {
   LocalCpuHumanSeatPicker,
@@ -50,7 +50,7 @@ export function SetupPanel({
 }: Props) {
   const en = useEnglish();
   const { gameSlug } = usePlayPage();
-  const cpuSupported = getGameBySlug(gameSlug)?.cpu ?? false;
+  const cpuSupported = getRegisteredGameBySlug(gameSlug)?.cpu ?? false;
   const showPlayModeTabs = Math.max(...playerOptions) >= 2;
   const [localOnlineMode, setLocalOnlineMode] =
     useState<SetupLocalOnlineMode>("local");

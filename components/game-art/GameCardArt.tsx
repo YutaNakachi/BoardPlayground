@@ -4,6 +4,7 @@ import monkMemoryCover from "@/public/games/monk-memory/catalog-cover.webp";
 import miniShogiCover from "@/public/games/mini-shogi/catalog-cover.webp";
 import ludoCover from "@/public/games/ludo/catalog-cover.webp";
 import overheatChickenCover from "@/public/games/overheat-chicken/catalog-cover.webp";
+import coinSmugglingCover from "@/public/games/coin-smuggling/catalog-cover.webp";
 import kingAndSpyCover from "@/public/games/king-and-spy/catalog-cover.webp";
 import dejarikCover from "@/public/games/dejarik/catalog-cover.webp";
 import foxHoundsCover from "@/public/games/fox-hounds/catalog-cover.webp";
@@ -309,6 +310,7 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "mini-shogi": miniShogiCover,
   "ludo": ludoCover,
   "overheat-chicken": overheatChickenCover,
+  "coin-smuggling": coinSmugglingCover,
   "king-and-spy": kingAndSpyCover,
   "dejarik": dejarikCover,
   "fox-hounds": foxHoundsCover,
