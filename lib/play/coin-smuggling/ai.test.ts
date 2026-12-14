@@ -110,3 +110,51 @@ for (const d of ["easy", "normal", "hard"] as CpuDifficulty[]) {
   }
   assert.ok(hardWins > easyWins * 1.5, `hard ${hardWins} vs easy ${easyWins}`);
 }
+
+// 手持ちが0枚なら、どの強さでも0枚。手持ちが少なければそれ以下
+{
+  const levels: CpuDifficulty[] = ["easy", "normal", "hard"];
+  for (const d of levels) {
+    for (let i = 0; i < 50; i++) {
+      const r = seeded(100 + i);
+      const empty: SmuggleState = { ...createSmuggle(0), round: 4, stash: [0, 20] };
+      assert.equal(chooseSmuggleCarry(empty, d, r), 0);
+      const few: SmuggleState = { ...createSmuggle(0), round: 6, stash: [3, 20] };
+      assert.ok(chooseSmuggleCarry(few, d, r) <= 3);
+    }
+  }
+}
+
+// 徹底検査が残っていなければ、どの強さでも選ばない
+{
+  const levels: CpuDifficulty[] = ["easy", "normal", "hard"];
+  for (const d of levels) {
+    for (let i = 0; i < 100; i++) {
+      const s = packCoins({ ...createSmuggle(0), round: 2, fullChecks: [2, 0] }, 4)!;
+      assert.notEqual(chooseSmuggleInspect(s, d, seeded(i)), "full");
+    }
+  }
+}
+
+// CPU の検査はカバンの中身を見ない：同じ乱数なら、何枚入っていても同じ選択
+{
+  const levels: CpuDifficulty[] = ["easy", "normal", "hard"];
+  for (const d of levels) {
+    for (let i = 0; i < 30; i++) {
+      const base = createSmuggle(0);
+      const picks = [0, 3, 6, 10].map((n) => chooseSmuggleInspect(packCoins(base, n)!, d, seeded(i)));
+      assert.ok(picks.every((p) => p === picks[0]), `${d}: ${picks.join(",")}`);
+    }
+  }
+}
+
+// 最後の運びで徹底検査が残っていなければ、運び屋はほぼ5枚（軽い検査を抜けられる上限）、
+// 検査官は約4回に1回だけ軽く調べる。手持ち0なら値は0
+{
+  const last = smugglePolicy(3, 20, 0);
+  assert.ok(last.carry[5]! > 0.9, `p(5)=${last.carry[5]}`);
+  const light = last.inspect[last.actions.indexOf("light")]!;
+  assert.ok(Math.abs(light - 0.25) < 0.02, `light=${light}`);
+  assert.ok(Math.abs(last.value - 5.25) < 0.01);
+  assert.equal(smugglePolicy(3, 0, 2).value, 0);
+}
