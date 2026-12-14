@@ -7,7 +7,10 @@ export const locales = {
 
 export type Locale = keyof typeof locales;
 
-export const englishGames = ["hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory"] as const;
+export const englishGames = [
+  "hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory",
+  "klondike", "spider", "mahjong-solitaire", "reversi", "checkers",
+] as const;
 
 export function hasEnglishGame(slug: string) {
   return englishGames.some(key => key === slug);

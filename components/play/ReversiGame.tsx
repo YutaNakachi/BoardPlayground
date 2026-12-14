@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -69,6 +71,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function ReversiGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("reversi");
@@ -281,8 +284,8 @@ export function ReversiGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="リバーシ"
-        description="挟んだ相手の石を裏返します。置ける場所がないときは自動でパスします。"
+        title={en ? "Reversi" : "リバーシ"}
+        description={en ? "Trap discs between your own to flip them. If you have no legal move, your turn passes automatically." : "挟んだ相手の石を裏返します。置ける場所がないときは自動でパスします。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -335,8 +338,8 @@ export function ReversiGame() {
             <ReversiScoreCountUp
               counts={counts}
               labels={[
-                playSeatLabel(isOnline, roomPlayers, 0),
-                playSeatLabel(isOnline, roomPlayers, 1),
+                en && !isOnline ? "Pink" : playSeatLabel(isOnline, roomPlayers, 0),
+                en && !isOnline ? "Blue" : playSeatLabel(isOnline, roomPlayers, 1),
               ]}
             />
           }
@@ -363,12 +366,12 @@ export function ReversiGame() {
         )}
         action={
           cpuThinking
-            ? "CPUの手番…"
+            ? (en ? "CPU thinking…" : "CPUの手番…")
             : isOnline && !online.isMyTurn
-              ? "相手の手番です"
+              ? (en ? "Waiting for opponent" : "相手の手番です")
               : undefined
         }
-        notice={displayPassNotice ?? undefined}
+        notice={en && displayPassNotice ? `${isOnline ? playSeatLabel(true, roomPlayers, 1 - activeCurrent) : activeCurrent === 0 ? "Blue" : "Pink"} passed. No legal moves.` : displayPassNotice ?? undefined}
         myTurn={isOnline ? online.isMyTurn : undefined}
       />
       {/* パスが出た手で、バナーの縁を一度だけ光らせる */}
@@ -404,12 +407,12 @@ export function ReversiGame() {
                 }`}
                 aria-label={
                   cell === 0
-                    ? `黒${isLast ? "（直前の一手）" : ""}`
+                    ? (en ? `Pink${isLast ? ", last move" : ""}` : `黒${isLast ? "（直前の一手）" : ""}`)
                     : cell === 1
-                      ? `白${isLast ? "（直前の一手）" : ""}`
+                      ? (en ? `Blue${isLast ? ", last move" : ""}` : `白${isLast ? "（直前の一手）" : ""}`)
                       : canPlace
-                        ? "置けるマス"
-                        : "空マス"
+                        ? (en ? "Legal move" : "置けるマス")
+                        : (en ? "Empty square" : "空マス")
                 }
               >
                 {cell === null ? (
