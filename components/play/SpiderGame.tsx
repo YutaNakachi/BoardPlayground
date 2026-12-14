@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useMemo, useState } from "react";
@@ -61,6 +63,7 @@ function hasAnyMove(state: SpiderState): boolean {
 }
 
 export function SpiderGame() {
+  const en = useEnglish();
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [state, setState] = useState<SpiderState>(initialSpider);
@@ -154,11 +157,11 @@ export function SpiderGame() {
   if (phase === "idle") {
     return (
       <PlaySetupCard
-        title="スパイダー"
-        description="スペード1種類で遊ぶ10列のソリティア。KからAまで降順に13枚揃えた列は自動で取り除かれます。8組すべて取り除けばクリアです。"
+        title={en ? "Spider Solitaire" : "スパイダー"}
+        description={en ? "Play with spades only. Build eight runs from king to ace. Each complete run clears automatically." : "スペード1種類で遊ぶ10列のソリティア。KからAまで降順に13枚揃えた列は自動で取り除かれます。8組すべて取り除けばクリアです。"}
       >
         <button type="button" onClick={startGame} className="btn-game">
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       </PlaySetupCard>
     );
@@ -170,8 +173,8 @@ export function SpiderGame() {
   const canDeal = canDealSpider(state) && !isGameOver;
 
   let notice: string | undefined;
-  if (stuck) notice = "動かせるカードがありません。「1手戻す」か「配り直す」で続けられます";
-  else if (hasEmpty && dealsLeft > 0) notice = "空いている列があると配布できません";
+  if (stuck) notice = (en ? "No moves left. Try Undo or New deal." : "動かせるカードがありません。「1手戻す」か「配り直す」で続けられます");
+  else if (hasEmpty && dealsLeft > 0) notice = (en ? "Fill empty columns before dealing." : "空いている列があると配布できません");
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -183,7 +186,7 @@ export function SpiderGame() {
           onReplay={startGame}
           details={
             <p className="text-fg-muted">
-              {formatElapsed(elapsed)}・{history.length}手で8組の完成列をすべて取り除きました。
+              {en ? `Cleared all eight runs in ${formatElapsed(elapsed)} (${history.length} moves).` : `${formatElapsed(elapsed)}・${history.length}手で8組の完成列をすべて取り除きました。`}
             </p>
           }
         />
@@ -191,9 +194,9 @@ export function SpiderGame() {
 
       <SoloHud
         stats={[
-          { label: "時間", value: formatElapsed(elapsed) },
-          { label: "手数", value: String(history.length) },
-          { label: "完成", value: `${state.completed}/8` },
+          { label: en ? "Time" : "時間", value: formatElapsed(elapsed) },
+          { label: en ? "Moves" : "手数", value: String(history.length) },
+          { label: (en ? "Runs" : "完成"), value: `${state.completed}/8` },
         ]}
         notice={notice}
       />
@@ -216,7 +219,7 @@ export function SpiderGame() {
             type="button"
             onClick={onDeal}
             disabled={!canDeal}
-            aria-label={`山札から配る（残り${dealsLeft}回）`}
+            aria-label={(en ? `Deal from stock (${dealsLeft} left)` : `山札から配る（残り${dealsLeft}回）`)}
             className={`${SLOT_BUTTON} relative disabled:cursor-not-allowed`}
           >
             {dealsLeft === 0 ? (
@@ -253,7 +256,7 @@ export function SpiderGame() {
                   type="button"
                   disabled={isGameOver}
                   onClick={() => onColumn(colIdx, null)}
-                  aria-label={`${colIdx + 1}列目（空き）`}
+                  aria-label={en ? `Column ${colIdx + 1}, empty` : `${colIdx + 1}列目（空き）`}
                   className={`${SLOT_BUTTON} self-start`}
                 >
                   <CardSlot target={target} />
@@ -273,7 +276,7 @@ export function SpiderGame() {
                       disabled={isGameOver}
                       onClick={() => onColumn(colIdx, cell.faceUp ? rowIdx : null)}
                       aria-label={
-                        cell.faceUp ? `${colIdx + 1}列目 ${cell.card.rank}` : `${colIdx + 1}列目 裏向き`
+                        cell.faceUp ? (en ? `Column ${colIdx + 1}, rank ${cell.card.rank}` : `${colIdx + 1}列目 ${cell.card.rank}`) : en ? `Column ${colIdx + 1}, face down` : `${colIdx + 1}列目 裏向き`
                       }
                       style={rowIdx > 0 ? { marginTop: fanMarginTop(prevUp ? FAN_UP : FAN_DOWN) } : undefined}
                       className={`${SLOT_BUTTON} relative focus-visible:z-10`}
@@ -304,7 +307,7 @@ export function SpiderGame() {
           disabled={!canDeal}
           className="btn-primary btn-md min-h-11 disabled:opacity-40"
         >
-          配布する（残り{dealsLeft}回）
+          {en ? `Deal (${dealsLeft} left)` : `配布する（残り${dealsLeft}回）`}
         </button>
         <button
           type="button"
@@ -312,14 +315,14 @@ export function SpiderGame() {
           disabled={!history.length || isGameOver}
           className="btn-secondary btn-md min-h-11 disabled:opacity-40"
         >
-          1手戻す
+          {en ? "Undo" : "1手戻す"}
         </button>
         <button type="button" onClick={startGame} className="btn-secondary btn-md min-h-11">
-          配り直す
+          {en ? "New deal" : "配り直す"}
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        動かしたいカードをタップして選び、置き先の列をタップ。右上の山札をタップしても配布できます。
+        {en ? "Tap a card, then a column to move it. Tap the stock at the top right to deal." : "動かしたいカードをタップして選び、置き先の列をタップ。右上の山札をタップしても配布できます。"}
       </p>
     </div>
   );

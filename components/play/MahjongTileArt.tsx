@@ -81,8 +81,12 @@ const HONOR: Record<number, { ch: string; color: string }> = {
 };
 
 /** 読み上げ用の名前 */
-export function mahjongTileName(type: string): string {
+export function mahjongTileName(type: string, en = false): string {
   const n = Number(type.slice(1));
+  if (en) {
+    if (type.startsWith("字")) return ["East", "South", "West", "North", "Red Dragon", "Green Dragon"][n - 1] ?? type;
+    return `${n} of ${type.startsWith("竹") ? "Bamboo" : "Dots"}`;
+  }
   if (type.startsWith("字")) return HONOR[n]?.ch ?? type;
   if (type.startsWith("竹")) return `竹の${n}`;
   return `丸の${n}`;
