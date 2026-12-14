@@ -1,3 +1,5 @@
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useId } from "react";
 import { role, type Card } from "@/lib/play/monk-memory";
 
@@ -57,6 +59,7 @@ export function Portrait({ kind }: { kind: ReturnType<typeof role> }) {
 }
 
 export function MonkCard({ card, number }: { card: Card | null; number: number }) {
+  const en = useEnglish();
   const id = useId();
   if (!card) return (
     <span aria-hidden className="absolute inset-0 grid place-items-center overflow-hidden rounded-lg bg-surface-overlay">
@@ -82,7 +85,12 @@ export function MonkCard({ card, number }: { card: Card | null; number: number }
           </svg>
         )}
       </span>
-      <span className="font-serif text-sm font-bold sm:text-base">{card === "坊主" ? card : `${kind}・${card}`}</span>
+      {en ? (
+        <span className="text-[10px] font-bold leading-tight sm:text-xs">
+          {englishLabel(kind)}
+          {card !== "坊主" && <span className="block">{englishLabel(card)}</span>}
+        </span>
+      ) : <span className="font-serif text-sm font-bold sm:text-base">{card === "坊主" ? card : `${kind}・${card}`}</span>}
     </span>
   );
 }

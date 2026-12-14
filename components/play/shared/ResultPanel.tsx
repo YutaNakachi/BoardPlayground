@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel, englishRoomError } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
@@ -58,6 +60,7 @@ export function ResultPanel({
   sfxSeat,
   sfx = true,
 }: Props) {
+  const en = useEnglish();
   const { playMode } = usePlayPage();
   useOutcomeSfx({
     enabled: sfx,
@@ -68,11 +71,12 @@ export function ResultPanel({
       sfxSeat ?? (playMode.mode === "cpu" ? playMode.humanSeat : undefined),
   });
   const inline = variant === "inline";
-  const winnerLine =
+  const rawWinner =
     winnersLabel ??
     (playMode.mode === "local"
       ? formatLocalWinnersLabel(winners)
       : formatResultWinnersLabel(winners, playMode));
+  const winnerLine = en && playMode.mode !== "online" ? englishLabel(rawWinner) : rawWinner;
   const singleWinner = !solo && !draw && winners.length === 1 ? winners[0]! : null;
   const colorIndex = singleWinner === null ? null : (winnerColorIndex ?? singleWinner);
   const style = colorIndex === null ? null : getPlayerTurnStyle(colorIndex);
@@ -116,17 +120,17 @@ export function ResultPanel({
           )}
           <div className="text-left">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-fg-muted">
-              ゲーム終了
+              {en ? "Game over" : "ゲーム終了"}
             </h2>
             {!solo ? (
               draw ? (
                 <p className={`font-display font-extrabold text-white ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
-                  引き分け
+                  {en ? "Draw" : "引き分け"}
                 </p>
               ) : (
                 <p className={`font-display font-extrabold ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
-                  <span className="sr-only">勝者：</span>
-                  <span aria-hidden className="mr-1.5 align-middle text-xs font-semibold text-fg-muted">勝者</span>
+                  <span className="sr-only">{en ? "Winner: " : "勝者："}</span>
+                  <span aria-hidden className="mr-1.5 align-middle text-xs font-semibold text-fg-muted">{en ? "Winner" : "勝者"}</span>
                   <span className={style ? style.label : "text-white"}>{winnerLine}</span>
                   {singleWinner !== null && !humanLost ? (
                     <TrophyIcon className="ml-1.5 inline-block h-5 w-5 align-[-2px] text-amber-300 animate-trophy-bob motion-reduce:animate-none sm:h-6 sm:w-6" />
@@ -135,17 +139,17 @@ export function ResultPanel({
               )
             ) : (
               <p className={`font-display font-extrabold text-white ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
-                おつかれさま！
+                {en ? "Well played!" : "おつかれさま！"}
               </p>
             )}
           </div>
         </div>
         {details ? <div className={`text-sm text-fg ${inline ? "mt-3" : "mt-4"}`}>{details}</div> : null}
         {replayExtra ? <div className={inline ? "mt-4" : "mt-6"}>{replayExtra}</div> : null}
-        {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{replayError}</p> : null}
+        {replayError ? <p className="mt-3 text-sm text-red-300" role="alert">{en ? englishRoomError(replayError) : replayError}</p> : null}
         {!replayLoading && replayHint ? (
           <p className={inline ? "mt-4 text-sm text-fg-muted" : "mt-6 text-sm text-fg-muted"} role="status">
-            {replayHint}
+            {en ? englishLabel(replayHint) : replayHint}
           </p>
         ) : null}
         {replayLoading ? (
@@ -158,7 +162,7 @@ export function ResultPanel({
             role="status"
             aria-live="polite"
           >
-            {replayLoadingLabel}
+            {en ? englishLabel(replayLoadingLabel) : replayLoadingLabel}
           </p>
         ) : null}
         {(!replayLoading && onReplay) || (!replayLoading && onLeave) ? (
@@ -166,11 +170,11 @@ export function ResultPanel({
             {!replayLoading && onReplay ? (
               <button type="button" onClick={onReplay} className="btn-game">
                 <ReplayIcon />
-                {replayLabel}
+                {en ? englishLabel(replayLabel) : replayLabel}
               </button>
             ) : null}
             {!replayLoading && onLeave ? (
-              <button type="button" onClick={onLeave} className="btn-secondary btn-sm">部屋を退出</button>
+              <button type="button" onClick={onLeave} className="btn-secondary btn-sm">{en ? "Leave room" : "部屋を退出"}</button>
             ) : null}
           </div>
         ) : null}

@@ -42,6 +42,7 @@ import {
 function isServerRandomMove(move: MovePayload): boolean {
   return move.type === "nebula-spin" || move.type === "ludo-roll";
 }
+import { hasEnglishGame } from "@/lib/i18n";
 import { getOrCreatePlayerId } from "@/lib/online/player-id";
 import { normalizeRoomCodeInput } from "@/lib/online/room-code";
 import {
@@ -80,6 +81,14 @@ const EMPTY_PLAYERS: RoomPlayer[] = [];
 const subscribeStorageReady = () => () => {};
 const getStorageReadyClient = () => true;
 const getStorageReadyServer = () => false;
+
+function isEnglishRoom(slug: string) {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/en/") && hasEnglishGame(slug);
+}
+
+function playPath(slug: string) {
+  return `${isEnglishRoom(slug) ? "/en" : ""}/play/${encodeURIComponent(slug)}`;
+}
 
 export function useOnlineRoom(gameSlug: string) {
   const router = useRouter();
@@ -330,7 +339,7 @@ export function useOnlineRoom(gameSlug: string) {
 
   const syncRoomUrl = useCallback(
     (code: string) => {
-      const next = `/play/${gameSlug}?room=${encodeURIComponent(code)}`;
+      const next = `${playPath(gameSlug)}?room=${encodeURIComponent(code)}`;
       if (typeof window === "undefined") return;
       const here = `${window.location.pathname}${window.location.search}`;
       if (here === next) return;
@@ -361,7 +370,7 @@ export function useOnlineRoom(gameSlug: string) {
       setAutoJoinFailureCode(null);
       if (playerToken) {
         const me = roomInfo.players.find((p) => p.seatIndex === seatIndex);
-        savePendingJoin(roomInfo.code, me?.displayName ?? "プレイヤー", {
+        savePendingJoin(roomInfo.code, me?.displayName ?? (isEnglishRoom(roomInfo.gameSlug) ? "Player" : "プレイヤー"), {
           roomId,
           playerId,
           seatIndex,
@@ -408,7 +417,8 @@ export function useOnlineRoom(gameSlug: string) {
         const match = await findRoomToWatch(code, controller.signal);
         if (controller.signal.aborted) return;
         if (match.gameSlug !== gameSlug) {
-          router.replace(roomWatchPath(match.gameSlug, code));
+          const prefix = isEnglishRoom(match.gameSlug) ? "/en" : "";
+          router.replace(prefix + roomWatchPath(match.gameSlug, code));
           return;
         }
         const data = await fetchRoom(match.roomId);
@@ -447,7 +457,7 @@ export function useOnlineRoom(gameSlug: string) {
     conflictAtVersionRef.current = null;
     pendingUrlJoinRef.current = null;
     setAutoJoinFailureCode(null);
-    if (isSpectating) router.replace(`/play/${gameSlug}`, { scroll: false });
+    if (isSpectating) router.replace(playPath(gameSlug), { scroll: false });
   }, [clearRealtime, gameSlug, isSpectating, router]);
 
   const completeJoinWithCode = useCallback(
@@ -484,7 +494,7 @@ export function useOnlineRoom(gameSlug: string) {
         if (follow === "redirect") {
           reset();
           router.replace(
-            `/play/${result.gameSlug}?room=${encodeURIComponent(result.code)}`
+            `${playPath(result.gameSlug)}?room=${encodeURIComponent(result.code)}`
           );
           return;
         }
@@ -577,9 +587,9 @@ export function useOnlineRoom(gameSlug: string) {
     if (!room || room.gameSlug === gameSlug) return;
     const existing = readPendingJoin();
     if (!existing) {
-      savePendingJoin(room.code, "プレイヤー");
+      savePendingJoin(room.code, isEnglishRoom(room.gameSlug) ? "Player" : "プレイヤー");
     }
-    const target = `/play/${room.gameSlug}?room=${encodeURIComponent(room.code)}`;
+    const target = `${playPath(room.gameSlug)}?room=${encodeURIComponent(room.code)}`;
     clearRealtime();
     router.replace(target);
   }, [room, gameSlug, clearRealtime, router]);
@@ -766,7 +776,7 @@ export function useOnlineRoom(gameSlug: string) {
       clearPendingJoin();
       reset();
       setAutoJoinFailureCode(room.code);
-      router.replace(`/play/${gameSlug}`, { scroll: false });
+      router.replace(playPath(gameSlug), { scroll: false });
     } catch (e) {
       if (roomRef.current?.id === room.id && playerTokenRef.current === token) {
         setError(e instanceof Error ? e.message : "退出できませんでした");

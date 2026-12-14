@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 
@@ -17,6 +19,7 @@ type Props = {
 };
 
 export function CpuDifficultyPicker({ value, onChange }: Props) {
+  const en = useEnglish();
   return (
     <div className="flex justify-center gap-2">
       {OPTIONS.map((opt) => (
@@ -26,7 +29,7 @@ export function CpuDifficultyPicker({ value, onChange }: Props) {
           onClick={() => onChange(opt.value)}
           className={setupPillClass(value === opt.value)}
         >
-          {opt.label}
+          {en ? englishLabel(opt.label) : opt.label}
         </button>
       ))}
     </div>

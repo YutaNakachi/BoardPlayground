@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import type { CSSProperties } from "react";
 import { KingAndSpyPlayingCard } from "@/components/play/king-and-spy/KingAndSpyPlayingCard";
 import type { DuelFieldState } from "@/components/play/king-and-spy/useKingAndSpyDuelField";
@@ -31,6 +33,7 @@ export function KingAndSpyDuelField({
   roundHistory,
   revealing = false,
 }: Props) {
+  const en = useEnglish();
   const bothOpen = field[0].revealed && field[1].revealed;
   const c0 = field[0].card;
   const c1 = field[1].card;
@@ -59,7 +62,7 @@ export function KingAndSpyDuelField({
     if (c0.kind === "citizen" && c1.kind === "citizen") {
       openResult = (
         <p className="ks-fade-up mt-2 text-center text-sm text-slate-300">
-          市民同士の引き分け。このラウンドを続けます
+          {en ? "Two citizens. Continue this round." : "市民同士の引き分け。このラウンドを続けます"}
         </p>
       );
     } else {
@@ -77,7 +80,7 @@ export function KingAndSpyDuelField({
         openResult = (
           <p className="ks-fade-up mt-2 text-center text-sm font-medium text-white">
             <span className="text-slate-300">
-              {CARD_KIND_LABEL[c0.kind]} 対 {CARD_KIND_LABEL[c1.kind]}
+              {en ? englishLabel(CARD_KIND_LABEL[c0.kind]) : CARD_KIND_LABEL[c0.kind]} {en ? "vs" : "対"} {en ? englishLabel(CARD_KIND_LABEL[c1.kind]) : CARD_KIND_LABEL[c1.kind]}
             </span>
             <span className="mx-2 text-slate-500" aria-hidden>→</span>
             <span className="text-indigo-200">
@@ -92,7 +95,7 @@ export function KingAndSpyDuelField({
   return (
     <div className="rounded-2xl border border-indigo-500/25 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-3 shadow-inner shadow-black/40 sm:p-4">
       <p className="text-center text-xs font-medium tracking-wide text-indigo-300/80">
-        対決エリア
+        {en ? "Showdown" : "対決エリア"}
       </p>
       <div className="relative mt-2 flex items-end justify-center gap-4 sm:mt-4 sm:gap-10">
         {outcome && outcome[0] !== "tie" ? (
@@ -152,8 +155,8 @@ export function KingAndSpyDuelField({
                           size="field"
                           ariaLabel={
                             slot.revealed && slot.card
-                              ? `${labels[seat]}の公開カード`
-                              : `${labels[seat]}の裏向きカード`
+                              ? en ? `${labels[seat]} revealed` : `${labels[seat]}の公開カード`
+                              : en ? `${labels[seat]} face down` : `${labels[seat]}の裏向きカード`
                           }
                         />
                         {outcome?.[seat] === "win" ? (

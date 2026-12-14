@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { KingAndSpyDuelField } from "@/components/play/king-and-spy/KingAndSpyDuelField";
 import { KingAndSpyMatchPanel } from "@/components/play/king-and-spy/KingAndSpyMatchPanel";
@@ -80,6 +81,7 @@ function toPublicState(view: KingAndSpyViewState): KingAndSpyPublicState {
 }
 
 export function KingAndSpyGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("king-and-spy");
@@ -338,8 +340,8 @@ export function KingAndSpyGame() {
         getSeatDisplayName(online.players, 1),
       ];
     }
-    return ["プレイヤー1", "プレイヤー2"];
-  }, [isOnlinePlay, online.players]);
+    return en ? ["Player 1", "Player 2"] : ["プレイヤー1", "プレイヤー2"];
+  }, [isOnlinePlay, online.players, en]);
 
   const startLocal = useCallback(
     (_kind: LocalMatchSetupKind) => {
@@ -445,7 +447,7 @@ export function KingAndSpyGame() {
         extra={
           <div className="space-y-2">
             <p className="text-center text-xs text-fg-muted">
-              ホストの開始側
+              {en ? "Host’s starting side" : "ホストの開始側"}
             </p>
             {online.isHost ? (
               <div className="flex justify-center gap-2">
@@ -454,21 +456,21 @@ export function KingAndSpyGame() {
                   className={`px-4 py-2 ${setupPillClass(hostStartsAsKing)}`}
                   onClick={() => onHostStartsAsKingChange(true)}
                 >
-                  キング側
+                  {en ? "King" : "キング側"}
                 </button>
                 <button
                   type="button"
                   className={`px-4 py-2 ${setupPillClass(!hostStartsAsKing)}`}
                   onClick={() => onHostStartsAsKingChange(false)}
                 >
-                  スパイ側
+                  {en ? "Spy" : "スパイ側"}
                 </button>
               </div>
             ) : (
               <p className="text-center text-sm text-white">
-                ホストは
-                {hostStartsAsKing ? "キング側" : "スパイ側"}
-                で開始
+                {en ? "Host starts as " : "ホストは"}
+                {hostStartsAsKing ? (en ? "King" : "キング側") : (en ? "Spy" : "スパイ側")}
+                {en ? "" : "で開始"}
               </p>
             )}
           </div>
@@ -480,8 +482,8 @@ export function KingAndSpyGame() {
   if (mode === "online" && online.phase === "idle" && onlineEnabled) {
     return (
       <OnlineSetupPanel
-        title="キング＆スパイ"
-        description={GAME_DESCRIPTION}
+        title={en ? "King & Spy" : "キング＆スパイ"}
+        description={en ? "King beats Citizen, Citizen beats Spy, Spy beats King. Lead by 3 points or outscore your rival in 12 rounds." : GAME_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -493,21 +495,21 @@ export function KingAndSpyGame() {
         error={online.error}
         extra={() => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-fg-muted">ホストの開始側</p>
+            <p className="text-center text-xs text-fg-muted">{en ? "Host’s starting side" : "ホストの開始側"}</p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
                 className={`px-4 py-2 ${setupPillClass(hostStartsAsKingLocal)}`}
                 onClick={() => setHostStartsAsKingLocal(true)}
               >
-                キング側
+                {en ? "King" : "キング側"}
               </button>
               <button
                 type="button"
                 className={`px-4 py-2 ${setupPillClass(!hostStartsAsKingLocal)}`}
                 onClick={() => setHostStartsAsKingLocal(false)}
               >
-                スパイ側
+                {en ? "Spy" : "スパイ側"}
               </button>
             </div>
           </div>
@@ -523,8 +525,8 @@ export function KingAndSpyGame() {
   ) {
     return (
       <OnlineSetupPanel
-        title="キング＆スパイ"
-        description={GAME_DESCRIPTION}
+        title={en ? "King & Spy" : "キング＆スパイ"}
+        description={en ? "King beats Citizen, Citizen beats Spy, Spy beats King. Lead by 3 points or outscore your rival in 12 rounds." : GAME_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -535,21 +537,21 @@ export function KingAndSpyGame() {
         error={online.error}
         extra={() => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-fg-muted">プレイヤー1の開始側</p>
+            <p className="text-center text-xs text-fg-muted">{en ? "Player 1 starts as" : "プレイヤー1の開始側"}</p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
                 className={`px-4 py-2 ${setupPillClass(hostStartsAsKingLocal)}`}
                 onClick={() => setHostStartsAsKingLocal(true)}
               >
-                キング側
+                {en ? "King" : "キング側"}
               </button>
               <button
                 type="button"
                 className={`px-4 py-2 ${setupPillClass(!hostStartsAsKingLocal)}`}
                 onClick={() => setHostStartsAsKingLocal(false)}
               >
-                スパイ側
+                {en ? "Spy" : "スパイ側"}
               </button>
             </div>
           </div>
@@ -583,21 +585,21 @@ export function KingAndSpyGame() {
   let notice: string | undefined;
 
   if (isGameOver) {
-    stats = `最終得点 ${scores[0]} – ${scores[1]}`;
-    action = isDrawEnd ? "12ラウンド終了・同点" : "マッチ終了";
+    stats = en ? `Final score ${scores[0]} – ${scores[1]}` : `最終得点 ${scores[0]} – ${scores[1]}`;
+    action = isDrawEnd ? (en ? "Draw after 12 rounds" : "12ラウンド終了・同点") : (en ? "Match over" : "マッチ終了");
     notice = undefined;
   } else {
-    stats = `${playerRoleLabel(scoreView.myRole)}側 · 交代まであと${decisivesUntilRoleSwap(scoreView.decisiveCount)}決着`;
-    action = "手札から1枚選び、確定する";
+    stats = en ? `${scoreView.myRole === "king" ? "King" : "Spy"} · Swap in ${decisivesUntilRoleSwap(scoreView.decisiveCount)}` : `${playerRoleLabel(scoreView.myRole)}側 · 交代まであと${decisivesUntilRoleSwap(scoreView.decisiveCount)}決着`;
+    action = (en ? "Choose a card and confirm" : "手札から1枚選び、確定する");
     if (isFieldAnimating || showcasePending || finalRevealPlaying) {
-      action = "公開中";
+      action = (en ? "Revealing…" : "公開中");
     } else if (
       activeView.committedReady[0] &&
       activeView.committedReady[1]
     ) {
-      action = "両者のカードが揃いました";
+      action = (en ? "Both cards are in" : "両者のカードが揃いました");
     } else if (alreadyCommitted || myCommittedCard || pin) {
-      action = "相手の確定を待っています";
+      action = (en ? "Waiting for opponent" : "相手の確定を待っています");
     }
   }
 
@@ -612,7 +614,7 @@ export function KingAndSpyGame() {
     isOnlinePlay && online.isHost ? (
       <div className="space-y-2">
         <p className="text-center text-xs text-fg-muted">
-          再戦時のホストの側
+          {en ? "Host’s side for the rematch" : "再戦時のホストの側"}
         </p>
         <div className="flex justify-center gap-2">
           <button
@@ -620,14 +622,14 @@ export function KingAndSpyGame() {
             className={`px-4 py-2 ${setupPillClass(hostStartsAsKing)}`}
             onClick={() => onHostStartsAsKingChange(true)}
           >
-            キング側
+            {en ? "King" : "キング側"}
           </button>
           <button
             type="button"
             className={`px-4 py-2 ${setupPillClass(!hostStartsAsKing)}`}
             onClick={() => onHostStartsAsKingChange(false)}
           >
-            スパイ側
+            {en ? "Spy" : "スパイ側"}
           </button>
         </div>
       </div>
@@ -641,7 +643,7 @@ export function KingAndSpyGame() {
           sfxSeat={isOnlinePlay ? online.mySeat : undefined}
           draw
           winners={[]}
-          winnersLabel="同点のため引き分け"
+          winnersLabel={en ? "Draw" : "同点のため引き分け"}
           {...replayProps}
           replayExtra={rematchSidePicker}
         />
@@ -654,7 +656,7 @@ export function KingAndSpyGame() {
           winnersLabel={
             isOnlinePlay
               ? formatWinnersWithNames(online.players, winnerSeats)
-              : `プレイヤー${winnerSeats[0] + 1}`
+              : seatLabels[winnerSeats[0]]
           }
           {...replayProps}
           replayExtra={rematchSidePicker}
@@ -666,7 +668,7 @@ export function KingAndSpyGame() {
         playerLabel={
           isOnlinePlay
             ? getSeatDisplayName(online.players, mySeat)
-            : `プレイヤー${localActiveSeat + 1}`
+            : seatLabels[localActiveSeat]
         }
         showTurnPhrase={!isOnlinePlay}
         compact
@@ -690,7 +692,7 @@ export function KingAndSpyGame() {
       {!isGameOver && (
         <div className="space-y-2">
           {isOnlinePlay ? (
-            <p className="text-center text-xs text-fg-muted">あなたの手札</p>
+            <p className="text-center text-xs text-fg-muted">{en ? "Your hand" : "あなたの手札"}</p>
           ) : null}
           <div
             className={`flex flex-wrap justify-center gap-2 sm:gap-3 ${handLocked ? "pointer-events-none opacity-50" : ""}`}
@@ -721,7 +723,7 @@ export function KingAndSpyGame() {
               onClick={handleCommit}
               className="btn-primary btn-md min-w-[8rem] rounded-full"
             >
-              確定
+              {en ? "Confirm" : "確定"}
             </button>
           </div>
         </div>

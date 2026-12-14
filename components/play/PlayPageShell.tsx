@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageContainer } from "@/components/PageContainer";
@@ -63,6 +64,7 @@ function SpeakerIcon({ muted }: { muted: boolean }) {
 
 /** 効果音 ON/OFF（端末に保存） */
 function SfxToggleButton() {
+  const en = useEnglish();
   const [enabled, setEnabled] = useSfxEnabled();
   return (
     <button
@@ -70,26 +72,29 @@ function SfxToggleButton() {
       onClick={() => setEnabled(!enabled)}
       className={`${HEADER_ICON_BUTTON_CLASS} ${enabled ? "" : "text-fg-subtle"}`}
       aria-pressed={enabled}
-      title={enabled ? "効果音：オン" : "効果音：オフ"}
+      title={enabled ? (en ? "Sound on" : "効果音：オン") : (en ? "Sound off" : "効果音：オフ")}
     >
       <SpeakerIcon muted={!enabled} />
-      <span className="sr-only">効果音</span>
+      <span className="sr-only">{en ? "Sound effects" : "効果音"}</span>
     </button>
   );
 }
 
 function SpectatorModeBadge({ children }: { children: React.ReactNode }) {
+  const en = useEnglish();
   const searchParams = useSearchParams();
-  return searchParams.has("watch") ? <Badge variant="online">観戦</Badge> : children;
+  return searchParams.has("watch") ? <Badge variant="online">{en ? "Watching" : "観戦"}</Badge> : children;
 }
 
 function PlayModeBadge({ mode, roomCode }: PlayModeInfo) {
-  if (mode === "online") return <Badge variant="online">オンライン · {roomCode ?? "接続中"}</Badge>;
-  if (mode === "cpu") return <Badge variant="cpu">CPU対戦</Badge>;
-  return <Badge variant="local">ローカル対戦</Badge>;
+  const en = useEnglish();
+  if (mode === "online") return <Badge variant="online">{en ? "Online ·" : "オンライン ·"} {roomCode ?? (en ? "Connecting" : "接続中")}</Badge>;
+  if (mode === "cpu") return <Badge variant="cpu">{en ? "vs CPU" : "CPU対戦"}</Badge>;
+  return <Badge variant="local">{en ? "Local" : "ローカル対戦"}</Badge>;
 }
 
 function PlayPageShellInner({ game, rules, children }: Props) {
+  const en = useEnglish();
   const [rulesOpen, setRulesOpen] = useState(false);
   const { playMode, setupNav } = usePlayPage();
   useSfxUnlock();
@@ -119,7 +124,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
               >
                 <RestartIcon />
                 {/* 375px ではアイコンのみ（タイトルを1行に収める） */}
-                <span className="sr-only min-[420px]:not-sr-only">はじめから</span>
+                <span className="sr-only min-[420px]:not-sr-only">{en ? "Restart" : "はじめから"}</span>
               </button>
             ) : null}
             <button
@@ -129,7 +134,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
               aria-haspopup="dialog"
             >
               <BookIcon />
-              <span className="sr-only min-[420px]:not-sr-only">ルール</span>
+              <span className="sr-only min-[420px]:not-sr-only">{en ? "Rules" : "ルール"}</span>
             </button>
           </div>
         </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import Image from "next/image";
 import { CARD_KIND_LABEL } from "@/lib/play/king-and-spy/labels";
 import type { KingAndSpyCard } from "@/lib/play/king-and-spy/types";
@@ -35,9 +37,10 @@ export function KingAndSpyPlayingCard({
   disabled,
   ariaLabel,
 }: Props) {
+  const en = useEnglish();
   const showFace = Boolean(flipped && !faceDown && card);
   const faceSrc = card ? kingAndSpyCardFaceSrc(card.kind) : kingAndSpyCardFaceSrc("citizen");
-  const kindLabel = card ? CARD_KIND_LABEL[card.kind] : "カード";
+  const kindLabel = card ? en ? englishLabel(CARD_KIND_LABEL[card.kind]) : CARD_KIND_LABEL[card.kind] : (en ? "Card" : "カード");
 
   const inner = (
     <div
@@ -72,11 +75,12 @@ export function KingAndSpyPlayingCard({
         >
           <Image
             src={faceSrc}
-            alt={kindLabel}
+            alt={showFace ? kindLabel : ""}
             fill
             className="object-cover object-center scale-[1.12]"
             sizes="120px"
           />
+          {en && showFace && <span className="absolute inset-x-0 bottom-0 bg-surface-base/90 text-center text-xs font-bold text-fg">{kindLabel}</span>}
         </div>
       </div>
     </div>
@@ -87,7 +91,7 @@ export function KingAndSpyPlayingCard({
       <button
         type="button"
         onClick={onClick}
-        aria-label={ariaLabel ?? `${kindLabel}のカード`}
+        aria-label={ariaLabel ?? (en ? kindLabel : `${kindLabel}のカード`)}
         className={`rounded-xl transition-[transform,box-shadow] duration-200 ease-out hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover motion-reduce:transition-none ${
           selected
             ? "-translate-y-3 ring-2 ring-indigo-400 ring-offset-2 ring-offset-slate-950 shadow-[0_14px_28px_-8px_rgba(129,140,248,0.75)]"
@@ -110,7 +114,8 @@ export function KingAndSpyPlayingCard({
 }
 
 export function KingAndSpyCardBackPlaceholder({ size = "field" }: { size?: "field" }) {
+  const en = useEnglish();
   return (
-    <KingAndSpyPlayingCard faceDown flipped={false} size={size} ariaLabel="裏向きのカード" />
+    <KingAndSpyPlayingCard faceDown flipped={false} size={size} ariaLabel={en ? "Face-down card" : "裏向きのカード"} />
   );
 }

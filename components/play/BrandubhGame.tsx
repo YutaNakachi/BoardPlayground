@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
@@ -52,7 +54,7 @@ import { playSfx, usePieceMoveSfx, useSfxOnChange } from "@/hooks/useSfx";
 
 type LocalPhase = "setup" | "playing";
 
-const PLAYER_LABELS = ["攻め側", "守り側"] as const;
+const JA_LABELS = ["攻め側", "守り側"] as const;
 
 const REASONS: Record<BrandubhWinReason, string> = {
   escape: "王が四隅の脱出マスに到達しました。",
@@ -65,6 +67,8 @@ const GAME_DESCRIPTION =
   "王を四隅へ逃がす守り側と、王の捕獲を狙う攻め側に分かれて遊ぶ伝統ゲーム。";
 
 export function BrandubhGame() {
+  const en = useEnglish();
+  const PLAYER_LABELS = en ? ["Attackers", "Defenders"] : JA_LABELS;
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("brandubh");
@@ -306,8 +310,8 @@ export function BrandubhGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="タフル"
-        description={GAME_DESCRIPTION}
+        title={en ? "Brandubh" : "タフル"}
+        description={en ? "Attackers hunt the king. Defenders win by getting him to a corner." : GAME_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -356,7 +360,7 @@ export function BrandubhGame() {
     : activeCurrent;
 
   const playerLabel = (player: 0 | 1) =>
-    isCpuMatch ? `${player === humanSeat ? "あなた" : "CPU"}（${PLAYER_LABELS[player]}）` : PLAYER_LABELS[player];
+    isCpuMatch ? `${player === humanSeat ? (en ? "You" : "あなた") : "CPU"}（${PLAYER_LABELS[player]}）` : PLAYER_LABELS[player];
 
   return (
     <div className={`${PLAY_STACK_CLASS} mx-auto max-w-lg`}>
@@ -375,7 +379,7 @@ export function BrandubhGame() {
           draw={activeResult.winner === null}
           details={
             <p className="text-fg-muted">
-              {REASONS[activeResult.reason as BrandubhWinReason]}
+              {en ? englishLabel(REASONS[activeResult.reason]) : REASONS[activeResult.reason]}
             </p>
           }
           {...(isOnline ? replayProps : { onReplay: () => startLocal(lastLocalKind) })}
@@ -412,28 +416,28 @@ export function BrandubhGame() {
                 )
           }
           stats={[
-            `${activePly}/${LIMIT}手`,
+            `${activePly}/${LIMIT}${en ? "" : "手"}`,
             isOnline && myRole !== null
-              ? `あなたは${PLAYER_LABELS[myRole]}`
+              ? en ? `You: ${PLAYER_LABELS[myRole]}` : `あなたは${PLAYER_LABELS[myRole]}`
               : null,
           ]
             .filter(Boolean)
             .join(" · ")}
           action={
             cpuThinking
-              ? "思考中…"
+              ? (en ? "Thinking…" : "思考中…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
                 : activeSelected === null
-                  ? "駒を選択"
-                  : "移動先を選択"
+                  ? (en ? "Pick a piece" : "駒を選択")
+                  : (en ? "Choose a square" : "移動先を選択")
           }
         />
       )}
 
-      <p className="text-sm text-fg-muted">攻め側：攻　守り側：王・守　◇：脱出マス　◆：玉座</p>
+      <p className="text-sm text-fg-muted">{en ? "A: attacker · D: defender · K: king · ◇ exit · ◆ throne" : "攻め側：攻　守り側：王・守　◇：脱出マス　◆：玉座"}</p>
       <div data-board className={boardFrameClass("wood", "w-full p-1.5 sm:p-2.5")}>
-        <div className="overflow-x-auto p-1" role="group" aria-label="盤面">
+        <div className="overflow-x-auto p-1" role="group" aria-label={en ? "Board" : "盤面"}>
           <div className="relative grid min-w-[308px] grid-cols-7 rounded-sm bg-board-line/80 ring-1 ring-board-ink/70">
             {activeBoard.map((piece, index) => {
               const target = targets.has(index);
@@ -449,15 +453,15 @@ export function BrandubhGame() {
               const tile = escape || throne
                 ? "from-board-wood-light to-board-wood"
                 : (row + col) % 2 === 0 ? "from-board-maple to-board-maple-dark" : "from-board-kaya to-board-kaya-dark";
-              const landmark = escape ? "脱出マス" : throne ? "玉座" : "";
-              const label = piece ? `${PLAYER_LABELS[piece.player]}の${piece.king ? "王" : "兵"}` : landmark || "空き";
+              const landmark = escape ? (en ? "exit" : "脱出マス") : throne ? (en ? "throne" : "玉座") : "";
+              const label = piece ? en ? (piece.king ? "King" : piece.player === 0 ? "Attacker" : "Defender") : `${PLAYER_LABELS[piece.player]}の${piece.king ? "王" : "兵"}` : landmark || (en ? "empty" : "空き");
               return (
                 <button
                   key={index}
                   type="button"
                   disabled={isGameOver || !canInteract}
                   aria-pressed={isSelected}
-                  aria-label={`${row + 1}行${col + 1}列、${label}${piece && landmark ? `、${landmark}` : ""}${target ? "、移動先" : ""}${isLast ? "、直前の一手" : ""}`}
+                  aria-label={`${en ? `Row ${row + 1}, column ${col + 1}, ` : `${row + 1}行${col + 1}列、`}${label}${piece && landmark ? `${en ? ", " : "、"}${landmark}` : ""}${target ? (en ? ", destination" : "、移動先") : ""}${isLast ? (en ? ", last move" : "、直前の一手") : ""}`}
                   onClick={() => selectCell(index)}
                   className={`relative grid aspect-square min-h-11 min-w-11 place-items-center border-b border-r border-board-line/70 bg-gradient-to-br ${tile} ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} ${highlight}`}
                 >
@@ -472,7 +476,7 @@ export function BrandubhGame() {
                           ? "border-board-ink from-board-wood to-board-ink text-sm text-board-kaya"
                           : "border-board-wood-light from-board-kaya-hi to-board-kaya-dark text-sm text-board-ink"
                     }`}>
-                      {piece.king ? "王" : piece.player === 0 ? "攻" : "守"}
+                      {piece.king ? (en ? "K" : "王") : piece.player === 0 ? (en ? "A" : "攻") : (en ? "D" : "守")}
                     </span>
                   ) : target ? (
                     <span aria-hidden className={`relative ${LEGAL_DOT_CLASS} size-[20%]`} />

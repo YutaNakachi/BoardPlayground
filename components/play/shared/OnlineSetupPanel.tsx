@@ -1,5 +1,7 @@
 "use client";
 
+import { englishRoomError } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -62,6 +64,7 @@ export function OnlineSetupPanel({
   joinExtra,
   initialJoinCode,
 }: Props) {
+  const en = useEnglish();
   const { gameSlug } = usePlayPage();
   const { onlineEnabled, backendLoading } = usePlayStats();
   const onlineCapable = isOnlineGame(gameSlug);
@@ -135,7 +138,7 @@ export function OnlineSetupPanel({
           onClick={() => onStartLocal(localMatchKind)}
           className="btn-game"
         >
-          ゲーム開始
+          {en ? "Start game" : "ゲーム開始"}
         </button>
       ) : (
         <PlaySetupStack>
@@ -145,14 +148,14 @@ export function OnlineSetupPanel({
               onClick={() => setAction("create")}
               className={setupPillClass(shownAction === "create")}
             >
-              部屋を作る
+              {en ? "Create room" : "部屋を作る"}
             </button>
             <button
               type="button"
               onClick={() => setAction("join")}
               className={setupPillClass(shownAction === "join")}
             >
-              部屋に入る
+              {en ? "Join room" : "部屋に入る"}
             </button>
           </div>
 
@@ -165,7 +168,7 @@ export function OnlineSetupPanel({
               }}
             >
               <label className="block text-sm" htmlFor="online-create-name">
-                <span className="text-slate-400">プレイヤー名</span>
+                <span className="text-slate-400">{en ? "Player name" : "プレイヤー名"}</span>
                 <input
                   id="online-create-name"
                   type="text"
@@ -179,7 +182,7 @@ export function OnlineSetupPanel({
                 />
               </label>
               <button type="submit" disabled={loading} className="btn-game w-full">
-                {loading ? "作成中…" : "部屋を作る"}
+                {loading ? (en ? "Creating…" : "作成中…") : (en ? "Create room" : "部屋を作る")}
               </button>
             </form>
           ) : (
@@ -191,7 +194,7 @@ export function OnlineSetupPanel({
               }}
             >
               <label className="block text-sm" htmlFor="online-room-code">
-                <span className="text-slate-400">部屋コード</span>
+                <span className="text-slate-400">{en ? "Room code" : "部屋コード"}</span>
                 <RoomCodeInput
                   id="online-room-code"
                   value={shownJoinCode}
@@ -200,7 +203,7 @@ export function OnlineSetupPanel({
                 />
               </label>
               <label className="block text-sm" htmlFor="online-join-name">
-                <span className="text-slate-400">プレイヤー名</span>
+                <span className="text-slate-400">{en ? "Player name" : "プレイヤー名"}</span>
                 <input
                   id="online-join-name"
                   type="text"
@@ -214,14 +217,14 @@ export function OnlineSetupPanel({
                 />
               </label>
               <button type="submit" disabled={loading} className="btn-game w-full">
-                {loading ? "入室中…" : "部屋に入る"}
+                {loading ? (en ? "Joining…" : "入室中…") : (en ? "Join room" : "部屋に入る")}
               </button>
             </form>
           )}
         </PlaySetupStack>
       )}
 
-      {error ? <p className="text-sm text-red-300">{error}</p> : null}
+      {error ? <p className="text-sm text-red-300">{en ? englishRoomError(error) : error}</p> : null}
     </PlaySetupCard>
   );
 }

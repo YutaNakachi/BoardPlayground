@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import {
   PlaySetupSection,
   setupPillClass,
@@ -30,6 +32,7 @@ type Props = {
   value: FirstPlayerChoice;
   onChange: (value: FirstPlayerChoice) => void;
   seatCount?: number;
+  seatLabels?: readonly string[];
   /**
    * 席番号 → PLAYER_TURN_STYLES の色インデックス。
    * ルドーなど席と色がずれるゲーム向け。省略時は席番号そのまま。
@@ -41,13 +44,15 @@ export function LocalFirstPlayerPicker({
   value,
   onChange,
   seatCount = 2,
+  seatLabels,
   colorIndexForSeat,
 }: Props) {
+  const en = useEnglish();
   const seats = Array.from({ length: seatCount }, (_, i) => i);
 
   return (
     <PlaySetupSection
-      label={seatCount >= 3 ? "どの色から始める？" : "どちらから始める？"}
+      label={en ? "Who goes first?" : seatCount >= 3 ? "どの色から始める？" : "どちらから始める？"}
     >
       <div className="flex flex-wrap justify-center gap-2">
         {seats.map((seat) => {
@@ -66,7 +71,7 @@ export function LocalFirstPlayerPicker({
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot} ${style.dotShadow}`}
                 aria-hidden
               />
-              {name}から
+              {seatLabels?.[seat] ?? (en ? englishLabel(name) : `${name}から`)}
             </button>
           );
         })}
@@ -75,7 +80,7 @@ export function LocalFirstPlayerPicker({
           onClick={() => onChange("random")}
           className={`min-h-11 px-3 text-sm font-medium sm:px-4 ${setupPillClass(value === "random")}`}
         >
-          ランダム
+          {en ? "Random" : "ランダム"}
         </button>
       </div>
     </PlaySetupSection>

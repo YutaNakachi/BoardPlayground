@@ -1,3 +1,4 @@
+import { localizedAlternates, translatedPaths, type Locale } from "@/lib/i18n";
 import type { Metadata } from "next";
 import type { GameMeta } from "@/lib/games";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_NAME_EN, SITE_URL } from "@/lib/site";
@@ -42,11 +43,12 @@ export function buildPageMetadata({
   noindex,
 }: PageSeoInput): Metadata {
   const images = ogImagePath ? [{ url: ogImagePath, width: 1200, height: 630 }] : undefined;
+  const translations = !noindex && translatedPaths(path);
   const ogTitle = `${title} — ${SITE_NAME}`;
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: translations ? localizedAlternates("ja", translations) : { canonical: path },
     openGraph: {
       type: "website",
       locale: "ja_JP",
@@ -109,9 +111,10 @@ export function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): JsonLdObject
 
 export function gameJsonLd(
   game: GameMeta,
-  options: { aliases?: readonly string[]; description?: string } = {}
+  options: { aliases?: readonly string[]; description?: string; locale?: Locale } = {}
 ): JsonLdObject {
-  const path = `/games/${game.slug}`;
+  const english = options.locale === "en";
+  const path = `${english ? "/en" : ""}/games/${game.slug}`;
   return {
     "@context": "https://schema.org",
     "@type": "Game",
@@ -122,10 +125,10 @@ export function gameJsonLd(
       : {}),
     description: options.description ?? game.description,
     url: absoluteUrl(path),
-    image: absoluteUrl(`${path}/opengraph-image`),
-    inLanguage: "ja",
+    image: absoluteUrl(english ? `/games/${game.slug}/catalog-cover.webp` : `${path}/opengraph-image`),
+    inLanguage: options.locale ?? "ja",
     isAccessibleForFree: true,
-    genre: [...game.tags],
+    genre: english ? undefined : [...game.tags],
     timeRequired: `PT${game.durationMinutes}M`,
     numberOfPlayers: {
       "@type": "QuantitativeValue",

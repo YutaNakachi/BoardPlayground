@@ -7,7 +7,22 @@ export const locales = {
 
 export type Locale = keyof typeof locales;
 
-// Only add routes here once their translations exist.
+export const englishGames = ["hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory"] as const;
+
+export function hasEnglishGame(slug: string) {
+  return englishGames.some(key => key === slug);
+}
+
+export function gamePaths(section: "games" | "play", slug: string) {
+  const ja = `/${section}/${slug}`;
+  return { ja, en: `/en${ja}` };
+}
+
+export function translatedPaths(path: string) {
+  const match = /^\/(games|play)\/([^/]+)$/.exec(path);
+  return match && hasEnglishGame(match[2]) ? { ja: path, en: `/en${path}` } : undefined;
+}
+
 export const homePaths = { ja: locales.ja.home, en: locales.en.home };
 
 export function localizedAlternates(locale: Locale, paths: Record<Locale, string>) {

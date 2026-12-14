@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -99,6 +100,7 @@ function HexBoard({
   onHover,
   onPlace,
 }: HexBoardProps) {
+  const en = useEnglish();
   const boardEdges = useMemo(() => hexBoardEdges(), []);
   const winPathSet = useMemo(() => new Set(winPath), [winPath]);
   // 勝ち筋の点灯順（始点の辺 → 終点の辺）
@@ -131,7 +133,7 @@ function HexBoard({
       <svg
         viewBox={`${VIEW_BOX.x} ${VIEW_BOX.y} ${VIEW_BOX.width} ${VIEW_BOX.height}`}
         className="block h-auto w-full touch-manipulation"
-        aria-label="ヘックスの盤"
+        aria-label={en ? "Hex board" : "ヘックスの盤"}
         onMouseLeave={() => onHover(null)}
       >
         <defs>
@@ -174,7 +176,7 @@ function HexBoard({
               role={cell === null && canPlace ? "button" : undefined}
               aria-label={
                 cell === null && canPlace
-                  ? `空きマス ${row + 1}行 ${col + 1}列`
+                  ? en ? `Row ${row + 1}, column ${col + 1}, empty` : `空きマス ${row + 1}行 ${col + 1}列`
                   : undefined
               }
               onMouseEnter={() => {
@@ -334,6 +336,7 @@ function HexBoard({
 }
 
 export function HexGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("hex");
@@ -548,8 +551,8 @@ export function HexGame() {
       : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
-        title="ヘックス"
-        description={`${playOptions}11×11の盤で、赤は上と下、青は左と右の辺を自分の石でつなげば勝ちです。`}
+        title={en ? "Hex" : "ヘックス"}
+        description={en ? "Connect two sides of the 11 × 11 board. Red connects top to bottom, blue connects left to right." : `${playOptions}11×11の盤で、赤は上と下、青は左と右の辺を自分の石でつなげば勝ちです。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -559,6 +562,7 @@ export function HexGame() {
         extra={(kind) =>
           kind === "pvp" ? (
             <LocalFirstPlayerPicker
+              seatLabels={en ? ["Red", "Blue"] : undefined}
               value={localFirstChoice}
               onChange={setLocalFirstChoice}
             />
@@ -587,23 +591,23 @@ export function HexGame() {
   );
 
   const turnAction = cpuThinking
-    ? "CPUの手番…"
+    ? (en ? "CPU thinking…" : "CPUの手番…")
     : isOnline
       ? !online.isMyTurn
-        ? "相手の手番です"
+        ? (en ? "Waiting for opponent" : "相手の手番です")
         : activeCurrent === 0
-          ? "南北の辺をつなぐ"
-          : "東西の辺をつなぐ"
+          ? (en ? "Connect top to bottom" : "南北の辺をつなぐ")
+          : (en ? "Connect left to right" : "東西の辺をつなぐ")
       : game.swapPending
-        ? "スワップするか、そのまま打ってください"
+        ? (en ? "Swap or place a stone" : "スワップするか、そのまま打ってください")
         : previewStone === 0
-          ? "南北の辺をつなぐ"
-          : "東西の辺をつなぐ";
+          ? (en ? "Connect top to bottom" : "南北の辺をつなぐ")
+          : (en ? "Connect left to right" : "東西の辺をつなぐ");
 
   const winDetails = isOnline && onlineState?.winner !== null
-    ? `${getSeatDisplayName(roomPlayers, onlineState!.winner!)} が両端をつなぎました。`
+    ? en ? `${getSeatDisplayName(roomPlayers, onlineState!.winner!)} connected both edges.` : `${getSeatDisplayName(roomPlayers, onlineState!.winner!)} が両端をつなぎました。`
     : winResult
-      ? `${HEX_STONE_COLORS[winResult.winner].label}が両端をつなぎました。`
+      ? en ? `${winResult.winner === 0 ? "Red" : "Blue"} connected both edges.` : `${HEX_STONE_COLORS[winResult.winner].label}が両端をつなぎました。`
       : null;
 
   return (
@@ -614,7 +618,12 @@ export function HexGame() {
           variant="inline"
           winners={winners}
           winnersLabel={
-            isOnline ? formatWinnersWithNames(roomPlayers, winners) : undefined
+            isOnline
+              ? formatWinnersWithNames(roomPlayers, winners)
+              : en && winResult
+                ? localCpuTurnLabel(matchKind, winners[0] as Player, humanSeat,
+                    winResult.winner === 0 ? "Red" : "Blue")
+                : undefined
           }
           onReplay={isOnline ? undefined : () => setLocalPhase("setup")}
           {...replayProps}
@@ -641,7 +650,7 @@ export function HexGame() {
             isOnline
               ? formatSeatLabel(roomPlayers, activeCurrent)
               : localCpuTurnLabel(matchKind, game.current, humanSeat,
-                  stoneLabel(game, game.current)
+                  en ? (game.playerStone[game.current] === 0 ? "Red" : "Blue") : stoneLabel(game, game.current)
                 )
           }
           action={turnAction}
@@ -651,11 +660,11 @@ export function HexGame() {
       <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#ff7d9e]" />
-          赤：南北
+          {en ? "Red: top to bottom" : "赤：南北"}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#62b4ff]" />
-          青：東西
+          {en ? "Blue: left to right" : "青：東西"}
         </span>
         {!isOnline && !isGameOver && (
           <button
@@ -663,7 +672,7 @@ export function HexGame() {
             onClick={resetLocal}
             className="min-h-8 rounded-full border border-surface-border bg-surface-raised/60 px-3 py-1 text-fg-muted transition hover:border-white/20 hover:text-slate-200"
           >
-            リセット
+            {en ? "Reset" : "リセット"}
           </button>
         )}
       </div>
@@ -686,14 +695,14 @@ export function HexGame() {
             onClick={handleSwap}
             className="rounded-full border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/25"
           >
-            スワップ（先手の石を自分の色にする）
+            {en ? "Swap colors" : "スワップ（先手の石を自分の色にする）"}
           </button>
           <button
             type="button"
             onClick={handleDeclineSwap}
             className="btn-secondary btn-sm rounded-full"
           >
-            そのまま打つ
+            {en ? "Keep colors" : "そのまま打つ"}
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 "use client";
 
+import { englishLabel } from "@/lib/i18n/play";
+import { useEnglish } from "@/hooks/useEnglish";
 import { useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -34,7 +36,7 @@ type Props = {
 
 export function TurnBanner({
   playerIndex,
-  playerLabel,
+  playerLabel: rawLabel,
   stats,
   action: actionProp,
   notice: noticeProp,
@@ -43,9 +45,11 @@ export function TurnBanner({
   subtitleLines = 1,
   myTurn,
 }: Props) {
+  const en = useEnglish();
   const isSpectating = useSearchParams()?.has("watch");
   useSfxOnRise(Boolean(myTurn) && !isSpectating, "turn-chime");
   const { playMode } = usePlayPage();
+  const playerLabel = en && playMode.mode !== "online" ? englishLabel(rawLabel) : rawLabel;
   const action = isSpectating ? undefined : actionProp;
   // オンライン対戦の接続通知（相手の切断など）を同じ 1 行に連結する
   const connectionNotice = useSyncExternalStore(
@@ -53,7 +57,7 @@ export function TurnBanner({
     getOnlineConnectionNotice,
     getServerOnlineConnectionNotice
   );
-  const notice = joinNotices(noticeProp, connectionNotice);
+  const notice = joinNotices(noticeProp, en && connectionNotice ? "Opponent disconnected" : connectionNotice);
   const style = getPlayerTurnStyle(playerIndex);
   const hasSubtitle = Boolean(stats || action || notice);
   const isCpuTurn = playerLabel === "CPU";
@@ -90,7 +94,7 @@ export function TurnBanner({
           >
             <span className={style.label}>{playerLabel}</span>
             {showTurnPhrase ? (
-              <span className="text-fg">の手番</span>
+              <span className="text-fg">{en ? " to move" : "の手番"}</span>
             ) : null}
           </p>
           <p

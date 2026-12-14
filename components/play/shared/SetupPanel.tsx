@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
@@ -47,6 +48,7 @@ export function SetupPanel({
   playerOptions = [2, 3, 4],
   onlineSupported = false,
 }: Props) {
+  const en = useEnglish();
   const { gameSlug } = usePlayPage();
   const cpuSupported = getGameBySlug(gameSlug)?.cpu ?? false;
   const showPlayModeTabs = Math.max(...playerOptions) >= 2;
@@ -86,7 +88,7 @@ export function SetupPanel({
               onClick={() => onPlayerCount(n)}
               className={`min-w-14 px-4 py-2 ${setupPillClass(playerCount === n)}`}
             >
-              {n}人
+              {n}{en ? " players" : "人"}
             </button>
           ))}
         </div>
@@ -94,7 +96,7 @@ export function SetupPanel({
       {extra ?? null}
       {showLocalMatchTabs && localMatchKind === "cpu" ? (
         <>
-          <PlaySetupSection label="CPUの強さ">
+          <PlaySetupSection label={en ? "CPU difficulty" : "CPUの強さ"}>
             <CpuDifficultyPicker
               value={cpuDifficulty}
               onChange={setCpuDifficulty}
@@ -117,7 +119,7 @@ export function SetupPanel({
         }
         className="btn-game"
       >
-        ゲーム開始
+        {en ? "Start game" : "ゲーム開始"}
       </button>
     </PlaySetupCard>
   );

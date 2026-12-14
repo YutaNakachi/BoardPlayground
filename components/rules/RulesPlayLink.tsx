@@ -5,12 +5,13 @@ import type { ReactNode } from "react";
 
 type Props = {
   slug: string;
+  locale?: "ja" | "en";
   trackClick: boolean;
   className: string;
   children: ReactNode;
 };
 
-export function RulesPlayLink({ slug, trackClick, className, children }: Props) {
+export function RulesPlayLink({ slug, locale = "ja", trackClick, className, children }: Props) {
   function recordClick() {
     if (!trackClick) return;
 
@@ -25,7 +26,7 @@ export function RulesPlayLink({ slug, trackClick, className, children }: Props) 
 
   return (
     <Link
-      href={`/play/${slug}`}
+      href={`${locale === "en" ? "/en" : ""}/play/${slug}`}
       className={className}
       onClick={recordClick}
       onAuxClick={(event) => {
