@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -78,14 +80,18 @@ type LocalPhase = "setup" | "playing" | "game-over";
 
 const isEmptyCell = (cell: Board[number]) => cell === null;
 
-const TTT_MODE_OPTIONS: { value: TttMode; label: string; description: string }[] = [
+const TTT_MODE_OPTIONS: { value: TttMode; label: string; description: string; labelEn: string; descriptionEn: string }[] = [
   {
     value: "classic",
+    labelEn: "Classic",
+    descriptionEn: "Place marks on empty squares. Three in a row wins. A full board is a draw.",
     label: "通常",
     description: "空きマスに置き、3つ並べたら勝ち。盤が埋まれば引き分け。",
   },
   {
     value: "rotating",
+    labelEn: "Rotating",
+    descriptionEn: "You keep at most three marks on the board. Your fourth mark removes your oldest one. No draws.",
     label: "ローテ",
     description:
       "自分の駒は盤上に3つまで。4つ目を置くと一番古い駒が消えます。引き分けなし。",
@@ -95,13 +101,14 @@ const TTT_MODE_OPTIONS: { value: TttMode; label: string; description: string }[]
 function modeSetupExtra(
   gameMode: TttMode,
   onGameModeChange: (mode: TttMode) => void,
-  readOnly = false
+  readOnly = false,
+  en = false
 ) {
   const selected = TTT_MODE_OPTIONS.find((o) => o.value === gameMode)!;
   return (
-    <PlaySetupSection label="ルール" hint={selected.description}>
+    <PlaySetupSection label={en ? "Rules" : "ルール"} hint={en ? selected.descriptionEn : selected.description}>
       {readOnly ? (
-        <p className="text-center text-sm font-medium text-white">{selected.label}</p>
+        <p className="text-center text-sm font-medium text-white">{en ? selected.labelEn : selected.label}</p>
       ) : (
         <div className="flex flex-wrap justify-center gap-2">
           {TTT_MODE_OPTIONS.map((option) => (
@@ -111,7 +118,7 @@ function modeSetupExtra(
               onClick={() => onGameModeChange(option.value)}
               className={`min-w-20 px-4 py-2 ${setupPillClass(gameMode === option.value)}`}
             >
-              {option.label}
+              {en ? option.labelEn : option.label}
             </button>
           ))}
         </div>
@@ -121,6 +128,7 @@ function modeSetupExtra(
 }
 
 export function TicTacToeGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("tic-tac-toe");
@@ -329,7 +337,7 @@ export function TicTacToeGame() {
     (localPhase === "setup" && online.phase === "idle") || online.phase === "waiting";
   usePlaySetupNavigation(isSetupScreen, reset);
 
-  const ruleExtra = modeSetupExtra(gameMode, setGameMode);
+  const ruleExtra = modeSetupExtra(gameMode, setGameMode, false, en);
   const startParams = {
     firstPlayer,
     gameOptions: { mode: onlineTttMode },
@@ -340,7 +348,8 @@ export function TicTacToeGame() {
       {modeSetupExtra(
         onlineTttMode,
         onOnlineTttModeChange,
-        !online.isHost
+        !online.isHost,
+        en
       )}
       <OnlineFirstPlayerPicker
         players={online.players}
@@ -364,8 +373,8 @@ export function TicTacToeGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="三目並べ"
-        description="3×3のマスに交互に置き、縦・横・斜めで3つ並べた方が勝ちです。"
+        title={en ? "Tic-Tac-Toe" : "三目並べ"}
+        description={en ? "Take turns marking a 3 × 3 grid. Get three in a row across, down or diagonally to win." : "3×3のマスに交互に置き、縦・横・斜めで3つ並べた方が勝ちです。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -437,8 +446,10 @@ export function TicTacToeGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? "盤が埋まり、3つ並びはありませんでした。"
-                : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が3つ並べました。`}
+                ? (en ? "The board filled up with no three in a row." : "盤が埋まり、3つ並びはありませんでした。")
+                : en
+                  ? `${isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner)))} got three in a row.`
+                  : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が3つ並べました。`}
             </p>
           }
         />
@@ -453,11 +464,11 @@ export function TicTacToeGame() {
         )}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
                 : activeGameMode === "rotating"
-                  ? "ローテモード"
+                  ? (en ? "Rotating mode" : "ローテモード")
                   : undefined
           }
         />
@@ -490,7 +501,13 @@ export function TicTacToeGame() {
                   cell === null ? "text-white" : getPlayerTurnStyle(cell).label
                 }`}
                 aria-label={
-                  cell === 0
+                  en
+                    ? cell === 0
+                      ? `X${fading ? ", removed next" : ""}`
+                      : cell === 1
+                        ? `O${fading ? ", removed next" : ""}`
+                        : `Empty square ${index + 1}`
+                    : cell === 0
                     ? `×${fading ? "（次に消える）" : ""}`
                     : cell === 1
                       ? `○${fading ? "（次に消える）" : ""}`

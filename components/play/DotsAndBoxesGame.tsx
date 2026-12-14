@@ -1,5 +1,7 @@
 "use client";
 
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -97,8 +99,9 @@ function DotsBoxesSizePicker({
   onChange?: (size: DotsBoxesSize) => void;
   readOnly?: boolean;
 }) {
+  const en = useEnglish();
   return (
-    <PlaySetupSection label="盤面サイズ">
+    <PlaySetupSection label={en ? "Board size" : "盤面サイズ"}>
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
           {value}×{value}
@@ -121,10 +124,14 @@ function DotsBoxesSizePicker({
   );
 }
 
+const SETUP_DESCRIPTION_EN =
+  "Draw lines between dots. The player who completes more boxes wins. Completing a box gives you another line.";
+
 const SETUP_DESCRIPTION =
   "点の辺に線を引き、完成した箱が多い方が勝ちです。箱を取れたらもう1本引けます。";
 
 export function DotsAndBoxesGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("dots-and-boxes");
@@ -356,8 +363,8 @@ export function DotsAndBoxesGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="ドット・アンド・ボックス"
-        description={SETUP_DESCRIPTION}
+        title={en ? "Dots and Boxes" : "ドット・アンド・ボックス"}
+        description={en ? SETUP_DESCRIPTION_EN : SETUP_DESCRIPTION}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -437,12 +444,12 @@ export function DotsAndBoxesGame() {
           details={
             <ul className="space-y-1 text-fg-muted">
               <li>
-                {playSeatDisplayName(isOnline, roomPlayers, 0)}：
-                {activeState.scores[0]}箱
+                {en && !isOnline ? englishLabel(playSeatDisplayName(isOnline, roomPlayers, 0)) : playSeatDisplayName(isOnline, roomPlayers, 0)}{en ? ": " : "："}
+                {en ? `${activeState.scores[0]} ${activeState.scores[0] === 1 ? "box" : "boxes"}` : `${activeState.scores[0]}箱`}
               </li>
               <li>
-                {playSeatDisplayName(isOnline, roomPlayers, 1)}：
-                {activeState.scores[1]}箱
+                {en && !isOnline ? englishLabel(playSeatDisplayName(isOnline, roomPlayers, 1)) : playSeatDisplayName(isOnline, roomPlayers, 1)}{en ? ": " : "："}
+                {en ? `${activeState.scores[1]} ${activeState.scores[1] === 1 ? "box" : "boxes"}` : `${activeState.scores[1]}箱`}
               </li>
             </ul>
           }
@@ -461,17 +468,17 @@ export function DotsAndBoxesGame() {
           )}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
-                : "線を1本引く"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
+                : (en ? "Draw one line" : "線を1本引く")
           }
-          notice={boxFx.streak >= 2 ? `${boxFx.streak}箱連続！` : undefined}
+          notice={boxFx.streak >= 2 ? (en ? `${boxFx.streak} boxes in a row!` : `${boxFx.streak}箱連続！`) : undefined}
         />
       )}
 
       <p className="text-center text-xs text-fg-subtle">
-        {rows}×{cols}（{totalBoxes}箱）
+        {en ? `${rows} × ${cols} (${totalBoxes} boxes)` : `${rows}×${cols}（${totalBoxes}箱）`}
       </p>
 
       <div data-board className={boardFrameClass("slate", "w-full max-w-md p-4 sm:p-5")}>
@@ -618,7 +625,7 @@ export function DotsAndBoxesGame() {
                     className={canInteract ? "cursor-pointer outline-none focus-visible:fill-white/20 focus-visible:stroke-white focus-visible:[stroke-width:0.6]" : ""}
                     tabIndex={canInteract ? 0 : undefined}
                     role={canInteract ? "button" : undefined}
-                    aria-label={canInteract ? `横の線を引く（${edge.row + 1}行 ${edge.col + 1}列）` : undefined}
+                    aria-label={canInteract ? (en ? `Draw horizontal line (row ${edge.row + 1}, column ${edge.col + 1})` : `横の線を引く（${edge.row + 1}行 ${edge.col + 1}列）`) : undefined}
                     onMouseEnter={() => setHoverEdge(key)}
                     onFocus={() => setHoverEdge(key)}
                     onBlur={() => setHoverEdge(null)}
@@ -630,7 +637,7 @@ export function DotsAndBoxesGame() {
                     }}
                     onClick={() => canInteract && draw(edge)}
                   >
-                    <title>横の線を引く</title>
+                    <title>{en ? "Draw horizontal line" : "横の線を引く"}</title>
                   </circle>
                 ) : null}
               </g>
@@ -689,7 +696,7 @@ export function DotsAndBoxesGame() {
                     className={canInteract ? "cursor-pointer outline-none focus-visible:fill-white/20 focus-visible:stroke-white focus-visible:[stroke-width:0.6]" : ""}
                     tabIndex={canInteract ? 0 : undefined}
                     role={canInteract ? "button" : undefined}
-                    aria-label={canInteract ? `縦の線を引く（${edge.row + 1}行 ${edge.col + 1}列）` : undefined}
+                    aria-label={canInteract ? (en ? `Draw vertical line (row ${edge.row + 1}, column ${edge.col + 1})` : `縦の線を引く（${edge.row + 1}行 ${edge.col + 1}列）`) : undefined}
                     onMouseEnter={() => setHoverEdge(key)}
                     onFocus={() => setHoverEdge(key)}
                     onBlur={() => setHoverEdge(null)}
@@ -701,7 +708,7 @@ export function DotsAndBoxesGame() {
                     }}
                     onClick={() => canInteract && draw(edge)}
                   >
-                    <title>縦の線を引く</title>
+                    <title>{en ? "Draw vertical line" : "縦の線を引く"}</title>
                   </circle>
                 ) : null}
               </g>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -66,6 +68,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function GomokuGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("gomoku");
@@ -252,13 +255,17 @@ export function GomokuGame() {
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
-    const playOptions = onlineEnabled
+    const playOptions = en
+      ? onlineEnabled
+        ? "Play the CPU alone, or a friend on this device or online. "
+        : "Play the CPU alone, or a friend on this device. "
+      : onlineEnabled
       ? "1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。"
       : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
-        title="五目並べ"
-        description={`${playOptions}13×13の盤で、縦・横・斜めに先に石を5つ以上並べた方の勝ちです。禁じ手はありません。`}
+        title={en ? "Gomoku" : "五目並べ"}
+        description={en ? `${playOptions}On a 13 × 13 board, be the first to line up five or more stones across, down or diagonally. No moves are forbidden.` : `${playOptions}13×13の盤で、縦・横・斜めに先に石を5つ以上並べた方の勝ちです。禁じ手はありません。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -321,8 +328,10 @@ export function GomokuGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? "盤が埋まり、5つ並びはありませんでした。"
-                : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が5つ並べました。`}
+                ? (en ? "The board filled up with no five in a row." : "盤が埋まり、5つ並びはありませんでした。")
+                : en
+                  ? `${(isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner))))} got five in a row.`
+                  : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が5つ並べました。`}
             </p>
           }
         />
@@ -337,9 +346,9 @@ export function GomokuGame() {
         )}
         action={
           cpuThinking
-            ? "CPUの手番…"
+            ? (en ? "CPU thinking…" : "CPUの手番…")
             : isOnline && !online.isMyTurn
-              ? "相手の手番です"
+              ? (en ? "Waiting for opponent" : "相手の手番です")
               : undefined
         }
       />
@@ -369,7 +378,13 @@ export function GomokuGame() {
                     canPlace ? "hover:from-board-maple-hi hover:to-board-maple-hi-dark" : ""
                   }`}
                   aria-label={
-                    cell === 0
+                    en
+                      ? cell === 0
+                        ? `Black stone${isLast ? ", last move" : ""}`
+                        : cell === 1
+                          ? `White stone${isLast ? ", last move" : ""}`
+                          : `Empty point ${index + 1}`
+                      : cell === 0
                       ? `黒石${isLast ? "（直前の一手）" : ""}`
                       : cell === 1
                         ? `白石${isLast ? "（直前の一手）" : ""}`
