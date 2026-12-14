@@ -11,6 +11,7 @@ export const englishGames = [
   "hex", "mancala", "brandubh", "hasami-shogi", "king-and-spy", "monk-memory",
   "klondike", "spider", "mahjong-solitaire", "reversi", "checkers", "number-read",
   "jirai-glico", "limited-element", "overheat-chicken",
+  "tic-tac-toe", "gomoku", "gravity-four", "dots-and-boxes", "nim", "nine-mens-morris",
 ] as const;
 
 export function hasEnglishGame(slug: string) {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -70,7 +72,14 @@ type Phase = "setup" | "playing";
 
 const isEmptyPoint = (owner: MorrisState["board"][number]) => owner === null;
 
+const MORRIS_NOTICE_EN: Record<string, string> = {
+  相手の駒が2個以下になりました: "Down to two pieces.",
+  動ける駒がありません: "No legal moves.",
+  "3つ並んだので、相手の駒を1つ外してください": "Three in a row! Remove one opposing piece.",
+};
+
 export function NineMensMorrisGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("nine-mens-morris");
@@ -256,8 +265,8 @@ export function NineMensMorrisGame() {
   if (phase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="ナイン・メンズ・モリス"
-        description="各9個の駒を点に置き、隣へ動かして3つ並べます。並べたら相手の駒を1つ外します。"
+        title={en ? "Nine Men's Morris" : "ナイン・メンズ・モリス"}
+        description={en ? "Place your nine pieces on the points, then slide them to form a row of three. Each row of three removes one opposing piece." : "各9個の駒を点に置き、隣へ動かして3つ並べます。並べたら相手の駒を1つ外します。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -305,7 +314,15 @@ export function NineMensMorrisGame() {
       ? onlineState.step === "remove"
       : coreState.removing;
   const flying = morrisIsFlying(coreState, coreState.current);
-  const right = removing
+  const right = en
+    ? removing
+      ? "Remove an opposing piece"
+      : placing
+        ? "Place on an empty point"
+        : flying
+          ? "Fly to any empty point"
+          : "Move a piece to make three in a row"
+    : removing
     ? "相手の駒を外す"
     : placing
       ? "空いている点に置く"
@@ -313,10 +330,13 @@ export function NineMensMorrisGame() {
         ? "飛行（空いている点へ）"
         : "駒を動かして3つ並べる";
 
-  const activeNotice = isOnline && onlineState ? onlineState.notice : state.notice;
+  const rawNotice = isOnline && onlineState ? onlineState.notice : state.notice;
+  const activeNotice = en && rawNotice ? MORRIS_NOTICE_EN[rawNotice] ?? rawNotice : rawNotice;
 
   const seatLabel = (seat: Player) =>
-    playSeatLabel(isOnline, roomPlayers, seat);
+    en && !isOnline
+      ? englishLabel(playSeatLabel(isOnline, roomPlayers, seat))
+      : playSeatLabel(isOnline, roomPlayers, seat);
   const losingPlayer: Player = winners?.[0] === 0 ? 1 : 0;
 
   return (
@@ -341,8 +361,12 @@ export function NineMensMorrisGame() {
             <p className="text-fg-muted">
               {winners.length === 1
                 ? coreState.board.filter((piece) => piece === losingPlayer).length < 3
-                  ? `${seatLabel(losingPlayer)}の駒が2個以下になりました。`
-                  : `${seatLabel(losingPlayer)}の動ける駒がなくなりました。`
+                  ? en
+                    ? `${seatLabel(losingPlayer)} is down to two pieces.`
+                    : `${seatLabel(losingPlayer)}の駒が2個以下になりました。`
+                  : en
+                    ? `${seatLabel(losingPlayer)} has no legal moves.`
+                    : `${seatLabel(losingPlayer)}の動ける駒がなくなりました。`
                 : activeNotice}
             </p>
           }
@@ -361,9 +385,9 @@ export function NineMensMorrisGame() {
           )}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
                 : right
           }
           notice={activeNotice ?? undefined}
@@ -424,7 +448,13 @@ export function NineMensMorrisGame() {
                     : ""
                 } ${isLast && !selected && !isDest && !canRemove ? "ring-2 ring-amber-100/70" : ""}`}
                 aria-label={
-                  owner === 0
+                  en
+                    ? owner === 0 || owner === 1
+                      ? `${englishLabel(ownerName ?? localSeatLabel(owner))} piece${canRemove ? ", can be removed" : ""}${isLast ? ", last move" : ""}`
+                      : isDest
+                        ? "Destination"
+                        : "Empty point"
+                    : owner === 0
                     ? `${ownerName ?? localSeatLabel(0)}の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`
                     : owner === 1
                       ? `${ownerName ?? localSeatLabel(1)}の駒${canRemove ? "（取れる）" : ""}${isLast ? "（直前の一手）" : ""}`

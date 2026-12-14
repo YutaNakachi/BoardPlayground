@@ -7,6 +7,8 @@ import {
   type FirstPlayerChoice,
 } from "@/components/play/shared/LocalFirstPlayerPicker";
 import { LocalCpuSetupExtra } from "@/components/play/shared/LocalCpuSetupExtra";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -55,6 +57,7 @@ import { playSfx, useSfxOnChange } from "@/hooks/useSfx";
 type LocalPhase = "setup" | "playing" | "game-over";
 
 export function NimGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("nim");
@@ -255,13 +258,17 @@ export function NimGame() {
   }
 
   if (localPhase === "setup" && online.phase === "idle") {
-    const playOptions = onlineEnabled
+    const playOptions = en
+      ? onlineEnabled
+        ? "Play the CPU alone, or a friend on this device or online. "
+        : "Play the CPU alone, or a friend on this device. "
+      : onlineEnabled
       ? "1人ならCPU対戦、友だちとは同じ画面やオンラインで対戦できます。"
       : "1人ならCPU対戦、友だちとは同じ画面で対戦できます。";
     return (
       <OnlineSetupPanel
-        title="ニム"
-        description={`${playOptions}1手で山を1つ選んで石を1個以上取り、最後の石を取った方の勝ちです。`}
+        title={en ? "Nim" : "ニム"}
+        description={en ? `${playOptions}On your turn, pick one pile and take one or more stones from it. Take the last stone to win.` : `${playOptions}1手で山を1つ選んで石を1個以上取り、最後の石を取った方の勝ちです。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -320,6 +327,9 @@ export function NimGame() {
           }
           details={
             <p className="text-fg-muted">
+              {en ? (
+                `${isOnline ? playSeatDisplayName(isOnline, roomPlayers, Number(activeWinner)) : englishLabel(playSeatDisplayName(isOnline, roomPlayers, Number(activeWinner)))} took the last stone and wins.`
+              ) : (<>
               最後の石を取った{" "}
               {playSeatDisplayName(
                 isOnline,
@@ -327,6 +337,7 @@ export function NimGame() {
                 Number(activeWinner)
               )}{" "}
               の勝ちです。
+              </>)}
             </p>
           }
         />
@@ -341,12 +352,14 @@ export function NimGame() {
         )}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
                 : selectedHeap === null
-                  ? "山を選ぶ"
-                  : `${selectedHeap + 1}番の山から何個取る？`
+                  ? (en ? "Pick a pile" : "山を選ぶ")
+                  : en
+                    ? `How many from pile ${selectedHeap + 1}?`
+                    : `${selectedHeap + 1}番の山から何個取る？`
           }
         />
       )}
@@ -363,14 +376,14 @@ export function NimGame() {
               disabled={!canInteract || count === 0}
               onClick={() => setSelectedHeap(index)}
               aria-pressed={selected}
-              aria-label={`山 ${index + 1}（${count}個）`}
+              aria-label={en ? `Pile ${index + 1} (${count} ${count === 1 ? "stone" : "stones"})` : `山 ${index + 1}（${count}個）`}
               className={`flex flex-col items-center rounded-xl border px-2 pb-3 pt-2 transition motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${
                 selected
                   ? `${turnStyle.sectionBorder} ${turnStyle.sectionBg} shadow-[0_0_18px_rgba(255,255,255,0.06)]`
                   : "border-surface-border bg-surface-base/60 enabled:hover:border-white/25 enabled:hover:bg-surface-overlay/60"
               } disabled:cursor-default disabled:opacity-50`}
             >
-              <span className="text-xs text-fg-muted">山 {index + 1}</span>
+              <span className="text-xs text-fg-muted">{en ? "Pile" : "山"} {index + 1}</span>
               {/* 石の山（下から積む） */}
               <span className="mt-2 flex min-h-[5.5rem] w-full max-w-[5.5rem] flex-wrap-reverse content-start items-end justify-center gap-1 sm:min-h-[6rem]">
                 {Array.from({ length: Math.max(count, before) }, (_, i) => (
@@ -410,14 +423,14 @@ export function NimGame() {
                 onBlur={() => setHoverTake(null)}
                 className="btn-secondary min-h-11 rounded-full px-4 text-sm"
               >
-                {count}個取る
+                {en ? `Take ${count}` : `${count}個取る`}
               </button>
             ))
           : null}
       </div>
 
       <p className="text-center text-xs text-fg-subtle">
-        初期配置は{NIM_HEAPS.join("・")}個の3山です。
+        {en ? `Starts with three piles of ${NIM_HEAPS.join(", ")} stones.` : `初期配置は${NIM_HEAPS.join("・")}個の3山です。`}
       </p>
       <style jsx>{`
         @media (prefers-reduced-motion: no-preference) {

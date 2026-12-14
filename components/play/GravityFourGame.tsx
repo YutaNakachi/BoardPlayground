@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEnglish } from "@/hooks/useEnglish";
+import { englishLabel } from "@/lib/i18n/play";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
@@ -76,6 +78,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const isEmptyCell = (cell: Board[number]) => cell === null;
 
 export function GravityFourGame() {
+  const en = useEnglish();
   const { recordLocalPlay, setPlayMode } = usePlayPage();
   const { onlineEnabled } = usePlayStats();
   const online = useOnlineRoom("gravity-four");
@@ -280,8 +283,8 @@ export function GravityFourGame() {
   if (localPhase === "setup" && online.phase === "idle") {
     return (
       <OnlineSetupPanel
-        title="重力四目"
-        description="7列×6段の盤に、列を選んで石を落とします。縦・横・斜めで4つ以上並べた方が勝ちです。"
+        title={en ? "Gravity Four" : "重力四目"}
+        description={en ? "Pick a column on the 7 × 6 board and drop a disc. Line up four or more across, down or diagonally to win." : "7列×6段の盤に、列を選んで石を落とします。縦・横・斜めで4つ以上並べた方が勝ちです。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -344,8 +347,10 @@ export function GravityFourGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? "盤が埋まり、4つ並びはありませんでした。"
-                : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が4つ以上並べました。`}
+                ? (en ? "The board filled up with no four in a row." : "盤が埋まり、4つ並びはありませんでした。")
+                : en
+                  ? `${(isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner))))} lined up four.`
+                  : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が4つ以上並べました。`}
             </p>
           }
         />
@@ -360,10 +365,10 @@ export function GravityFourGame() {
         )}
           action={
             cpuThinking
-              ? "CPUの手番…"
+              ? (en ? "CPU thinking…" : "CPUの手番…")
               : isOnline && !online.isMyTurn
-                ? "相手の手番です"
-                : "列をタップして石を落とす"
+                ? (en ? "Waiting for opponent" : "相手の手番です")
+                : (en ? "Tap a column to drop a disc" : "列をタップして石を落とす")
           }
         />
       )}
@@ -385,7 +390,7 @@ export function GravityFourGame() {
                 className={`flex min-h-10 items-center justify-center rounded-lg text-fg-subtle ${CELL_HOVER_CLASS} ${CELL_FOCUS_CLASS} enabled:hover:bg-white/10 enabled:hover:text-white disabled:cursor-default disabled:opacity-40 ${
                   can && hoverCol === col ? "bg-white/10 text-white" : ""
                 }`}
-                aria-label={`${col + 1}列目に落とす`}
+                aria-label={en ? `Drop in column ${col + 1}` : `${col + 1}列目に落とす`}
               >
                 {can ? (
                   <span
@@ -426,7 +431,11 @@ export function GravityFourGame() {
                     hoverCol === col && canInteract ? "bg-indigo-900/80" : ""
                   }`}
                   aria-label={
-                    cell === 0
+                    en
+                      ? cell === 0 || cell === 1
+                        ? `${englishLabel(localSeatLabel(cell))} disc${isLast ? ", last move" : ""}`
+                        : "Empty"
+                      : cell === 0
                       ? `${localSeatLabel(0)}の石${isLast ? "（直前の一手）" : ""}`
                       : cell === 1
                         ? `${localSeatLabel(1)}の石${isLast ? "（直前の一手）" : ""}`
