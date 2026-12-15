@@ -26,6 +26,13 @@ export type SiteAnnouncement = {
  */
 export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
   {
+    id: "new-game-coin-smuggling",
+    body:
+      "【新作】『コイン密輸戦』リリース！運び屋はカバンに何枚隠すか、検査官は通すか調べるか。交代しながら読み合う2人用の心理戦（CPU対戦あり）",
+    href: "/games/coin-smuggling",
+    startsAt: "2026-12-15",
+  },
+  {
     id: "new-game-jirai-glico",
     body:
       "【新作】『地雷グリコ』リリース！青崎有吾の小説『地雷グリコ』の、地雷を伏せて石段を上るじゃんけん勝負（オンライン対戦は2人）",
