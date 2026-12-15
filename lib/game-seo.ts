@@ -88,6 +88,7 @@ const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
   "monk-memory": "坊主宣言（坊主衰弱風）",
   nim: "石取りゲーム「ニム」",
   klondike: "クロンダイク（ソリティア）",
+  "tic-tac-toe": "三目並べ（○×ゲーム）",
   "jirai-glico": "地雷グリコ（階段じゃんけん）",
   checkers: "チェッカー（ドラフツ）",
   spider: "スパイダーソリティア",
@@ -114,6 +115,7 @@ function titleName(game: GameMeta): string {
 
 const PLAY_PAGES_WITH_MATCH_DETAILS = new Set([
   "gomoku",
+  "tic-tac-toe",
   "hex",
   "nim",
   "jirai-glico",
@@ -216,8 +218,10 @@ export function buildGameRulesTitle(game: GameMeta): string {
   const suffix =
     labels.length > 0
       ? `無料で${labels.join("・")}`
-      : modes.solo || game.slug === "monk-memory"
-        ? "無料ブラウザゲーム"
+      : modes.solo
+        ? "無料で今すぐ遊べる"
+        : game.slug === "monk-memory"
+          ? "無料ブラウザゲーム"
         : "無料でブラウザ対戦";
   return `${titleName(game)}のルールと遊び方｜${suffix}`;
 }
