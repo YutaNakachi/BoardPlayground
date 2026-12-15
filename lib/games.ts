@@ -617,7 +617,8 @@ const games: GameMeta[] = [
       "通ったコインは運び屋の得点、没収したコインは検査官の得点。検査の費用は得点から引く。8回のあと得点の多い方の勝ち。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-15",
   },
   {
     slug: "jirai-glico",
