@@ -22,7 +22,7 @@ for (const key of keys) {
 const visible = getVisibleCategories();
 const mindGames = getCategoryGames(getCategoryByKey("mind-game")!);
 const picks = mindGamePicks(mindGames);
-assert(picks.length === 6 && picks.some(p => p.slug === "number-read"), "心理戦特集の6本を掲載ゲームから取得できる");
+assert(picks.length === 7 && picks.some(p => p.slug === "coin-smuggling"), "心理戦特集の7本を掲載ゲームから取得できる");
 assert(new Set(picks.map(pick => pick.slug)).size === picks.length, "特集のゲームに重複がない");
 assert(mindGamePicks(mindGames.map(game => ({ ...game, listed: false }))).length === 0,
   "非掲載のゲームを特集に出さない");

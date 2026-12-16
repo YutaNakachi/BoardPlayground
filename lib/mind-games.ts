@@ -38,6 +38,15 @@ const scenes = [
     sceneEn: "You hold the Spy and one Citizen. Your rival has the King and one Citizen. Beat the King with your Spy for 2 points, but a Citizen beats your Spy. Can you read the moment your rival plays their trump?",
   },
   {
+    slug: "coin-smuggling",
+    theme: "中身を隠す",
+    question: "相手の徹底検査は残り1回。何枚入れる？",
+    scene: "手持ちは14枚、運べるのはあと2回。5枚までなら軽い検査は抜けられますが、徹底検査なら1枚でも没収です。相手はその1回をいつ使うのか。ここで多めに入れて勝負する？　少なく運んで、最後に賭ける？",
+    themeEn: "Hide the load",
+    questionEn: "One full search left. How many coins do you pack?",
+    sceneEn: "You have 14 coins and two runs left. Five or fewer slip past a light search, but a full search finds even one. When will your rival use their last full search? Pack heavy now, or carry little and gamble on the final run?",
+  },
+  {
     slug: "limited-element",
     theme: "手札を数える",
     question: "負けない手で、勝ち切れる？",
