@@ -64,6 +64,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** 心理戦のルールページから、駆け引きが似ている次の1本へ案内する */
+const NEXT_MIND_GAME: Readonly<Partial<Record<string, { slug: string; lead: string }>>> = {
+  "jirai-glico": { slug: "monk-memory", lead: "隠れた地雷を読んだら、次は伏せ札の坊主を見抜ける？" },
+  "king-and-spy": { slug: "coin-smuggling", lead: "切り札を出す瞬間を読めたら、次はカバンの中身を読み合う勝負へ。" },
+  "coin-smuggling": { slug: "king-and-spy", lead: "隠す側と見抜く側の読み合いが気に入ったら、次は切り札を出す瞬間を読む勝負へ。" },
+};
+
 export default async function GameDetailPage({ params }: Props) {
   const { slug } = await params;
   const game = getRegisteredGameBySlug(slug);
@@ -86,6 +93,9 @@ export default async function GameDetailPage({ params }: Props) {
   const playLabel = rulesIntro || solitaire ? "無料で遊ぶ" : "遊ぶ！";
   const trackPlayClick = game.listed && process.env.VERCEL_ENV === "production";
   const path = `/games/${game.slug}`;
+  const nextMindGameLink = NEXT_MIND_GAME[slug];
+  const nextMindGameMeta = nextMindGameLink ? getGameBySlug(nextMindGameLink.slug) : undefined;
+  const nextMindGame = nextMindGameLink && nextMindGameMeta ? { lead: nextMindGameLink.lead, game: nextMindGameMeta } : null;
 
   return (
     <PageContainer>
@@ -175,14 +185,14 @@ export default async function GameDetailPage({ params }: Props) {
 
       {game.listed && game.tags.includes("心理戦") && (
         <aside className="mt-8 rounded-2xl border border-surface-border bg-surface-raised px-5 py-3">
-          {slug === "jirai-glico" && getGameBySlug("monk-memory") && (
+          {nextMindGame ? (
             <p className="mt-2 text-fg-muted">
-              隠れた地雷を読んだら、次は伏せ札の坊主を見抜ける？
-              <Link href="/games/monk-memory" className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
-                坊主宣言のルールを見る
+              {nextMindGame.lead}
+              <Link href={`/games/${nextMindGame.game.slug}`} className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
+                {nextMindGame.game.title}のルールを見る
               </Link>
             </p>
-          )}
+          ) : null}
           <Link href={MIND_GAME_PATH} className="inline-flex min-h-11 items-center font-bold text-accent hover:underline">
             頭脳戦・心理戦ゲーム特集で次の勝負を探す →
           </Link>
