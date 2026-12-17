@@ -30,6 +30,7 @@ import { NineMensMorrisGame } from "@/components/play/NineMensMorrisGame";
 import { NimGame } from "@/components/play/NimGame";
 import { OverheatChickenGame } from "@/components/play/OverheatChickenGame";
 import { CoinSmugglingGame } from "@/components/play/CoinSmugglingGame";
+import { DeclareRaceGame } from "@/components/play/DeclareRaceGame";
 import { ReversiGame } from "@/components/play/ReversiGame";
 import { SenkaiSenkiGame } from "@/components/play/SenkaiSenkiGame";
 import { ShogiGame } from "@/components/play/ShogiGame";
@@ -65,6 +66,7 @@ export const playComponents: Record<string, ComponentType> = {
   "limited-element": LimitedElementGame,
   "overheat-chicken": OverheatChickenGame,
   "coin-smuggling": CoinSmugglingGame,
+  "declare-race": DeclareRaceGame,
   "jirai-glico": JiraiGlicoGame,
   dominoes: DominoesGame,
   "chinese-checkers": ChineseCheckersGame,

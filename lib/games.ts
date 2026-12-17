@@ -621,6 +621,28 @@ const games: GameMeta[] = [
     listedAt: "2026-12-15",
   },
   {
+    slug: "declare-race",
+    title: "宣言すごろく",
+    description:
+      "カードを伏せて「◯マス進む」と宣言する2人用すごろく。うそでもかまわない。相手は信じるか疑うか。ばれたら戻り、疑いが外れても戻る。",
+    origin: "original",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 8,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["すごろく", "心理戦"],
+    rulesSummary: [
+      "手札は1〜6のカードが1枚ずつ。手番では1枚を伏せて「◯マス進む」（1〜6）と宣言する。カードより大きい数を言う、うその宣言もできる。",
+      "相手は「信じる」か「疑う」を選ぶ。信じたら宣言どおり進む。疑ったらカードを表にし、うそなら宣言した人が2マス戻る（進まない）。正直なら宣言どおり進み、疑った人が2マス戻る。",
+      "先に30マス目に着いた方の勝ち（ちょうどでなくてよい）。後手は2マス目から始める。6枚使い切ると手札は全部戻る。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
+    ],
+    status: "playable",
+    listed: false,
+  },
+  {
     slug: "jirai-glico",
     title: "地雷グリコ",
     description:
