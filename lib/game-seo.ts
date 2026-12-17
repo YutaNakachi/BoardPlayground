@@ -208,8 +208,29 @@ export function getGamePlayModes(game: GameMeta): GamePlayModes {
   };
 }
 
+/**
+ * 検索結果で上位に出ているのにクリックされていないルールページの、個別のタイトルと description。
+ * 検索語に答えつつ、ページを開く理由（遊べる・コツ・細かいルール）を見せる。
+ */
+const CUSTOM_RULES_PAGES: Readonly<Partial<Record<string, { title: string; description: string }>>> = {
+  // 「地雷グリコ ルール」：7位前後・表示39回でクリック0（2026-12-15 までの7日間）
+  "jirai-glico": {
+    title: "地雷グリコのルールをわかりやすく解説｜作中の階段じゃんけんを無料で遊べる",
+    description:
+      "小説『地雷グリコ』の階段じゃんけんのルールを解説。グーは3段、チョキ・パーは6段、相手の地雷を踏むと10段下がる。作中の勝負を再現した版を、CPU対戦やオンライン対戦で無料で遊べます。地雷の置き方のコツや、作中にない細かいルールのQ&Aも。",
+  },
+  // 「別名をドラフツというボードゲームは何」：9位前後・計60回ほど表示でクリック0
+  checkers: {
+    title: "チェッカー（別名ドラフツ）とは？ルールと遊び方｜無料でCPU・オンライン対戦",
+    description:
+      "ドラフツはチェッカーの別名（イギリスでの呼び名）。8×8の盤で駒を斜めに進め、相手の駒を飛び越えて取る2人用ボードゲームです。キングへの成り方や連続ジャンプなど細かいルールを解説し、そのままCPU対戦・オンライン対戦で無料で遊べます。",
+  },
+};
+
 /** 例: 「五目並べのルールと遊び方｜無料でオンライン対戦・CPU対戦」 */
 export function buildGameRulesTitle(game: GameMeta): string {
+  const custom = CUSTOM_RULES_PAGES[game.slug];
+  if (custom) return custom.title;
   const modes = getGamePlayModes(game);
   const labels = [
     modes.online ? "オンライン対戦" : null,
@@ -250,6 +271,8 @@ export function getGameRulesIntro(game: GameMeta): string | undefined {
 
 /** ルールページの meta description */
 export function buildGameRulesDescription(game: GameMeta): string {
+  const custom = CUSTOM_RULES_PAGES[game.slug];
+  if (custom) return custom.description;
   const intro = getGameRulesIntro(game);
   if (intro) return `${game.title}のルールと遊び方。${intro}`;
   const aliases = getGameAliases(game.slug);
