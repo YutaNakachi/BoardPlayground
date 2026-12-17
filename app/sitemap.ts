@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { MIND_GAME_PATHS, homePaths, gamePaths, hasEnglishGame } from "@/lib/i18n";
 import { CATEGORY_INDEX_PATH, categoryPath, getCategoryGames, getVisibleCategories } from "@/lib/categories";
 import { getAllGames, type GameMeta } from "@/lib/games";
+import { ARTICLES_PATH, articlePath, getAllArticles } from "@/lib/articles";
 import { NEWS_PATH, getPublishedAnnouncements } from "@/lib/site-announcements";
 import {
   SHOW_ABOUT_PAGE,
@@ -88,5 +89,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))
   );
   translated.push({ url: base + MIND_GAME_PATHS.en, changeFrequency: "weekly" as const });
-  return [...staticPages, ...categories, ...games, ...translated];
+  const articleList = getAllArticles();
+  const articles: MetadataRoute.Sitemap = [
+    {
+      url: `${base}${ARTICLES_PATH}`,
+      lastModified: articleList[0] ? new Date(`${articleList[0].publishedAt}T00:00:00+09:00`) : BUILD_DATE,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
+    ...articleList.map((article) => ({
+      url: `${base}${articlePath(article.slug)}`,
+      lastModified: new Date(`${article.updatedAt ?? article.publishedAt}T00:00:00+09:00`),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+  ];
+  return [...staticPages, ...articles, ...categories, ...games, ...translated];
 }

@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
+import { GameCardArt } from "@/components/game-art/GameCardArt";
+import { CpuBadge } from "@/components/ui/Badge";
+import { GameRulesOnlineBadge } from "@/components/GameRulesOnlineBadge";
+import type { ArticleBlock, ArticleSection } from "@/lib/articles";
+import { getGameBySlug } from "@/lib/games";
+
+/** 文中の **太字** だけを解釈する */
+function rich(text: string): ReactNode {
+  return text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={i} className="font-bold text-fg">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    )
+  );
+}
+
+function MiniBoard({ cells, caption }: { cells: string; caption: string }) {
+  return (
+    <figure className="my-2 flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-5">
+      <div
+        className="grid shrink-0 grid-cols-3 gap-1 rounded-lg bg-surface-border p-1"
+        role="img"
+        aria-label={caption}
+      >
+        {[...cells].map((c, i) => (
+          <span
+            key={i}
+            className={`flex h-12 w-12 items-center justify-center rounded-md bg-surface-overlay font-display text-2xl font-black ${
+              c === "x" ? "text-accent" : c === "o" ? "text-sky-300" : "text-fg-subtle"
+            }`}
+          >
+            {c === "x" ? "×" : c === "o" ? "○" : ""}
+          </span>
+        ))}
+      </div>
+      <figcaption className="text-sm leading-relaxed text-fg-muted">{caption}</figcaption>
+    </figure>
+  );
+}
+
+function GamePick({ slug, note }: { slug: string; note: string }) {
+  const game = getGameBySlug(slug);
+  if (!game) return null;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-surface-border bg-surface-raised sm:grid sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-center">
+      <GameCardArt game={game} />
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-display text-lg font-bold">{game.title}</h3>
+          <span className="text-xs text-fg-muted">
+            {game.players}人 · 約{game.durationMinutes}分
+          </span>
+          {game.cpu ? <CpuBadge /> : null}
+          <GameRulesOnlineBadge slug={slug} />
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">{note}</p>
+        <div className="mt-3 flex gap-2">
+          <Link href={`/play/${slug}`} className="btn-primary btn-sm min-h-11 px-5">
+            無料で遊ぶ
+          </Link>
+          <Link href={`/games/${slug}`} className="btn-secondary btn-sm min-h-11 px-4">
+            ルール
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Block({ block }: { block: ArticleBlock }) {
+  switch (block.type) {
+    case "p":
+      return <p className="leading-8 text-fg">{rich(block.text)}</p>;
+    case "h3":
+      return <h3 className="pt-2 text-lg font-bold">{block.text}</h3>;
+    case "ul":
+    case "ol": {
+      const List = block.type === "ul" ? "ul" : "ol";
+      return (
+        <List className={`space-y-2 pl-6 leading-7 text-fg ${block.type === "ul" ? "list-disc" : "list-decimal"}`}>
+          {block.items.map((item) => (
+            <li key={item}>{rich(item)}</li>
+          ))}
+        </List>
+      );
+    }
+    case "note":
+      return (
+        <p className="rounded-lg border border-surface-border bg-surface-overlay px-4 py-3 text-sm leading-7 text-fg-muted">
+          {rich(block.text)}
+        </p>
+      );
+    case "game":
+      return <GamePick slug={block.slug} note={block.note} />;
+    case "board":
+      return <MiniBoard cells={block.cells} caption={block.caption} />;
+    case "table":
+      return (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[20rem] border-collapse text-sm">
+            <thead>
+              <tr>
+                {block.head.map((h) => (
+                  <th key={h} className="border-b border-surface-border px-3 py-2 text-left font-bold text-fg-muted">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td key={c} className="border-b border-surface-border px-3 py-2 tabular-nums text-fg">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+}
+
+export function ArticleBody({ sections }: { sections: ArticleSection[] }) {
+  return (
+    <div className="space-y-12">
+      {sections.map((section, i) => (
+        <section key={section.heading} aria-labelledby={`section-${i}`}>
+          <h2 id={`section-${i}`} className="mb-4 border-l-4 border-accent pl-3 font-display text-xl font-bold sm:text-2xl">
+            {section.heading}
+          </h2>
+          <div className="space-y-4">
+            {section.blocks.map((block, j) => (
+              <Block key={j} block={block} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

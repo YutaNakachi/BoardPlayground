@@ -14,6 +14,7 @@ export const FOOTER_NAV_LINKS = [
   { href: "/", label: "トップ" },
   { href: "/category", label: "カテゴリから探す" },
   { href: SITE_RANKING_PATH, label: "ランキング" },
+  { href: "/articles", label: "読みもの" },
   { href: SITE_NEWS_PATH, label: "お知らせ" },
   { href: SITE_GUIDE_PATH, label: "このサイトについて" },
   { href: SITE_HELP_PATH, label: "ヘルプ" },

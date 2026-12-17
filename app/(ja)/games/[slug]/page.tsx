@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { articlePath, getStrategyArticleForGame } from "@/lib/articles";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/GameCard";
 import { GameMetaIndicators } from "@/components/GameMetaIndicators";
@@ -93,6 +94,7 @@ export default async function GameDetailPage({ params }: Props) {
   const playLabel = rulesIntro || solitaire ? "無料で遊ぶ" : "遊ぶ！";
   const trackPlayClick = game.listed && process.env.VERCEL_ENV === "production";
   const path = `/games/${game.slug}`;
+  const strategyArticle = game.listed ? getStrategyArticleForGame(slug) : undefined;
   const nextMindGameLink = NEXT_MIND_GAME[slug];
   const nextMindGameMeta = nextMindGameLink ? getGameBySlug(nextMindGameLink.slug) : undefined;
   const nextMindGame = nextMindGameLink && nextMindGameMeta ? { lead: nextMindGameLink.lead, game: nextMindGameMeta } : null;
@@ -182,6 +184,14 @@ export default async function GameDetailPage({ params }: Props) {
       ) : (
         <p className="text-fg-muted">プレイ実装は準備中です。</p>
       )}
+
+      {strategyArticle ? (
+        <aside className="mt-8 rounded-2xl border border-surface-border bg-surface-raised px-5 py-3">
+          <Link href={articlePath(strategyArticle.slug)} className="inline-flex min-h-11 items-center font-bold text-accent hover:underline">
+            勝ち方を詳しく：{strategyArticle.title.split("：")[0]}を読む →
+          </Link>
+        </aside>
+      ) : null}
 
       {game.listed && game.tags.includes("心理戦") && (
         <aside className="mt-8 rounded-2xl border border-surface-border bg-surface-raised px-5 py-3">
