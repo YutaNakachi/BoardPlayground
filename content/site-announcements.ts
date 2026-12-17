@@ -26,6 +26,14 @@ export type SiteAnnouncement = {
  */
 export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
   {
+    id: "feature-new-year-family-games",
+    body:
+      "【特集】年末年始・お正月に家族で遊べる無料ボードゲーム。スマホ1台を回して、大人数でも、子どもとでも、離れた家族とオンラインでも。",
+    href: "/articles/new-year-family-games",
+    startsAt: "2026-12-17",
+    endsAt: "2027-01-12",
+  },
+  {
     id: "new-game-coin-smuggling",
     body:
       "【新作】『コイン密輸戦』リリース！運び屋はカバンに何枚隠すか、検査官は通すか調べるか。交代しながら読み合う2人用の心理戦（CPU対戦あり）",
