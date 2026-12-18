@@ -34,6 +34,13 @@ export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
     endsAt: "2027-01-12",
   },
   {
+    id: "new-game-declare-race",
+    body:
+      "【新作】『宣言すごろく』リリース！カードを伏せて「◯マス進む」と宣言。うそでもOK、相手は信じるか疑うか。読み合いで進む2人用すごろく（CPU対戦あり）",
+    href: "/games/declare-race",
+    startsAt: "2026-12-18",
+  },
+  {
     id: "new-game-coin-smuggling",
     body:
       "【新作】『コイン密輸戦』リリース！運び屋はカバンに何枚隠すか、検査官は通すか調べるか。交代しながら読み合う2人用の心理戦（CPU対戦あり）",
