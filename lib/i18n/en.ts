@@ -13,6 +13,7 @@ export const home = {
 
 export const gameCopy: Record<string, [title: string, summary: string] | undefined> = {
   "number-read": ["Read the Room", "Predict 80% of the average of six votes. In the final, you can lie once about your hidden card."],
+  "declare-race": ["Bluff Race", "Play a hidden card and announce how far you move. Lie if you dare: get caught and you slip back, doubt an honest move and you do."],
   "coin-smuggling": ["Coin Smuggling", "Take turns as runner and inspector. Hide coins in the case, or decide how hard to search it."],
   "monk-memory": ["Call the Monk", "Match pairs of crests. Reveal a monk and lose points, or call his spot first to earn three."],
   "nebula-link": ["Nebula Link", "Fit blocks together to trap the star core on your side of the board."],

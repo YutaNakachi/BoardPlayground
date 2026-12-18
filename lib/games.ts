@@ -640,7 +640,8 @@ const games: GameMeta[] = [
       "先に30マス目に着いた方の勝ち（ちょうどでなくてよい）。後手は2マス目から始める。6枚使い切ると手札は全部戻る。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-18",
   },
   {
     slug: "jirai-glico",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import styles from "@/components/play/declare-race/race.module.css";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
@@ -66,20 +67,61 @@ function cellOrder(): number[][] {
 }
 const ROWS = cellOrder();
 
-function Pawn({ seat, small = false }: { seat: RacePlayer; small?: boolean }) {
+function Pawn({ seat, small = false, hopKey }: { seat: RacePlayer; small?: boolean; hopKey?: number }) {
   return (
     <span
-      className={`block shrink-0 rounded-full ${small ? "h-3 w-3" : "h-[55%] w-[55%] max-h-5 max-w-5"} ${playerPieceClasses(seat)}`}
+      key={hopKey}
+      className={`block shrink-0 rounded-full ${small ? "h-3 w-3" : "h-[58%] w-[58%] max-h-6 max-w-6"} ${playerPieceClasses(seat)} ${
+        hopKey !== undefined ? styles.hop : ""
+      }`}
       aria-hidden
     />
   );
 }
 
+/** 盤のコマを1マスずつ動かして見せる（実際の位置は state が持つ） */
+function useSteppedPositions(target: [number, number]): [number, number] {
+  const [shown, setShown] = useState<[number, number]>(target);
+  const [t0, t1] = target;
+  useEffect(() => {
+    if (shown[0] === t0 && shown[1] === t1) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(
+      () => {
+        if (reduce) {
+          setShown([t0, t1]);
+          return;
+        }
+        // 1人ずつ1マス動かす（先に差のある方から）
+        const t = [t0, t1];
+        const seat = shown[0] !== t0 ? 0 : 1;
+        const next: [number, number] = [shown[0], shown[1]];
+        next[seat] += Math.sign(t[seat]! - shown[seat]);
+        setShown(next);
+      },
+      reduce ? 0 : 150
+    );
+    return () => window.clearTimeout(timer);
+  }, [shown, t0, t1]);
+  return shown;
+}
+
+function GoalFlag() {
+  return (
+    <svg viewBox="0 0 24 24" className={`h-[60%] w-[60%] max-h-6 ${styles.flag}`} aria-hidden>
+      <path d="M5 3v19" className="stroke-board-line" strokeWidth="2" strokeLinecap="round" />
+      <path d="M6 4h12l-3 4 3 4H6z" className="fill-accent-strong" />
+      <path d="M6 4h4v4H6zm4 4h4v4h-4z" className="fill-fg/90" />
+    </svg>
+  );
+}
+
 function Track({ positions, name }: { positions: [number, number]; name: (s: RacePlayer) => string }) {
-  const atStart = ([0, 1] as const).filter((s) => positions[s] === 0);
+  const shown = useSteppedPositions(positions);
+  const atStart = ([0, 1] as const).filter((s) => shown[s] === 0);
   return (
     <div className={boardFrameClass("wood", "w-full p-2 sm:p-3")}>
-      <div className="mb-1.5 flex items-center gap-2 px-0.5 text-[11px] font-bold text-amber-100/90">
+      <div className="mb-1.5 flex min-h-5 items-center gap-2 px-0.5 text-[11px] font-bold text-amber-100/90">
         <span className="rounded-md bg-black/30 px-1.5 py-0.5">スタート</span>
         <span className="flex gap-1">
           {atStart.map((s) => (
@@ -91,21 +133,25 @@ function Track({ positions, name }: { positions: [number, number]; name: (s: Rac
         {ROWS.map((row, r) => (
           <div key={r} className="grid grid-cols-10 gap-1">
             {row.map((cell) => {
-              const here = ([0, 1] as const).filter((s) => Math.min(positions[s], RACE_GOAL) === cell);
+              const here = ([0, 1] as const).filter((s) => Math.min(shown[s], RACE_GOAL) === cell);
               const goal = cell === RACE_GOAL;
               return (
                 <div
                   key={cell}
-                  className={`relative flex aspect-square items-center justify-center rounded-md sm:aspect-[3/2] ${
-                    goal ? "bg-amber-300/90 ring-2 ring-amber-100" : cell % 5 === 0 ? "bg-black/35" : "bg-black/20"
+                  className={`relative flex aspect-square items-center justify-center rounded-md shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)] sm:aspect-[3/2] ${
+                    goal
+                      ? "bg-gradient-to-br from-amber-200 to-amber-400 ring-2 ring-amber-100"
+                      : cell % 5 === 0
+                        ? "bg-gradient-to-br from-board-maple-hi to-board-maple-hi-dark"
+                        : "bg-gradient-to-br from-board-maple to-board-maple-dark"
                   }`}
                 >
                   <span
                     className={`absolute left-0.5 top-0 text-[9px] font-bold tabular-nums sm:text-[10px] ${
-                      goal ? "text-black/80" : "text-amber-100/60"
+                      cell % 5 === 0 || goal ? "text-board-line" : "text-board-line/60"
                     }`}
                   >
-                    {goal ? "G" : cell}
+                    {goal ? "" : cell}
                   </span>
                   {here.length === 2 ? (
                     <span className="flex -space-x-1.5">
@@ -113,7 +159,9 @@ function Track({ positions, name }: { positions: [number, number]; name: (s: Rac
                       <Pawn seat={1} small />
                     </span>
                   ) : here.length === 1 ? (
-                    <Pawn seat={here[0]!} />
+                    <Pawn seat={here[0]!} hopKey={cell} />
+                  ) : goal ? (
+                    <GoalFlag />
                   ) : null}
                 </div>
               );
@@ -125,35 +173,70 @@ function Track({ positions, name }: { positions: [number, number]; name: (s: Rac
   );
 }
 
+/** カードの目（サイコロと同じ並び） */
+const PIPS: Record<number, [number, number][]> = {
+  1: [[1, 1]],
+  2: [[0, 0], [2, 2]],
+  3: [[0, 0], [1, 1], [2, 2]],
+  4: [[0, 0], [0, 2], [2, 0], [2, 2]],
+  5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
+  6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]],
+};
+
 /** 伏せ札や数字カードの見た目 */
 function Card({
   value,
   size = "md",
   dim = false,
+  className = "",
 }: {
   value: number | null;
   size?: "sm" | "md" | "lg";
   dim?: boolean;
+  className?: string;
 }) {
-  const box = size === "lg" ? "h-20 w-14 text-4xl" : size === "md" ? "h-14 w-10 text-2xl" : "h-7 w-5 text-xs";
+  const box = size === "lg" ? "h-24 w-16" : size === "md" ? "h-14 w-10" : "h-7 w-5";
   if (value === null) {
     return (
       <span
-        className={`inline-flex ${box} items-center justify-center rounded-lg border border-accent/40 bg-[image:var(--accent-gradient)] font-black text-white/90 ${dim ? "opacity-30" : ""}`}
+        className={`inline-flex ${box} items-center justify-center rounded-lg border border-accent/40 shadow-md ${styles.back} ${dim ? "opacity-30" : ""} ${className}`}
         aria-label="伏せたカード"
+      />
+    );
+  }
+  if (size === "sm") {
+    return (
+      <span
+        className={`inline-flex ${box} items-center justify-center rounded-md border border-surface-border bg-fg font-display text-xs font-black tabular-nums text-surface-base ${dim ? "opacity-30" : ""} ${className}`}
       >
-        ?
+        {value}
       </span>
     );
   }
   return (
     <span
-      className={`inline-flex ${box} items-center justify-center rounded-lg border border-surface-border bg-fg font-display font-black tabular-nums text-surface-base ${dim ? "opacity-30" : ""}`}
+      className={`relative inline-flex ${box} flex-col rounded-lg border border-amber-200/60 bg-gradient-to-b from-fg to-amber-50 p-1 shadow-md ${dim ? "opacity-30" : ""} ${className}`}
+      aria-label={`${value}のカード`}
     >
-      {value}
+      <span className="font-display text-xs font-black leading-none tabular-nums text-accent-strong">{value}</span>
+      <span className="grid flex-1 grid-cols-3 grid-rows-3 place-items-center px-0.5 pb-1">
+        {PIPS[value]?.map(([r, c]) => (
+          <span
+            key={`${r}-${c}`}
+            className={`rounded-full bg-surface-base ${size === "lg" ? "h-2.5 w-2.5" : "h-1.5 w-1.5"}`}
+            style={{ gridRow: r + 1, gridColumn: c + 1 }}
+          />
+        ))}
+      </span>
     </span>
   );
 }
+
+const STAMP: Record<RacePlay["outcome"], { text: string; tone: string }> = {
+  believed: { text: "信じた", tone: "border-sky-300 text-sky-200" },
+  honest: { text: "正直", tone: "border-emerald-300 text-emerald-200" },
+  lie: { text: "うそ！", tone: "border-red-400 text-red-300" },
+};
 
 /** この巡目に出したカード（相手から見える形）と残り枚数 */
 function SeatPanel({
@@ -514,7 +597,7 @@ export function DeclareRaceGame() {
           {!over && state.step === "judge" ? (
             <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-3">
               <div className="flex items-center gap-3">
-                <Card value={null} size="lg" />
+                <Card value={null} size="lg" className={styles.waiting} />
                 <p className="text-sm text-fg">
                   {seatName(mover)}の宣言
                   <span className="mt-0.5 block font-display text-2xl font-black text-fg">
@@ -547,8 +630,17 @@ export function DeclareRaceGame() {
 
           {last && !over ? (
             <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-3">
-              <div className="flex items-center gap-3">
-                <Card value={isRevealed(last) ? last.card : null} size="lg" />
+              <div key={last.turn} className="flex items-center gap-4">
+                <span className="relative shrink-0 pb-3">
+                  <Card value={isRevealed(last) ? last.card : null} size="lg" className={isRevealed(last) ? styles.flip : ""} />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" aria-hidden>
+                    <span
+                      className={`whitespace-nowrap rounded-md border-2 bg-surface-base/90 px-1.5 py-0.5 font-display text-sm font-black ${STAMP[last.outcome].tone} ${styles.stamp}`}
+                    >
+                      {STAMP[last.outcome].text}
+                    </span>
+                  </span>
+                </span>
                 <p
                   className={`text-sm font-bold ${
                     last.outcome === "lie" ? "text-red-300" : last.outcome === "honest" ? "text-emerald-200" : "text-fg"

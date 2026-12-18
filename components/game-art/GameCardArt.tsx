@@ -30,6 +30,7 @@ import fiveFormsCover from "@/public/games/five-forms/catalog-cover.webp";
 import givenFourCover from "@/public/games/given-four/catalog-cover.webp";
 import limitedElementCover from "@/public/games/limited-element/catalog-cover.webp";
 import jiraiGlicoCover from "@/public/games/jirai-glico/catalog-cover.webp";
+import declareRaceCover from "@/public/games/declare-race/catalog-cover.webp";
 import { showFullCatalogCover } from "@/lib/catalog-cover";
 import type { ReactNode } from "react";
 import type { GameMeta } from "@/lib/games";
@@ -333,6 +334,7 @@ const CATALOG_COVERS: Partial<Record<string, StaticImageData>> = {
   "given-four": givenFourCover,
   "limited-element": limitedElementCover,
   "jirai-glico": jiraiGlicoCover,
+  "declare-race": declareRaceCover,
   klondike: klondikeCover,
   spider: spiderCover,
   "mahjong-solitaire": mahjongSolitaireCover,
