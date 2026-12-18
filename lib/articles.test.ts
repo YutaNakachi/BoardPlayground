@@ -26,4 +26,5 @@ for (const article of articles) {
 
 assert.equal(getStrategyArticleForGame("nim")?.slug, "nim-strategy");
 assert.equal(getStrategyArticleForGame("gomoku")?.slug, "gomoku-strategy");
-assert.equal(getStrategyArticleForGame("reversi"), undefined);
+assert.equal(getStrategyArticleForGame("reversi")?.slug, "reversi-strategy");
+assert.equal(getStrategyArticleForGame("hex"), undefined);
