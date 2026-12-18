@@ -79,9 +79,9 @@ export default async function ArticlePage({ params }: Props) {
           <ul className="space-y-2">
             {others.map((a) => (
               <li key={a.slug}>
-                <Link href={articlePath(a.slug)} className="inline-flex min-h-11 items-center gap-2 text-accent hover:underline">
-                  <span className="rounded-full bg-surface-overlay px-2 py-0.5 text-xs text-fg-muted">{ARTICLE_KIND_LABEL[a.kind]}</span>
-                  {a.title}
+                <Link href={articlePath(a.slug)} className="group flex min-h-11 items-start gap-2 py-1 text-accent">
+                  <span className="mt-0.5 w-14 shrink-0 whitespace-nowrap rounded-full bg-surface-overlay py-0.5 text-center text-xs text-fg-muted">{ARTICLE_KIND_LABEL[a.kind]}</span>
+                  <span className="group-hover:underline">{a.title}</span>
                 </Link>
               </li>
             ))}
