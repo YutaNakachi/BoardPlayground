@@ -14,11 +14,16 @@ for (const article of articles) {
   if (article.gameSlug) assert.ok(getGameBySlug(article.gameSlug)?.listed);
   for (const section of article.sections) {
     for (const block of section.blocks) {
-      if (block.type === "board") assert.match(block.cells, /^[xo.]{9}$/);
+      if (block.type === "board") {
+        const size = block.size ?? 3;
+        assert.match(block.cells, /^[xo.*]+$/);
+        assert.equal(block.cells.length, size * size, `${article.slug}: board size`);
+      }
       if (block.type === "table") for (const row of block.rows) assert.equal(row.length, block.head.length);
     }
   }
 }
 
 assert.equal(getStrategyArticleForGame("nim")?.slug, "nim-strategy");
+assert.equal(getStrategyArticleForGame("gomoku")?.slug, "gomoku-strategy");
 assert.equal(getStrategyArticleForGame("reversi"), undefined);

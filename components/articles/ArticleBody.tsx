@@ -5,6 +5,8 @@ import { CpuBadge } from "@/components/ui/Badge";
 import { GameRulesOnlineBadge } from "@/components/GameRulesOnlineBadge";
 import type { ArticleBlock, ArticleSection } from "@/lib/articles";
 import { getGameBySlug } from "@/lib/games";
+import { playerPieceClasses } from "@/lib/player-colors";
+import { boardFrameClass } from "@/components/play/shared/board-ui";
 
 /** 文中の **太字** だけを解釈する */
 function rich(text: string): ReactNode {
@@ -19,25 +21,41 @@ function rich(text: string): ReactNode {
   );
 }
 
-function MiniBoard({ cells, caption }: { cells: string; caption: string }) {
+function MiniBoard({ cells, caption, size = 3, look = "marks" }: { cells: string; caption: string; size?: number; look?: "marks" | "stones" }) {
+  const grid = { gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` };
   return (
     <figure className="my-2 flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-5">
-      <div
-        className="grid shrink-0 grid-cols-3 gap-1 rounded-lg bg-surface-border p-1"
-        role="img"
-        aria-label={caption}
-      >
-        {[...cells].map((c, i) => (
-          <span
-            key={i}
-            className={`flex h-12 w-12 items-center justify-center rounded-md bg-surface-overlay font-display text-2xl font-black ${
-              c === "x" ? "text-accent" : c === "o" ? "text-sky-300" : "text-fg-subtle"
-            }`}
-          >
-            {c === "x" ? "×" : c === "o" ? "○" : ""}
-          </span>
-        ))}
-      </div>
+      {look === "stones" ? (
+        <div className={boardFrameClass("wood", "shrink-0 p-1.5")} role="img" aria-label={caption}>
+          <div className="grid border-l border-t border-board-line" style={grid}>
+            {[...cells].map((c, i) => (
+              <span
+                key={i}
+                className="flex h-8 w-8 items-center justify-center border-b border-r border-board-line bg-gradient-to-br from-board-maple to-board-maple-dark sm:h-9 sm:w-9"
+              >
+                {c === "x" || c === "o" ? (
+                  <span className={`h-[78%] w-[78%] rounded-full ${playerPieceClasses(c === "x" ? 0 : 1)}`} />
+                ) : c === "*" ? (
+                  <span className="text-lg font-black leading-none text-accent-strong">★</span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid shrink-0 gap-1 rounded-lg bg-surface-border p-1" style={grid} role="img" aria-label={caption}>
+          {[...cells].map((c, i) => (
+            <span
+              key={i}
+              className={`flex h-12 w-12 items-center justify-center rounded-md bg-surface-overlay font-display text-2xl font-black ${
+                c === "x" ? "text-accent" : c === "o" ? "text-sky-300" : "text-fg-subtle"
+              }`}
+            >
+              {c === "x" ? "×" : c === "o" ? "○" : c === "*" ? "★" : ""}
+            </span>
+          ))}
+        </div>
+      )}
       <figcaption className="text-sm leading-relaxed text-fg-muted">{caption}</figcaption>
     </figure>
   );
@@ -98,7 +116,7 @@ function Block({ block }: { block: ArticleBlock }) {
     case "game":
       return <GamePick slug={block.slug} note={block.note} />;
     case "board":
-      return <MiniBoard cells={block.cells} caption={block.caption} />;
+      return <MiniBoard cells={block.cells} caption={block.caption} size={block.size} look={block.look} />;
     case "table":
       return (
         <div className="overflow-x-auto">
