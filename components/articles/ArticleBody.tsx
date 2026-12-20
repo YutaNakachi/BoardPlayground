@@ -21,11 +21,62 @@ function rich(text: string): ReactNode {
   );
 }
 
-function MiniBoard({ cells, caption, size = 3, look = "marks" }: { cells: string; caption: string; size?: number; look?: "marks" | "stones" | "felt" }) {
+function MiniBoard({
+  cells,
+  caption,
+  size = 3,
+  look = "marks",
+}: {
+  cells: string;
+  caption: string;
+  size?: number;
+  look?: "marks" | "stones" | "felt" | "checkers" | "slots";
+}) {
   const grid = { gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` };
   return (
     <figure className="my-2 flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-5">
-      {look === "felt" ? (
+      {look === "checkers" ? (
+        <div className={boardFrameClass("wood", "shrink-0 p-1.5")} role="img" aria-label={caption}>
+          <div className="grid overflow-hidden rounded-md ring-1 ring-black/40" style={grid}>
+            {[...cells].map((c, i) => {
+              const dark = (Math.floor(i / size) + (i % size)) % 2 === 1;
+              return (
+                <span
+                  key={i}
+                  className={`flex h-8 w-8 items-center justify-center sm:h-9 sm:w-9 ${
+                    dark
+                      ? "bg-gradient-to-br from-emerald-900 to-emerald-950"
+                      : "bg-gradient-to-br from-amber-100/90 to-amber-200/80"
+                  }`}
+                >
+                  {c === "x" || c === "o" ? (
+                    <span className={`h-[74%] w-[74%] rounded-full ${playerPieceClasses(c === "x" ? 0 : 1)}`} />
+                  ) : c === "*" ? (
+                    <span className="text-lg font-black leading-none text-amber-300">★</span>
+                  ) : null}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      ) : look === "slots" ? (
+        <div className={boardFrameClass("night", "shrink-0 p-1.5")} role="img" aria-label={caption}>
+          <div className="grid gap-1" style={grid}>
+            {[...cells].map((c, i) => (
+              <span
+                key={i}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-950/80 shadow-[inset_0_3px_6px_rgba(0,0,0,0.55)] sm:h-9 sm:w-9"
+              >
+                {c === "x" || c === "o" ? (
+                  <span className={`h-[86%] w-[86%] rounded-full ${playerPieceClasses(c === "x" ? 0 : 1)}`} />
+                ) : c === "*" ? (
+                  <span className="text-lg font-black leading-none text-amber-300">★</span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : look === "felt" ? (
         <div className={boardFrameClass("felt", "shrink-0 p-1.5")} role="img" aria-label={caption}>
           <div className="grid gap-px overflow-hidden rounded-md bg-emerald-950/90" style={grid}>
             {[...cells].map((c, i) => (
