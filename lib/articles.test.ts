@@ -17,7 +17,7 @@ for (const article of articles) {
       if (block.type === "board") {
         const size = block.size ?? 3;
         assert.match(block.cells, /^[xo.*]+$/);
-        assert.equal(block.cells.length, size * size, `${article.slug}: board size`);
+        assert.equal(block.cells.length, size * (block.rows ?? size), `${article.slug}: board size`);
       }
       if (block.type === "table") for (const row of block.rows) assert.equal(row.length, block.head.length);
     }
@@ -27,4 +27,6 @@ for (const article of articles) {
 assert.equal(getStrategyArticleForGame("nim")?.slug, "nim-strategy");
 assert.equal(getStrategyArticleForGame("gomoku")?.slug, "gomoku-strategy");
 assert.equal(getStrategyArticleForGame("reversi")?.slug, "reversi-strategy");
+assert.equal(getStrategyArticleForGame("checkers")?.slug, "checkers-strategy");
+assert.equal(getStrategyArticleForGame("gravity-four")?.slug, "gravity-four-strategy");
 assert.equal(getStrategyArticleForGame("hex"), undefined);
