@@ -1,0 +1,48 @@
+/* 三つ場取りの演出。動きを減らす設定のときは止める */
+
+/* 伏せた札の裏面（斜めの縞） */
+.back {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgb(255 255 255 / 0.12) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+/* 表にした札が裏から表へめくれる */
+.flip {
+  animation: flip 520ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  transform-style: preserve-3d;
+}
+@keyframes flip {
+  0% { transform: perspective(400px) rotateY(180deg); filter: brightness(0.6); }
+  55% { filter: brightness(1.25); }
+  100% { transform: perspective(400px) rotateY(0deg); filter: brightness(1); }
+}
+
+/* 場に置いた札が軽く沈む */
+.drop {
+  animation: drop 200ms ease-out both;
+}
+@keyframes drop {
+  0% { transform: translateY(-6px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* 戦の決着で取った場が光る */
+.won {
+  animation: won 700ms ease-out 450ms both;
+}
+@keyframes won {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip,
+  .drop,
+  .won {
+    animation: none;
+  }
+}

@@ -37,6 +37,7 @@ import { ShogiGame } from "@/components/play/ShogiGame";
 import { SlidePuzzleGame } from "@/components/play/SlidePuzzleGame";
 import { SpiderGame } from "@/components/play/SpiderGame";
 import { StarTradeGame } from "@/components/play/StarTradeGame";
+import { ThreeFieldsGame } from "@/components/play/ThreeFieldsGame";
 import { TicTacToeGame } from "@/components/play/TicTacToeGame";
 
 export const playComponents: Record<string, ComponentType> = {
@@ -67,6 +68,7 @@ export const playComponents: Record<string, ComponentType> = {
   "overheat-chicken": OverheatChickenGame,
   "coin-smuggling": CoinSmugglingGame,
   "declare-race": DeclareRaceGame,
+  "three-fields": ThreeFieldsGame,
   "jirai-glico": JiraiGlicoGame,
   dominoes: DominoesGame,
   "chinese-checkers": ChineseCheckersGame,
