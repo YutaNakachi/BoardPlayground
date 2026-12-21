@@ -112,6 +112,24 @@ function playBattle(rows0: Placement[], rows1: Placement[]) {
 }
 const strong: Placement[] = [[9, 8, 1], [7, 6, 2], [5, 4, 3]];
 const spread: Placement[] = [[1, 2, 9], [3, 4, 8], [5, 6, 7]];
+
+// 第2戦で片方だけ確定：前戦の公開札は変わらず、伏せ札は本人の投影だけに出る
+{
+  const saved = structuredClone({ state, secrets });
+  const lastBattle = structuredClone(state.lastBattle);
+  send(1, [2, 9, 4]);
+  assert.deepEqual(state.committedReady, [false, true]);
+  assert.deepEqual(state.lastBattle, lastBattle);
+  assert.deepEqual(state.revealed, [[], []]);
+  assert.deepEqual(project(0), state);
+  assert.deepEqual(project(-1), state);
+  assert.ok(!JSON.stringify(project(0)).includes("[2,9,4]"));
+  const reloaded = JSON.parse(JSON.stringify({ state, secrets }));
+  const mine = projectGameStateForSeat("three-fields", reloaded.state, reloaded.secrets, 1) as ThreeFieldsOnlineState;
+  assert.deepEqual(mine, { ...state, myPending: [2, 9, 4] });
+  assert.deepEqual(mine.lastBattle, lastBattle);
+  ({ state, secrets } = saved);
+}
 playBattle(strong, spread); // ピンク 21・18・6、ブルー 9・12・24
 assert.equal(state.results[1]?.winner, 0);
 assert.equal(state.lastBattle?.battle, 1);

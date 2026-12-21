@@ -361,6 +361,7 @@ export function ThreeFieldsGame() {
     !!onlineState?.lastBattle &&
     onlineState.phase !== "game-over" &&
     onlineState.round === 0 &&
+    !onlineState.myPending &&
     onlineState.lastBattle.battle === onlineState.battle - 1 &&
     battleAck !== `${online.room?.roundId}-${onlineState.lastBattle.battle}`;
   const state = onlineState && mySeat !== null ? onlineBoardState(onlineState, mySeat, showBattleEnd) : localState;
@@ -417,8 +418,10 @@ export function ThreeFieldsGame() {
   const flipRound = state.round > 0 ? state.round - 1 : null;
   const totalsBottom = fieldTotals(state.revealed[bottomSeat]);
   const totalsTop = fieldTotals(state.revealed[topSeat]);
+  // 確定の送信中は置き方を変えさせない。失敗したら同じ下書きから続けられる
+  const sending = isOnline && online.movePending;
   const placeOnField = (field: number) => {
-    if (actor === null) return;
+    if (actor === null || sending) return;
     const next: Draft = [...draft];
     if (selected !== null) {
       const from = next.indexOf(selected);
@@ -434,7 +437,7 @@ export function ThreeFieldsGame() {
   };
 
   const pickCard = (card: number) => {
-    if (actor === null) return;
+    if (actor === null || sending) return;
     setSelected((cur) => (cur === card ? null : card));
   };
 
@@ -533,7 +536,7 @@ export function ThreeFieldsGame() {
               const d = totalsBottom[f]! - totalsTop[f]!;
               const lead: FieldsPlayer | null = d > 0 ? bottomSeat : d < 0 ? topSeat : null;
               const fieldDraftCard = actor !== null ? draft[f] : null;
-              const canTap = actor !== null && (selected !== null || fieldDraftCard !== null);
+              const canTap = actor !== null && !sending && (selected !== null || fieldDraftCard !== null);
               const bottomSide = (
                 <FieldSide
                   seat={bottomSeat}
@@ -606,6 +609,7 @@ export function ThreeFieldsGame() {
                       key={c}
                       type="button"
                       onClick={() => pickCard(c)}
+                      disabled={sending}
                       aria-pressed={active}
                       aria-label={placed ? `${c}の札（場に置いた。選ぶと置き換え）` : `${c}の札`}
                       className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg border font-display text-xl font-black tabular-nums transition motion-reduce:transition-none ${CELL_FOCUS_CLASS} ${
@@ -624,7 +628,7 @@ export function ThreeFieldsGame() {
               <div className={BOARD_ACTIONS_CLASS}>
                 <button
                   type="button"
-                  disabled={placedCount < FIELD_COUNT || (isOnline && online.movePending)}
+                  disabled={placedCount < FIELD_COUNT || sending}
                   onClick={() => confirm(actor)}
                   className="btn-primary btn-md min-h-11 w-full"
                 >
