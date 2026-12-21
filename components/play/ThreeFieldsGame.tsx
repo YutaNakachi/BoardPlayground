@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "@/components/play/three-fields/fields.module.css";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -59,32 +59,44 @@ function SlotCard({
   value,
   seat,
   hidden = false,
+  peek = false,
   draft = false,
   flip = false,
+  flipDelayMs = 0,
 }: {
   value: number | null;
   seat: FieldsPlayer;
   hidden?: boolean;
+  /** 伏せたまま、自分にだけ数字を見せる（下書き・確定済み） */
+  peek?: boolean;
   draft?: boolean;
   flip?: boolean;
+  flipDelayMs?: number;
 }) {
   const box = "flex h-6 w-full max-w-14 items-center justify-center rounded-md";
   if (hidden) {
-    return <span className={`${box} border ${playerPieceClasses(seat)} ${styles.back}`} aria-label="伏せた札" />;
+    return <span className={`${box} border shadow-sm ${getPlayerTurnStyle(seat).border} ${styles.back}`} aria-label="伏せた札" />;
   }
   if (value === null) {
     return <span className={`${box} border border-dashed border-surface-border/80`} aria-hidden />;
   }
+  const face = peek
+    ? `${styles.peek} text-fg ${getPlayerTurnStyle(seat).border}`
+    : `bg-fg text-surface-base ${getPlayerTurnStyle(seat).surfaceBorder}`;
   return (
     <span
-      className={`${box} border bg-fg font-display text-sm font-black tabular-nums text-surface-base shadow-sm ${
+      className={`${box} border font-display text-sm font-black tabular-nums shadow-sm ${face} ${
         draft ? `ring-2 ring-offset-1 ring-offset-surface-base ${getPlayerTurnStyle(seat).pieceRing} ${styles.drop}` : ""
-      } ${getPlayerTurnStyle(seat).surfaceBorder} ${flip ? styles.flip : ""}`}
+      } ${flip ? styles.flip : ""}`}
+      style={flip ? ({ "--flip-delay": `${flipDelayMs}ms` } as CSSProperties) : undefined}
     >
       {value}
     </span>
   );
 }
+
+/** 公開でめくれる札を場ごとにずらす間隔（3つの場で合計 0.6 秒以内） */
+const FLIP_STAGGER_MS = 90;
 
 function diffText(d: number): string {
   return d > 0 ? `+${d}` : d < 0 ? `${d}` : "±0";
@@ -106,10 +118,14 @@ function FieldSide({ seat, field, state, bottom, showPending, draft, flipRound }
   const rows = state.revealed[seat];
   const pending = state.pending[seat];
   const slots = Array.from({ length: ROUNDS_PER_BATTLE }, (_, r) => {
-    if (r < rows.length) return <SlotCard key={r} seat={seat} value={rows[r]![field]!} flip={flipRound === r} />;
+    if (r < rows.length) {
+      return (
+        <SlotCard key={r} seat={seat} value={rows[r]![field]!} flip={flipRound === r} flipDelayMs={field * FLIP_STAGGER_MS} />
+      );
+    }
     if (r === rows.length && state.step === "place") {
-      if (draft) return <SlotCard key={r} seat={seat} value={draft[field]} draft={draft[field] !== null} />;
-      if (pending) return <SlotCard key={r} seat={seat} value={pending[field]} hidden={!showPending} />;
+      if (draft) return <SlotCard key={r} seat={seat} value={draft[field]} peek draft={draft[field] !== null} />;
+      if (pending) return <SlotCard key={r} seat={seat} value={pending[field]} peek hidden={!showPending} />;
     }
     return <SlotCard key={r} seat={seat} value={null} />;
   });
@@ -127,17 +143,18 @@ function FieldSide({ seat, field, state, bottom, showPending, draft, flipRound }
   );
 }
 
-function OwnerBadge({ owner, name }: { owner: FieldOwner; name: (s: FieldsPlayer) => string }) {
+function OwnerBadge({ owner, name, animate }: { owner: FieldOwner; name: (s: FieldsPlayer) => string; animate: boolean }) {
+  const pop = animate ? styles.won : "";
   if (owner === null) {
     return (
-      <span className={`rounded-full border border-surface-border bg-surface-overlay px-2 text-[11px] font-bold text-fg-muted ${styles.won}`}>
+      <span className={`rounded-full border border-surface-border bg-surface-overlay px-2 text-[11px] font-bold text-fg-muted ${pop}`}>
         同点
       </span>
     );
   }
   const style = getPlayerTurnStyle(owner);
   return (
-    <span className={`rounded-full border px-2 text-[11px] font-bold ${style.border} ${style.bg} ${style.label} ${styles.won}`}>
+    <span className={`rounded-full border px-2 text-[11px] font-bold ${style.border} ${style.bg} ${style.label} ${pop}`}>
       {name(owner)}
     </span>
   );
@@ -239,6 +256,18 @@ export function ThreeFieldsGame() {
     setDraftRoundKey(onlineRoundKey);
     setDraft(EMPTY_DRAFT);
     setSelected(null);
+  }
+  // めくる演出は、この画面で見ているあいだに新しく表になったときだけ。再読み込み直後の盤は動かさない
+  const revealId = onlineState
+    ? `${online.room?.roundId}-${onlineState.battle}-${onlineState.round}`
+    : localState
+      ? `local-${localState.battle}-${localState.round}`
+      : null;
+  const [seenRevealId, setSeenRevealId] = useState(revealId);
+  const [animateReveal, setAnimateReveal] = useState(false);
+  if (seenRevealId !== revealId) {
+    setSeenRevealId(revealId);
+    setAnimateReveal(seenRevealId !== null && revealId !== null);
   }
 
   const cpu = playMode.mode === "cpu";
@@ -415,7 +444,7 @@ export function ThreeFieldsGame() {
   const result = state.step === "place" ? null : lastResult(state);
   const wins = battleWins(state.results);
   const winner = over ? matchWinner(state.results) : null;
-  const flipRound = state.round > 0 ? state.round - 1 : null;
+  const flipRound = animateReveal && state.round > 0 ? state.round - 1 : null;
   const totalsBottom = fieldTotals(state.revealed[bottomSeat]);
   const totalsTop = fieldTotals(state.revealed[topSeat]);
   // 確定の送信中は置き方を変えさせない。失敗したら同じ下書きから続けられる
@@ -548,17 +577,24 @@ export function ThreeFieldsGame() {
                   flipRound={flipRound}
                 />
               );
+              const fieldOwner = result?.fieldOwners[f] ?? null;
+              const wonGlow =
+                fieldOwner === null
+                  ? ""
+                  : `ring-2 ${getPlayerTurnStyle(fieldOwner).sectionRing} ${getPlayerTurnStyle(fieldOwner).glow} ${
+                      animateReveal ? styles.fieldWon : ""
+                    }`;
               return (
                 <div
                   key={f}
-                  className="flex flex-col items-stretch gap-1 rounded-xl border border-surface-border bg-surface-base/60 p-1"
+                  className={`flex flex-col items-stretch gap-1 rounded-xl border border-surface-border p-1 ${styles.felt} ${wonGlow}`}
                 >
                   <div className="px-1">
                     <FieldSide seat={topSeat} field={f} state={state} bottom={false} showPending={over} draft={null} flipRound={flipRound} />
                   </div>
                   <div className="flex min-h-6 items-center justify-center gap-1 border-y border-surface-border/70 py-0.5">
                     <span className="text-[11px] font-bold text-fg-muted">{FIELD_NAMES[f]}</span>
-                    {result ? <OwnerBadge owner={result.fieldOwners[f] ?? null} name={seatName} /> : null}
+                    {result ? <OwnerBadge owner={fieldOwner} name={seatName} animate={animateReveal} /> : null}
                     <span
                       className={`text-xs font-black tabular-nums ${lead === null ? "text-fg-muted" : getPlayerTurnStyle(lead).label}`}
                       aria-label={`${seatName(bottomSeat)}から見た差 ${diffText(d)}`}

@@ -1,23 +1,60 @@
 /* 三つ場取りの演出。動きを減らす設定のときは止める */
 
-/* 伏せた札の裏面（斜めの縞） */
+/* 伏せた札の裏面（生成画像）。画像がないときもグラデーションで読める */
 .back {
-  background-image: repeating-linear-gradient(
-    45deg,
-    theme('colors.fg.DEFAULT / 12%') 0 3px,
-    transparent 3px 7px
-  );
+  background-image: url("/games/three-fields/card-back.webp"),
+    linear-gradient(theme('colors.surface.overlay'), theme('colors.surface.base'));
+  background-size: cover;
+  background-position: center;
 }
 
-/* 表にした札が裏から表へめくれる */
+/* 自分にだけ見えている伏せ札（下書き・確定済み）。裏面を暗くして数字を読みやすくする */
+.peek {
+  background-image: linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.35)),
+    url("/games/three-fields/card-back.webp"),
+    linear-gradient(theme('colors.surface.overlay'), theme('colors.surface.base'));
+  background-size: cover;
+  background-position: center;
+}
+
+/* 場の地（フェルト）。札と数字が沈まないよう暗い層を重ねる */
+.felt {
+  background-color: theme('colors.surface.base');
+  background-image: linear-gradient(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.4)),
+    url("/games/three-fields/field-felt.webp");
+  background-repeat: repeat;
+  background-size: auto, 128px 128px;
+}
+
+/* 表にした札が裏から表へめくれる。前半は裏面を見せ、場ごとに --flip-delay だけずらす */
 .flip {
-  animation: flip 520ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
-  transform-style: preserve-3d;
+  animation: flip 420ms cubic-bezier(0.3, 0.7, 0.3, 1) var(--flip-delay, 0ms) both;
+  background-size: cover;
+  background-position: center;
 }
 @keyframes flip {
-  0% { transform: perspective(400px) rotateY(180deg); filter: brightness(0.6); }
-  55% { filter: brightness(1.25); }
-  100% { transform: perspective(400px) rotateY(0deg); filter: brightness(1); }
+  0% {
+    transform: perspective(400px) rotateY(180deg);
+    background-image: url("/games/three-fields/card-back.webp"),
+      linear-gradient(theme('colors.surface.overlay'), theme('colors.surface.base'));
+    color: transparent;
+  }
+  49.9% {
+    transform: perspective(400px) rotateY(90deg);
+    background-image: url("/games/three-fields/card-back.webp"),
+      linear-gradient(theme('colors.surface.overlay'), theme('colors.surface.base'));
+    color: transparent;
+  }
+  50% {
+    transform: perspective(400px) rotateY(90deg);
+    background-image: none;
+    filter: brightness(1.25);
+  }
+  100% {
+    transform: perspective(400px) rotateY(0deg);
+    background-image: none;
+    filter: brightness(1);
+  }
 }
 
 /* 場に置いた札が軽く沈む */
@@ -29,9 +66,9 @@
   100% { transform: translateY(0) scale(1); }
 }
 
-/* 戦の決着で取った場が光る */
+/* 戦の決着で取った場の印が出る */
 .won {
-  animation: won 700ms ease-out 450ms both;
+  animation: won 500ms ease-out 600ms both;
 }
 @keyframes won {
   0% { transform: scale(0.6); opacity: 0; }
@@ -39,10 +76,19 @@
   100% { transform: scale(1); opacity: 1; }
 }
 
+/* 取った場が控えめに光る（枠の光は Tailwind の色クラスで付け、ここでは現れ方だけ） */
+.fieldWon {
+  animation: field-won 500ms ease-out 600ms both;
+}
+@keyframes field-won {
+  0% { box-shadow: 0 0 0 0 transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flip,
   .drop,
-  .won {
+  .won,
+  .fieldWon {
     animation: none;
   }
 }
