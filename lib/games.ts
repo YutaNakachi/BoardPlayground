@@ -644,6 +644,29 @@ const games: GameMeta[] = [
     listedAt: "2026-12-18",
   },
   {
+    slug: "three-fields",
+    title: "三つ場取り",
+    description:
+      "1〜9の札を3回に分けて、左・中・右の3つの場に伏せて置く2人用の心理戦。場ごとの合計で競い、2つの場を取れば勝ち。同じ札どうしの読み合いを3戦で争う。",
+    origin: "original",
+    players: "2",
+    playersMin: 2,
+    playersMax: 2,
+    durationMinutes: 6,
+    complexity: "easy",
+    cpu: true,
+    team: false,
+    tags: ["カード", "心理戦"],
+    rulesSummary: [
+      "2人とも1〜9の札を1枚ずつ持つ。1戦は3回に分けて置き、毎回、残りの札から3枚を選んで左・中・右の場に1枚ずつ伏せる。2人とも置いたら同時に表にする。",
+      "3回置き終えたら場ごとに札の合計を比べ、大きい方がその場を取る（同点の場はどちらのものでもない）。2つ以上の場を取った方がその戦の勝ち。どちらも届かなければ引き分け。",
+      "札は毎戦そろえ直して3戦行い、勝ち数の多い方が勝ち（同数なら引き分け）。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
+    ],
+    status: "playable",
+    listed: true,
+    listedAt: "2026-12-21",
+  },
+  {
     slug: "jirai-glico",
     title: "地雷グリコ",
     description:

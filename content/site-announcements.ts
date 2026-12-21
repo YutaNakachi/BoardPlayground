@@ -34,6 +34,13 @@ export const SITE_ANNOUNCEMENTS: SiteAnnouncement[] = [
     endsAt: "2027-01-12",
   },
   {
+    id: "new-game-three-fields",
+    body:
+      "【新作】『三つ場取り』リリース！同じ1〜9の札を3つの場に伏せて置き、合計で2つの場を取れば勝ち。どこを捨ててどこで勝つか、読み合いの2人用心理戦（CPU対戦あり）",
+    href: "/games/three-fields",
+    startsAt: "2026-12-21",
+  },
+  {
     id: "new-game-declare-race",
     body:
       "【新作】『宣言すごろく』リリース！カードを伏せて「◯マス進む」と宣言。うそでもOK、相手は信じるか疑うか。読み合いで進む2人用すごろく（CPU対戦あり）",
