@@ -403,11 +403,16 @@ export function DeclareRaceGame() {
   const humanSeat = (playMode.humanSeat ?? 0) as RacePlayer;
 
   const backToSetup = useCallback(() => {
+    online.reset();
     setPhase("setup");
     setState(null);
+    setPickedCard(null);
+    setDeclared(null);
+    setHandoff(null);
     setPlayMode({ mode: "local" });
-  }, [setPlayMode]);
-  usePlaySetupNavigation(phase === "setup", backToSetup);
+  }, [online, setPlayMode]);
+  const isSetupScreen = (phase === "setup" && online.phase === "idle") || online.phase === "waiting";
+  usePlaySetupNavigation(isSetupScreen, backToSetup);
 
   useEffect(() => {
     if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });

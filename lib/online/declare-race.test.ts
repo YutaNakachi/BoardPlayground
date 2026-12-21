@@ -43,7 +43,8 @@ function rejects(game: Game, seat: number, move: unknown) {
   const result = applyDeclareRaceOnlineMove(game.state, game.secrets, seat, move as MovePayload);
   assert.ok("error" in result, `accepted ${JSON.stringify(move)} from seat ${seat}`);
 }
-const view = (game: Game, seat: number) => projectGameStateForSeat("declare-race", game.state, game.secrets, seat);
+const view = (game: Game, seat: number): DeclareRaceOnlineState =>
+  projectGameStateForSeat("declare-race", game.state, game.secrets, seat) as DeclareRaceOnlineState;
 const declare = (card: number, declared: number): MovePayload => ({ type: "declare-race-declare", card, declared });
 const believe: MovePayload = { type: "declare-race-judge", judgement: "believe" };
 const doubt: MovePayload = { type: "declare-race-judge", judgement: "doubt" };
@@ -143,6 +144,31 @@ const next: MovePayload = { type: "declare-race-next" };
   g = play(g, 0, doubt);
   assert.deepEqual(g.state.positions, [3, 4]);
   assert.equal(g.state.history[3]?.outcome, "lie");
+}
+
+{
+  // 手札が一巡しても、前巡の信じた札は相手に見えないまま
+  let g = save(initialDeclareRaceOnline(0));
+  for (let turn = 0; turn < 12; turn++) {
+    const seat = turn % 2;
+    const hand = view(g, seat).myHand;
+    assert.ok(hand && hand.length > 0);
+    g = play(g, seat, declare(hand[hand.length - 1]!, 1));
+    g = play(g, 1 - seat, believe);
+    g = play(g, 1 - seat, next);
+  }
+  assert.deepEqual(g.state.positions, [6, 8]);
+  assert.deepEqual(g.state.handCounts, [6, 6]);
+  assert.deepEqual(g.state.cycles, [1, 1]);
+  for (const seat of [0, 1]) {
+    assert.deepEqual(view(g, seat).myHand, [1, 2, 3, 4, 5, 6]);
+    const own = view(g, seat).history.filter((p) => p.player === seat);
+    const theirs = view(g, 1 - seat).history.filter((p) => p.player === seat);
+    assert.ok(own.every((p) => p.cycle === 0));
+    assert.deepEqual(own.map((p) => p.card), [6, 5, 4, 3, 2, 1]);
+    assert.deepEqual(theirs.map((p) => p.card), [null, null, null, null, null, null]);
+  }
+  assert.ok(g.state.history.every((p) => p.card === null));
 }
 
 {
