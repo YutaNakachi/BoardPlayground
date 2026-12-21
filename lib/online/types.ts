@@ -53,6 +53,7 @@ export const ONLINE_GAME_SLUGS = [
   "king-and-spy",
   "jirai-glico",
   "limited-element",
+  "three-fields",
   "overheat-chicken",
   "given-four",
   "five-forms",

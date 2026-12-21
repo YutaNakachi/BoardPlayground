@@ -1,4 +1,4 @@
-export const ONLINE_SECRET_GAME_SLUGS = ["monk-memory", "number-read", "king-and-spy", "jirai-glico", "limited-element"] as const;
+export const ONLINE_SECRET_GAME_SLUGS = ["monk-memory", "number-read", "king-and-spy", "jirai-glico", "limited-element", "three-fields"] as const;
 
 export type OnlineSecretGameSlug = (typeof ONLINE_SECRET_GAME_SLUGS)[number];
 

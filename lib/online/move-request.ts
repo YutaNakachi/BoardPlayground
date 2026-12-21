@@ -14,6 +14,7 @@ const requiredFields = {
   "limited-element-commit": { kind: (value: unknown) => ELEMENT_KINDS.some((kind) => kind === value) },
   "jirai-mines": { steps: (value: unknown) => Array.isArray(value) && value.length === 3 && value.every(isFiniteInt) },
   "jirai-hand": { hand: (value: unknown) => HANDS.some((hand) => hand === value) },
+  "three-fields-place": { placement: (value: unknown) => Array.isArray(value) && value.length === 3 && value.every(isFiniteInt) },
   place: { index: isFiniteInt },
   give: { piece: isFiniteInt },
   "five-forms": { move: isRecord },

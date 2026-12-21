@@ -28,6 +28,19 @@
 - 同じ画面の2人対戦：ピンクが置いて確定 → 端末を渡す → ブルーが置いて確定 → 同時に表にする（表にした結果を見てから次の回へ）。公開中・決着時はブルーを下側に保ち、上下に色名と両者の残り札を出す
 - CPU の待ち時間：戦・回・難度ごとに1回だけ `cpuThinkDelayMs` 待って決め、最新の状態に関数更新で反映する（人間が先に確定してもタイマーは張り直さない）
 
+## オンライン対戦
+
+- 2人専用・観戦なし。手札秘匿ゲーム（`ONLINE_SECRET_GAME_SLUGS`）として `room_secrets` に伏せた置き方を持つ。席はホスト＝ピンク（席0）、ゲスト＝ブルー（席1）。乱数なし
+- adapter: `lib/online/move-adapters/three-fields.ts`。着手は `{ type: "three-fields-place", placement: [左, 中, 右] }` の1種類
+  - 公開状態 `ThreeFieldsOnlineState`：戦・回・両者の残り札・表にした札・戦の結果・`committedReady`・`lastBattle`
+  - 秘密 `{ pending: [席0, 席1] }`。projection は自分の席の `pending` だけを `myPending` として返す。相手の伏せ札は公開状態にも projection にも入らない
+  - 入力検証：配列・3枚・1〜9 の整数・重複なし → 確定済みでない → 手元に残っている札だけ（`isLegalPlacement`）。ルール本体は `submitPlacement` をそのまま使う
+  - 戦の区切りはサーバーが待たずに次の戦へ進める（限定ジャンケンと同じく確認の着手なし）。直前の戦の公開札を `lastBattle` に残し、クライアントは本人が「次の戦へ」を押すまで決着の盤を見せる（新しい戦の1回目が表になる前まで）
+  - 3戦目の決着で `phase: "game-over"`。最終戦の札は `revealed` に残る。勝敗はクライアントが `matchWinner(results)` で出す
+- 同時確定の版ずれは `acceptSimultaneousMoveVersion`（ジライグリコ・限定ジャンケンと同じ）
+- 3回目の置き直しはクライアントだけで行い、確定した並びだけを送る
+- テスト: `lib/online/three-fields.test.ts`
+
 ## CPU の勝率（1戦単位、引き分けを除く、席は交互）
 
 | 対戦 | 勝ち | 負け | 引き分け | 勝率 |
@@ -50,4 +63,3 @@
 ## 未決・今後
 
 - 表紙・カードアート（後日）
-- オンライン対戦（今回は作らない）

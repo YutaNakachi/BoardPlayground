@@ -324,6 +324,7 @@ export function validateGameOptions(
       return parseCommonGameOptions(raw);
     case "limited-element":
     case "jirai-glico":
+    case "three-fields":
       return raw == null || (typeof raw === "object" && !Array.isArray(raw) && Object.keys(raw).length === 0) ? {} : null;
     case "king-and-spy": {
       if (raw == null) return { hostStartsAsKing: true };
