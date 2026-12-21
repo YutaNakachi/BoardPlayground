@@ -663,7 +663,8 @@ const games: GameMeta[] = [
       "札は毎戦そろえ直して3戦行い、勝ち数の多い方が勝ち（同数なら引き分け）。同じ画面での交代のほか、CPU対戦（初級・中級・上級）もできる。",
     ],
     status: "playable",
-    listed: false,
+    listed: true,
+    listedAt: "2026-12-21",
   },
   {
     slug: "jirai-glico",
