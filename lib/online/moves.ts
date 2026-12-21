@@ -26,6 +26,7 @@ import { hasamiShogiAdapter } from "./move-adapters/hasami-shogi";
 import { brandubhAdapter } from "./move-adapters/brandubh";
 import { senkaiSenkiAdapter } from "./move-adapters/senkai-senki";
 import { nineMensMorrisAdapter } from "./move-adapters/nine-mens-morris";
+import { declareRaceAdapter } from "./move-adapters/declare-race";
 import { seatForAttackRole } from "./game-options";
 import { seatForFiveFormsRole } from "./move-adapters/five-forms";
 import type {
@@ -98,6 +99,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "brandubh": brandubhAdapter,
   "senkai-senki": senkaiSenkiAdapter,
   "nine-mens-morris": nineMensMorrisAdapter,
+  "declare-race": declareRaceAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */

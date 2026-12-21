@@ -8,6 +8,11 @@ import { applyMonkMemoryOnlineMove, type MonkMemoryOnlineState } from "./move-ad
 import { applyLimitedElementOnlineMove, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { applyJiraiGlicoOnlineMove, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { applyThreeFieldsOnlineMove, type ThreeFieldsOnlineState } from "./move-adapters/three-fields";
+import {
+  applyDeclareRaceOnlineMove,
+  parseDeclareRaceSecrets,
+  type DeclareRaceOnlineState,
+} from "./move-adapters/declare-race";
 import type { GameState, MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
 import { commitRoomMove } from "./room-commit";
@@ -95,6 +100,14 @@ async function commitSecretMoveSerialized(
           seatIndex,
           move
         );
+      } else if (slug === "declare-race") {
+        if (expectedVersion !== stateRow.version) return { error: "State conflict" };
+        result = applyDeclareRaceOnlineMove(
+          stateRow.state as DeclareRaceOnlineState,
+          parseDeclareRaceSecrets(secretsRow.payload),
+          seatIndex,
+          move
+        );
       } else {
         const state = stateRow.state as JiraiGlicoOnlineState | LimitedElementOnlineState | ThreeFieldsOnlineState;
         if (!acceptSimultaneousMoveVersion(expectedVersion, stateRow.version, state.committedReady, seatIndex)) {
@@ -120,7 +133,7 @@ async function commitSecretMoveSerialized(
     }
 
     const finished = result.state.phase === "game-over";
-    const discardSecrets = finished && (slug === "king-and-spy" || slug === "monk-memory" || slug === "number-read");
+    const discardSecrets = finished && (slug === "king-and-spy" || slug === "monk-memory" || slug === "number-read" || slug === "declare-race");
     const committed = await commitRoomMove(db, {
       roomId,
       expectedVersion: stateRow.version,
