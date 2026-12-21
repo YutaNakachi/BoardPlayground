@@ -34,6 +34,10 @@ import type { JankenHand } from "@/lib/play/jirai-glico";
 import type { ElementKind } from "@/lib/play/limited-element/types";
 import type { JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import type { LimitedElementOnlineState } from "./move-adapters/limited-element";
+import type { ThreeFieldsOnlineState } from "./move-adapters/three-fields";
+import type { Placement as ThreeFieldsPlacement } from "@/lib/play/three-fields";
+import type { DeclareRaceOnlineState } from "./move-adapters/declare-race";
+import type { Judgement } from "@/lib/play/declare-race";
 
 export type ReversiState = {
   board: ReversiBoard;
@@ -196,6 +200,8 @@ export type GameState =
   | import("./move-adapters/number-read").NumberReadOnlineState
   | LimitedElementOnlineState
   | JiraiGlicoOnlineState
+  | ThreeFieldsOnlineState
+  | DeclareRaceOnlineState
   | ReversiState
   | TttState
   | GomokuState
@@ -226,6 +232,10 @@ export type MovePayload =
   | { type: "limited-element-commit"; kind: ElementKind }
   | { type: "jirai-mines"; steps: number[] }
   | { type: "jirai-hand"; hand: JankenHand }
+  | { type: "three-fields-place"; placement: ThreeFieldsPlacement }
+  | { type: "declare-race-declare"; card: number; declared: number }
+  | { type: "declare-race-judge"; judgement: Judgement }
+  | { type: "declare-race-next" }
   | { type: "place"; index: number }
   | { type: "give"; piece: number }
   | { type: "five-forms"; move: FiveFormsMove }

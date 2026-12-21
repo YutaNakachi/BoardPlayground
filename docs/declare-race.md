@@ -33,6 +33,17 @@
 - 上級は中級に約75%、初級に約78%勝つ
 - 「その周を最後までやる」方式（後手にも最後の1手）は先手約45%で、後手有利に振れたので採らない
 
+## オンライン対戦（2026-12-21）
+
+- 2人専用・観戦なし。手札秘匿ゲーム（`ONLINE_SECRET_GAME_SLUGS`）として room_secrets を使う
+- room_secrets には `lib/play/declare-race.ts` の RaceState をそのまま保存し、判定もその関数を使う。room_state は札を伏せた公開状態（`DeclareRaceOnlineState`）
+  - 公開：位置・手札の残り枚数・巡目・判定待ちの宣言・疑って表になった札
+  - 非公開：手札の中身・判定待ちの札・信じた札。投影で自席の手札・自分が伏せた札・自分が出した札だけ足す
+  - 終局時：ローカル版と同じく信じた札も公開し、room_secrets は消す
+- 操作は `declare-race-declare`（札＋宣言）／`declare-race-judge`（信じる・疑う）／`declare-race-next`（結果を見たあと、次に宣言する人が押す）
+- 先手はホストが待合室で選ぶ（`firstPlayer`、既存の `OnlineFirstPlayerPicker`）。後手は2マス目から
+- テスト: `lib/online/declare-race.test.ts`
+
 ## 未決・今後
 
 - 表紙・アート（Codex の利用上限のため後日。掲載判断後でもよい）

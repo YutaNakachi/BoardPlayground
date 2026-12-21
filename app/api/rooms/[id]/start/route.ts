@@ -16,6 +16,8 @@ import { initialMonkMemoryOnline } from "@/lib/online/move-adapters/monk-memory"
 import { numberReadOptions } from "@/lib/online/player-count";
 import { initialLimitedElementOnline } from "@/lib/online/move-adapters/limited-element";
 import { initialJiraiSecrets } from "@/lib/online/move-adapters/jirai-glico";
+import { initialThreeFieldsOnline } from "@/lib/online/move-adapters/three-fields";
+import { initialDeclareRaceOnline } from "@/lib/online/move-adapters/declare-race";
 import { createInitialState, turnSeatForState } from "@/lib/online/moves";
 import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
@@ -190,9 +192,20 @@ export async function POST(request: Request, { params }: Params) {
     const initial = initialMonkMemoryOnline(first);
     initialState = initial.state;
     secretsPayload = initial.secrets;
+  } else if (room.game_slug === "declare-race") {
+    const first = parseOpeningSeat(gameOptions, 2);
+    if ((first !== 0 && first !== 1) || maxPlayers !== 2) return apiError("対戦設定が正しくありません", 400);
+    const initial = initialDeclareRaceOnline(first);
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
   } else if (room.game_slug === "limited-element") {
     if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
     const initial = initialLimitedElementOnline();
+    initialState = initial.state;
+    secretsPayload = initial.secrets;
+  } else if (room.game_slug === "three-fields") {
+    if (maxPlayers !== 2) return NextResponse.json({ error: "Invalid player count" }, { status: 400 });
+    const initial = initialThreeFieldsOnline();
     initialState = initial.state;
     secretsPayload = initial.secrets;
   } else {

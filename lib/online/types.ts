@@ -53,6 +53,7 @@ export const ONLINE_GAME_SLUGS = [
   "king-and-spy",
   "jirai-glico",
   "limited-element",
+  "three-fields",
   "overheat-chicken",
   "given-four",
   "five-forms",
@@ -60,6 +61,7 @@ export const ONLINE_GAME_SLUGS = [
   "brandubh",
   "senkai-senki",
   "nine-mens-morris",
+  "declare-race",
 ] as const;
 
 export type OnlineGameSlug = (typeof ONLINE_GAME_SLUGS)[number];

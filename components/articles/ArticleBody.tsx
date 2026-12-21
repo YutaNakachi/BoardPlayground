@@ -5,7 +5,16 @@ import { CpuBadge } from "@/components/ui/Badge";
 import { GameRulesOnlineBadge } from "@/components/GameRulesOnlineBadge";
 import type { ArticleBlock, ArticleSection } from "@/lib/articles";
 import { getGameBySlug } from "@/lib/games";
-import { playerPieceClasses } from "@/lib/player-colors";
+import { getPlayerTurnStyle, playerPieceClasses } from "@/lib/player-colors";
+import {
+  hexCenter,
+  hexPolygonPoints,
+  HEX_CELL_FILL,
+  HEX_EDGE_CELL_FILL,
+  HEX_GRID_STROKE,
+  HEX_GRID_STROKE_WIDTH,
+  HEX_STONE_COLORS,
+} from "@/lib/play/hex";
 import { boardFrameClass } from "@/components/play/shared/board-ui";
 
 /** 文中の **太字** だけを解釈する */
@@ -21,21 +30,64 @@ function rich(text: string): ReactNode {
   );
 }
 
-function MiniBoard({
-  cells,
-  caption,
-  size = 3,
-  look = "marks",
-}: {
-  cells: string;
-  caption: string;
-  size?: number;
-  look?: "marks" | "stones" | "felt" | "checkers" | "slots";
-}) {
+type BoardBlock = Extract<ArticleBlock, { type: "board" }>;
+
+function MancalaDiagram({ cells, goals, caption }: Extract<BoardBlock, { look: "mancala" }>) {
+  const hole = (count: number, player: 0 | 1, goal = false) => {
+    const style = getPlayerTurnStyle(player);
+    const shape = goal ? `row-span-2 text-lg ${style.label}` : "h-10 text-amber-50";
+    return (
+      <span className={`flex items-center justify-center rounded-full border bg-board-ink/70 font-semibold tabular-nums ${style.border} ${shape}`}>
+        {count}
+      </span>
+    );
+  };
+  return (
+    <div className={boardFrameClass("wood", "grid w-full max-w-xs shrink-0 grid-cols-8 gap-1 p-2 sm:w-72")} role="img" aria-label={caption}>
+      {hole(goals[0], 1, true)}
+      {cells.slice(0, 6).map((count, i) => <Fragment key={i}>{hole(count, 1)}</Fragment>)}
+      {hole(goals[1], 0, true)}
+      {cells.slice(6).map((count, i) => <Fragment key={i}>{hole(count, 0)}</Fragment>)}
+    </div>
+  );
+}
+
+function HexDiagram({ cells, size = 3, topEdge, caption }: Exclude<BoardBlock, { look: "mancala" }>) {
+  const last = hexCenter(cells.length / size - 1, size - 1);
+  return (
+    <svg viewBox={`-1 -1.1 ${last.x + 2} ${last.y + 2.2}`} className="w-60 max-w-full shrink-0" role="img" aria-label={caption}>
+      {[...cells].map((cell, i) => {
+        const row = Math.floor(i / size);
+        const col = i % size;
+        const { x, y } = hexCenter(row, col);
+        const stone = cell === "x" ? HEX_STONE_COLORS[0] : cell === "o" ? HEX_STONE_COLORS[1] : null;
+        return (
+          <g key={i}>
+            <polygon
+              points={hexPolygonPoints(row, col)}
+              fill={topEdge && row === 0 ? HEX_EDGE_CELL_FILL.red : HEX_CELL_FILL}
+              stroke={HEX_GRID_STROKE}
+              strokeWidth={HEX_GRID_STROKE_WIDTH}
+            />
+            {stone && <circle cx={x} cy={y} r={0.68} fill={stone.fill} stroke={stone.stroke} strokeWidth={0.09} />}
+            {cell === "*" && <text x={x} y={y + 0.4} textAnchor="middle" fontSize={1.1} className="fill-board-ink">★</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function MiniBoard(block: BoardBlock) {
+  const { cells, caption, size = 3, look } = block;
   const grid = { gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` };
   return (
     <figure className="my-2 flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-5">
-      {look === "checkers" ? (
+      {look === "mancala" ? (
+        <MancalaDiagram {...block} />
+      ) : look === "hex" ? (
+        <HexDiagram {...block} />
+      ) : look === "checkers" ? (
         <div className={boardFrameClass("wood", "shrink-0 p-1.5")} role="img" aria-label={caption}>
           <div className="grid overflow-hidden rounded-md ring-1 ring-black/40" style={grid}>
             {[...cells].map((c, i) => {
@@ -184,7 +236,7 @@ function Block({ block }: { block: ArticleBlock }) {
     case "game":
       return <GamePick slug={block.slug} note={block.note} />;
     case "board":
-      return <MiniBoard cells={block.cells} caption={block.caption} size={block.size} look={block.look} />;
+      return <MiniBoard {...block} />;
     case "table":
       return (
         <div className="overflow-x-auto">

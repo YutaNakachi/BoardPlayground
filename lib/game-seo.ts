@@ -84,7 +84,8 @@ const GAME_RULES_QUICK_EXPLANATIONS: Readonly<Partial<Record<string, string>>> =
 
 /** タイトルで、ゲーム名に検索でよく使われる呼び名を添える */
 const TITLE_NAMES: Readonly<Partial<Record<string, string>>> = {
-  "number-read": "平均の裏側（数字の心理戦）",
+  "number-read": "平均の裏側（びじんとうひょう風）",
+  "coin-smuggling": "コイン密輸戦（密輸ゲーム風）",
   "monk-memory": "坊主宣言（坊主衰弱風）",
   nim: "石取りゲーム「ニム」",
   klondike: "クロンダイク（ソリティア）",
@@ -141,12 +142,12 @@ const CUSTOM_PLAY_PAGES: Readonly<
   "number-read": {
     titleSuffix: "CPU対戦・2〜5人でオンライン対戦",
     description: (game) =>
-      `平均の裏側は6票の平均の8割を狙う数字の心理戦。相手の数字を予想してシミュレーターで試せます。1人でCPU対戦、2〜5人でオンラインや同じ端末で対戦。登録不要で約${game.durationMinutes}分です。`,
+      `平均の裏側は漫画『今際の国のアリス』の「びじんとうひょう」をもとに、6票の平均の8割を狙う数字の心理戦。相手の数字を予想してシミュレーターで試せます。1人でCPU対戦、2〜5人でオンラインや同じ端末で対戦。登録不要で約${game.durationMinutes}分です。`,
   },
   "monk-memory": {
     titleSuffix: "CPU対戦・オンライン対戦",
     description: (game) =>
-      `坊主宣言はCPU対戦・オンライン対戦・同じ端末での対戦ができる和風神経衰弱。坊主をめくると失点、先に場所を言い当てれば3点獲得。登録不要で1回約${game.durationMinutes}分です。`,
+      `坊主宣言は小説『地雷グリコ』の「坊主衰弱」をもとにした和風神経衰弱。CPU対戦・オンライン対戦・同じ端末での対戦に対応。坊主をめくると失点、先に場所を言い当てれば3点獲得。登録不要で1回約${game.durationMinutes}分です。`,
   },
   klondike: {
     titleSuffix: "登録不要のトランプゲーム",

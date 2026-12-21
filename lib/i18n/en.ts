@@ -2,7 +2,7 @@ export const home = {
   title: "Free Board Games Online",
   description: "Explore free board games for one or more players. Find a quick puzzle, a strategy classic or a battle of wits. No account or download required.",
   heading: "What would you like to play?",
-  intro: "Free browser games. No sign-up, no downloads.",
+  intro: "Play free browser games, including games from books and films and our own takes on them. No sign-up, no downloads.",
   note: "Look for English on a game card to play and read the rules in English.",
   groups: ["Solo puzzles", "Two-player games", "Games for groups"],
   play: "Play",
@@ -12,11 +12,11 @@ export const home = {
 };
 
 export const gameCopy: Record<string, [title: string, summary: string] | undefined> = {
-  "number-read": ["Read the Room", "Predict 80% of the average of six votes. In the final, you can lie once about your hidden card."],
-  "declare-race": ["Bluff Race", "Play a hidden card and announce how far you move. Lie if you dare: get caught and you slip back, doubt an honest move and you do."],
+  "number-read": ["Read the Room", "In this game inspired by Alice in Borderland, aim for 80% of the average of six votes. In the final, you can bluff once about your hidden card."],
+  "declare-race": ["Bluff Race", "In this race inspired by a Japanese novel, play a hidden card and announce your move. Claim more steps than your card allows and you risk getting caught."],
   "three-fields": ["Three Fields", "Both players hold the same cards 1 to 9 and lay them face down on three fields, three cards at a time. Higher total takes a field; take two fields to win. Best of three."],
-  "coin-smuggling": ["Coin Smuggling", "Take turns as runner and inspector. Hide coins in the case, or decide how hard to search it."],
-  "monk-memory": ["Call the Monk", "Match pairs of crests. Reveal a monk and lose points, or call his spot first to earn three."],
+  "coin-smuggling": ["Coin Smuggling", "In this two-player take on the smuggling game from LIAR GAME, take turns hiding coins and deciding whether to pay for an inspection."],
+  "monk-memory": ["Call the Monk", "In this twist on a memory game from a Japanese novel, match pairs of crests. Reveal a monk and lose points, or call his spot first to earn three."],
   "nebula-link": ["Nebula Link", "Fit blocks together to trap the star core on your side of the board."],
   "senkai-senki": ["Turret Tactics", "Outmaneuver the other team and capture its command tank."],
   reversi: ["Reversi", "Trap discs between your own to flip them. Finish with the most discs."],

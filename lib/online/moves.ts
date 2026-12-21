@@ -17,6 +17,7 @@ import { monkMemoryAdapter } from "./move-adapters/monk-memory";
 import { numberReadAdapter } from "./move-adapters/number-read";
 import { limitedElementAdapter } from "./move-adapters/limited-element";
 import { jiraiGlicoAdapter } from "./move-adapters/jirai-glico";
+import { threeFieldsAdapter } from "./move-adapters/three-fields";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
 import { givenFourAdapter } from "./move-adapters/given-four";
@@ -25,6 +26,7 @@ import { hasamiShogiAdapter } from "./move-adapters/hasami-shogi";
 import { brandubhAdapter } from "./move-adapters/brandubh";
 import { senkaiSenkiAdapter } from "./move-adapters/senkai-senki";
 import { nineMensMorrisAdapter } from "./move-adapters/nine-mens-morris";
+import { declareRaceAdapter } from "./move-adapters/declare-race";
 import { seatForAttackRole } from "./game-options";
 import { seatForFiveFormsRole } from "./move-adapters/five-forms";
 import type {
@@ -89,6 +91,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "monk-memory": monkMemoryAdapter,
   "number-read": numberReadAdapter,
   "limited-element": limitedElementAdapter,
+  "three-fields": threeFieldsAdapter,
   "overheat-chicken": overheatChickenAdapter,
   "given-four": givenFourAdapter,
   "five-forms": fiveFormsAdapter,
@@ -96,6 +99,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "brandubh": brandubhAdapter,
   "senkai-senki": senkaiSenkiAdapter,
   "nine-mens-morris": nineMensMorrisAdapter,
+  "declare-race": declareRaceAdapter,
 };
 
 /** 手番の room seat（move パイプライン・楽観更新用） */

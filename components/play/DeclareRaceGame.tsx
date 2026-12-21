@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import styles from "@/components/play/declare-race/race.module.css";
+import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
+import { useOnlineRoom } from "@/hooks/useOnlineRoom";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
@@ -15,6 +17,8 @@ import {
   resolveHumanSeatPreference,
   type HumanSeatPreference,
 } from "@/components/play/shared/LocalCpuHumanSeatPicker";
+import { OnlineFirstPlayerPicker } from "@/components/play/shared/OnlineFirstPlayerPicker";
+import { OnlineRoomGate, shouldShowOnlineRoomGate } from "@/components/play/shared/OnlineRoomGate";
 import { OnlineSetupPanel } from "@/components/play/shared/OnlineSetupPanel";
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
@@ -34,7 +38,6 @@ import {
   RACE_PENALTY,
   SECOND_START,
   createRace,
-  currentCyclePlays,
   declareMove,
   isRevealed,
   judge,
@@ -45,12 +48,70 @@ import {
   type RacePlay,
   type RacePlayer,
   type RaceState,
+  type RaceStep,
 } from "@/lib/play/declare-race";
-import { localSeatLabel } from "@/lib/local-seat-label";
+import { localSeatLabel, playSeatLabel, playWinnersLabel } from "@/lib/local-seat-label";
+import type { DeclareRaceOnlineState } from "@/lib/online/move-adapters/declare-race";
+import { getOnlineResultReplayProps } from "@/lib/online/result-replay";
 import { getPlayerTurnStyle, playerPieceClasses } from "@/lib/player-colors";
-import type { PlayMode } from "@/lib/online/types";
 
 type LocalPhase = "setup" | "playing" | "game-over";
+
+/** 画面に見せる形の宣言記録。伏せたままの札は null */
+type ShownPlay = Omit<RacePlay, "card"> & { card: number | null };
+
+/** ローカルの RaceState とオンラインの投影を、画面用にそろえた形 */
+type RaceView = {
+  turn: number;
+  first: RacePlayer;
+  step: RaceStep;
+  positions: [number, number];
+  cycles: [number, number];
+  handCounts: [number, number];
+  /** 宣言する人の手札（見えないときは null） */
+  hand: number[] | null;
+  pendingDeclared: number | null;
+  /** 判定待ちの札のうち、見てよいもの（オンラインで自分が伏せた札） */
+  pendingCard: number | null;
+  history: ShownPlay[];
+  winner: RacePlayer | null;
+};
+
+function viewFromLocal(state: RaceState): RaceView {
+  return {
+    turn: state.turn,
+    first: state.first,
+    step: state.step,
+    positions: state.positions,
+    cycles: state.cycles,
+    handCounts: [state.hands[0].length, state.hands[1].length],
+    hand: state.hands[moverOf(state)],
+    pendingDeclared: state.pending?.declared ?? null,
+    pendingCard: null,
+    history: state.history,
+    winner: state.winner,
+  };
+}
+
+function viewFromOnline(state: DeclareRaceOnlineState): RaceView {
+  return {
+    turn: state.turn,
+    first: state.first,
+    step: state.step,
+    positions: state.positions,
+    cycles: state.cycles,
+    handCounts: state.handCounts,
+    hand: state.myHand ?? null,
+    pendingDeclared: state.pendingDeclared,
+    pendingCard: state.myPendingCard ?? null,
+    history: state.history,
+    winner: state.winner,
+  };
+}
+
+function isDeclareRaceOnlineState(state: unknown): state is DeclareRaceOnlineState {
+  return typeof state === "object" && state !== null && "handCounts" in state && "pendingDeclared" in state;
+}
 
 const SETUP_DESCRIPTION = `1〜6のカードを1枚伏せて「◯マス進む」と宣言します。うそでもかまいません。相手は信じるか疑うかを選び、疑ったらカードを表に。うそがばれたら宣言した人が${RACE_PENALTY}マス戻り、正直だったら疑った人が${RACE_PENALTY}マス戻ります。先に${RACE_GOAL}マス目に着いた方の勝ちです。`;
 
@@ -248,13 +309,13 @@ function SeatPanel({
 }: {
   seat: RacePlayer;
   name: string;
-  state: RaceState;
+  state: RaceView;
   active: boolean;
   showAll: boolean;
 }) {
   const style = getPlayerTurnStyle(seat);
-  const plays = currentCyclePlays(state, seat);
-  const left = state.hands[seat].length;
+  const plays = state.history.filter((p) => p.player === seat && p.cycle === state.cycles[seat]);
+  const left = state.handCounts[seat];
   return (
     <div
       className={`rounded-2xl border px-3 py-2 transition-colors motion-reduce:transition-none ${
@@ -292,7 +353,7 @@ function HistoryList({
   name,
   showAll,
 }: {
-  history: RacePlay[];
+  history: ShownPlay[];
   name: (s: RacePlayer) => string;
   showAll: boolean;
 }) {
@@ -326,7 +387,8 @@ function HistoryList({
 
 export function DeclareRaceGame() {
   const { recordLocalPlay, playMode, setPlayMode } = usePlayPage();
-  const [mode, setMode] = useState<PlayMode>("local");
+  const online = useOnlineRoom("declare-race");
+  const { firstPlayer: onlineFirst, onFirstPlayerChange } = useOnlineFirstPlayer(online);
   const [phase, setPhase] = useState<LocalPhase>("setup");
   const [firstChoice, setFirstChoice] = useState<FirstPlayerChoice>(0);
   const [difficulty, setDifficulty] = useState<CpuDifficulty>("normal");
@@ -341,12 +403,21 @@ export function DeclareRaceGame() {
   const humanSeat = (playMode.humanSeat ?? 0) as RacePlayer;
 
   const backToSetup = useCallback(() => {
+    online.reset();
     setPhase("setup");
     setState(null);
-    setMode("local");
+    setPickedCard(null);
+    setDeclared(null);
+    setHandoff(null);
     setPlayMode({ mode: "local" });
-  }, [setPlayMode]);
-  usePlaySetupNavigation(phase === "setup", backToSetup);
+  }, [online, setPlayMode]);
+  const isSetupScreen = (phase === "setup" && online.phase === "idle") || online.phase === "waiting";
+  usePlaySetupNavigation(isSetupScreen, backToSetup);
+
+  useEffect(() => {
+    if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });
+    else if (online.joinCodeFromUrl) setPlayMode({ mode: "online" });
+  }, [online.room?.code, online.joinCodeFromUrl, setPlayMode]);
 
   const startLocal = useCallback(
     (kind: LocalMatchSetupKind) => {
@@ -388,42 +459,73 @@ export function DeclareRaceGame() {
     return () => window.clearTimeout(timer);
   }, [state, cpuDeclares, cpuJudges, difficulty]);
 
+  const inRoom = online.phase === "playing" || online.phase === "finished";
+  const remote = inRoom && isDeclareRaceOnlineState(online.gameState) ? online.gameState : null;
+
   const submitDeclare = useCallback(() => {
-    if (!state || pickedCard === null || declared === null) return;
-    const next = declareMove(state, pickedCard, declared);
-    if (!next) return;
-    setState(next);
+    if (pickedCard === null || declared === null) return;
+    if (remote) {
+      void online.handleMove({ type: "declare-race-declare", card: pickedCard, declared })?.catch(() => undefined);
+    } else {
+      if (!state) return;
+      const next = declareMove(state, pickedCard, declared);
+      if (!next) return;
+      setState(next);
+    }
     setPickedCard(null);
     setDeclared(null);
-  }, [state, pickedCard, declared]);
+  }, [remote, online, state, pickedCard, declared]);
 
   const submitJudge = useCallback(
     (j: Judgement) => {
+      if (remote) {
+        void online.handleMove({ type: "declare-race-judge", judgement: j })?.catch(() => undefined);
+        return;
+      }
       if (!state) return;
       const next = judge(state, j);
       if (!next) return;
       setState(next);
       if (next.step === "over") setPhase("game-over");
     },
-    [state]
+    [remote, online, state]
   );
 
   const advance = useCallback(() => {
+    if (remote) {
+      void online.handleMove({ type: "declare-race-next" })?.catch(() => undefined);
+      return;
+    }
     if (!state) return;
     const next = nextTurn(state);
     if (next) setState(next);
-  }, [state]);
+  }, [remote, online, state]);
 
-  if (phase === "setup") {
+  const openingPicker = (
+    <OnlineFirstPlayerPicker
+      players={online.players}
+      value={onlineFirst}
+      onChange={online.isHost ? onFirstPlayerChange : undefined}
+      readOnly={!online.isHost}
+    />
+  );
+  if (shouldShowOnlineRoomGate(online)) {
+    return <OnlineRoomGate online={online} onStart={() => online.handleStart({ firstPlayer: onlineFirst })} extra={openingPicker} />;
+  }
+
+  if (phase === "setup" && !inRoom) {
     return (
       <OnlineSetupPanel
         title="宣言すごろく"
         description={SETUP_DESCRIPTION}
-        mode={mode}
-        onModeChange={setMode}
-        onlineSupported={false}
-        onCreateRoom={() => {}}
-        onJoinRoom={() => {}}
+        mode={playMode.mode}
+        onModeChange={(mode) => setPlayMode({ mode })}
+        onlineSupported
+        onCreateRoom={online.handleCreate}
+        onJoinRoom={online.handleJoin}
+        initialJoinCode={online.joinCodeFromUrl}
+        loading={online.loading}
+        error={online.error}
         onStartLocal={startLocal}
         extra={(kind) =>
           kind === "cpu" ? (
@@ -442,17 +544,22 @@ export function DeclareRaceGame() {
     );
   }
 
-  if (!state) return null;
+  const view = remote ? viewFromOnline(remote) : state ? viewFromLocal(state) : null;
+  if (!view) return null;
 
-  const mover = moverOf(state);
-  const judgeSeat = judgeOf(state);
-  const seatName = (seat: RacePlayer) => (cpu ? (seat === humanSeat ? "あなた" : "CPU") : localSeatLabel(seat));
-  const over = phase === "game-over" && state.winner !== null;
-  const actor: RacePlayer | null = state.step === "declare" ? mover : state.step === "judge" ? judgeSeat : null;
-  const humanActs = actor !== null && (!cpu || actor === humanSeat);
+  const mySeat = online.mySeat as RacePlayer;
+  const mover = moverOf(view);
+  const judgeSeat = judgeOf(view);
+  const seatName = (seat: RacePlayer) =>
+    remote ? playSeatLabel(true, online.players, seat) : cpu ? (seat === humanSeat ? "あなた" : "CPU") : localSeatLabel(seat);
+  const over = remote ? remote.phase === "game-over" && view.winner !== null : phase === "game-over" && view.winner !== null;
+  const actor: RacePlayer | null = view.step === "declare" ? mover : view.step === "judge" ? judgeSeat : null;
+  const humanActs = actor !== null && (remote ? actor === mySeat && !online.movePending : !cpu || actor === humanSeat);
+  /** オンラインで「次の手番へ」を押すのは、次に宣言する人 */
+  const canAdvance = remote ? remote.current === mySeat && !online.movePending : true;
 
   // 同じ画面の2人対戦では、カードを伏せる前に端末を渡す
-  if (!cpu && !over && state.step === "declare" && handoff !== state.turn) {
+  if (!remote && state && !cpu && !over && state.step === "declare" && handoff !== state.turn) {
     return (
       <HandoffGate
         eyebrow={`${state.turn + 1}手目 · 宣言`}
@@ -464,27 +571,28 @@ export function DeclareRaceGame() {
     );
   }
 
-  const last = state.step === "reveal" || state.step === "over" ? state.last : null;
+  const last = view.step === "reveal" || view.step === "over" ? (view.history.at(-1) ?? null) : null;
   const lastText = last
     ? last.outcome === "believed"
-      ? `${seatName(judgeOf({ turn: last.turn, first: state.first }))}は信じた。${seatName(last.player)}が${last.declared}マス進む`
+      ? `${seatName(judgeOf({ turn: last.turn, first: view.first }))}は信じた。${seatName(last.player)}が${last.declared}マス進む`
       : last.outcome === "honest"
         ? `カードは${last.card}で正直。${seatName(last.player)}が${last.declared}マス進み、疑った側が${RACE_PENALTY}マス戻る`
         : `カードは${last.card}でうそ。${seatName(last.player)}が${RACE_PENALTY}マス戻る`
     : null;
 
+  const waitingFor = remote ? "相手" : cpu ? "CPU" : null;
   const action =
-    cpu && actor !== null && !humanActs
-      ? state.step === "declare"
-        ? "CPUがカードを伏せています…"
-        : "CPUが信じるか考えています…"
-      : state.step === "declare"
+    waitingFor && actor !== null && actor !== (remote ? mySeat : humanSeat)
+      ? view.step === "declare"
+        ? `${waitingFor}がカードを伏せています…`
+        : `${waitingFor}が信じるか考えています…`
+      : view.step === "declare"
         ? "カードを1枚選び、進むマス数を宣言する"
-        : state.step === "judge"
-          ? `「${state.pending?.declared}マス進む」を信じるか疑うか`
+        : view.step === "judge"
+          ? `「${view.pendingDeclared}マス進む」を信じるか疑うか`
           : lastText ?? undefined;
 
-  const hand = state.hands[mover];
+  const hand = view.hand ?? [];
   const canSubmit = pickedCard !== null && declared !== null;
   const lying = canSubmit && declared! > pickedCard!;
 
@@ -495,16 +603,18 @@ export function DeclareRaceGame() {
 
   return (
     <div className={PLAY_STACK_CLASS}>
-      {over && state.winner !== null ? (
+      {over && view.winner !== null ? (
         <ResultPanel
           variant="inline"
-          winners={[state.winner]}
-          winnersLabel={seatName(state.winner)}
-          onReplay={backToSetup}
+          winners={[view.winner]}
+          winnersLabel={remote ? playWinnersLabel(true, online.players, [view.winner]) : seatName(view.winner)}
+          sfxSeat={remote ? online.mySeat : undefined}
+          replayExtra={remote && online.isHost ? openingPicker : undefined}
+          {...getOnlineResultReplayProps(!!remote, online, () => online.handleRematch({ firstPlayer: onlineFirst }), backToSetup)}
           details={
             <p className="text-sm text-fg-muted">
               {lastText ? `${lastText} · ` : ""}
-              {seatName(0)} {state.positions[0]}マス · {seatName(1)} {state.positions[1]}マス
+              {seatName(0)} {view.positions[0]}マス · {seatName(1)} {view.positions[1]}マス
             </p>
           }
         />
@@ -512,20 +622,21 @@ export function DeclareRaceGame() {
 
       {!over ? (
         <TurnBanner
-          myTurn={cpu ? humanActs || actor === null : undefined}
+          myTurn={remote ? remote.current === mySeat : cpu ? humanActs || actor === null : undefined}
           playerIndex={actor ?? mover}
           playerLabel={actor === null ? "結果" : seatName(actor)}
           subtitleLines={2}
           showTurnPhrase={actor !== null}
-          stats={`${state.turn + 1}手目 · ${RACE_GOAL}マス目でゴール`}
+          stats={`${view.turn + 1}手目 · ${RACE_GOAL}マス目でゴール`}
           action={action}
+          notice={remote ? (online.moveError ?? undefined) : undefined}
         />
       ) : null}
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="space-y-3">
           <div data-board>
-            <Track positions={state.positions} name={seatName} />
+            <Track positions={view.positions} name={seatName} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             {([0, 1] as const).map((seat) => (
@@ -533,16 +644,16 @@ export function DeclareRaceGame() {
                 key={seat}
                 seat={seat}
                 name={seatName(seat)}
-                state={state}
+                state={view}
                 active={!over && actor === seat}
-                showAll={over || (cpu && seat === humanSeat)}
+                showAll={over || (cpu && seat === humanSeat) || (!!remote && seat === mySeat)}
               />
             ))}
           </div>
         </div>
 
         <div className="space-y-3">
-          {!over && state.step === "declare" && humanActs ? (
+          {!over && view.step === "declare" && humanActs ? (
             <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-3">
               <div>
                 <p className="mb-1.5 text-xs font-bold text-fg-muted">伏せるカード（あなたの手札）</p>
@@ -594,14 +705,14 @@ export function DeclareRaceGame() {
             </div>
           ) : null}
 
-          {!over && state.step === "judge" ? (
+          {!over && view.step === "judge" ? (
             <div className="space-y-3 rounded-2xl border border-surface-border bg-surface-raised p-3">
               <div className="flex items-center gap-3">
-                <Card value={null} size="lg" className={styles.waiting} />
+                <Card value={view.pendingCard} size="lg" className={view.pendingCard === null ? styles.waiting : ""} />
                 <p className="text-sm text-fg">
                   {seatName(mover)}の宣言
                   <span className="mt-0.5 block font-display text-2xl font-black text-fg">
-                    「{state.pending?.declared}マス進む」
+                    「{view.pendingDeclared}マス進む」
                   </span>
                 </p>
               </div>
@@ -653,14 +764,14 @@ export function DeclareRaceGame() {
                 </p>
               </div>
               <div className={BOARD_ACTIONS_CLASS}>
-                <button type="button" onClick={advance} className="btn-primary btn-lg w-full">
-                  次の手番へ
+                <button type="button" onClick={advance} disabled={!canAdvance} className="btn-primary btn-lg w-full">
+                  {canAdvance || online.movePending ? "次の手番へ" : "相手が次の手番へ進むのを待っています"}
                 </button>
               </div>
             </div>
           ) : null}
 
-          <HistoryList history={state.history} name={seatName} showAll={over} />
+          <HistoryList history={view.history} name={seatName} showAll={over} />
         </div>
       </div>
 
