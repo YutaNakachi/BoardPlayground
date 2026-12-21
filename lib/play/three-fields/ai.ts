@@ -14,11 +14,81 @@ export type MatrixGameSolution = {
   col: number[];
 };
 
+/** 検証で許す、値と保証値のずれ */
+const SOLUTION_TOLERANCE = 1e-6;
+/** fictitious play の反復回数（単体法が検証に通らなかったときだけ使う） */
+const FICTITIOUS_PLAY_ROUNDS = 20_000;
+
+/** 行の戦略の最低期待値と、列の戦略の最高期待値 */
+function guaranteedValues(payoff: ArrayLike<number>, m: number, n: number, row: readonly number[], col: readonly number[]) {
+  let rowMin = Infinity;
+  for (let j = 0; j < n; j++) {
+    let s = 0;
+    for (let i = 0; i < m; i++) s += row[i]! * payoff[i * n + j]!;
+    if (s < rowMin) rowMin = s;
+  }
+  let colMax = -Infinity;
+  for (let i = 0; i < m; i++) {
+    let s = 0;
+    for (let j = 0; j < n; j++) s += col[j]! * payoff[i * n + j]!;
+    if (s > colMax) colMax = s;
+  }
+  return { rowMin, colMax };
+}
+
+function isDistribution(p: readonly number[]): boolean {
+  let sum = 0;
+  for (const v of p) {
+    if (!Number.isFinite(v) || v < -SOLUTION_TOLERANCE) return false;
+    sum += v;
+  }
+  return Math.abs(sum - 1) <= SOLUTION_TOLERANCE;
+}
+
+/** 解が確率分布になっていて、両者の保証値が返す値と一致するか */
+export function isValidSolution(payoff: ArrayLike<number>, m: number, n: number, sol: MatrixGameSolution): boolean {
+  if (!Number.isFinite(sol.value) || !isDistribution(sol.row) || !isDistribution(sol.col)) return false;
+  const { rowMin, colMax } = guaranteedValues(payoff, m, n, sol.row, sol.col);
+  return Math.abs(rowMin - sol.value) <= SOLUTION_TOLERANCE && Math.abs(colMax - sol.value) <= SOLUTION_TOLERANCE;
+}
+
+/** 近似解（fictitious play）。互いに相手の過去の平均に最善で応じ続ける */
+function fictitiousPlay(payoff: ArrayLike<number>, m: number, n: number, rounds = FICTITIOUS_PLAY_ROUNDS): MatrixGameSolution {
+  const rowCount = new Float64Array(m);
+  const colCount = new Float64Array(n);
+  // rowGain[i] = 列のこれまでの選択に対する行 i の累計、colLoss[j] = 行の選択に対する列 j の累計
+  const rowGain = new Float64Array(m);
+  const colLoss = new Float64Array(n);
+  let i0 = 0;
+  for (let t = 0; t < rounds; t++) {
+    rowCount[i0] = rowCount[i0]! + 1;
+    for (let j = 0; j < n; j++) colLoss[j] = colLoss[j]! + payoff[i0 * n + j]!;
+    let j0 = 0;
+    for (let j = 1; j < n; j++) if (colLoss[j]! < colLoss[j0]!) j0 = j;
+    colCount[j0] = colCount[j0]! + 1;
+    for (let i = 0; i < m; i++) rowGain[i] = rowGain[i]! + payoff[i * n + j0]!;
+    i0 = 0;
+    for (let i = 1; i < m; i++) if (rowGain[i]! > rowGain[i0]!) i0 = i;
+  }
+  const row = Array.from(rowCount, (c) => c / rounds);
+  const col = Array.from(colCount, (c) => c / rounds);
+  const { rowMin } = guaranteedValues(payoff, m, n, row, col);
+  return { value: rowMin, row, col };
+}
+
 /**
- * 2人ゼロ和の行列ゲームを線形計画（単体法、Bland の規則）で解く。
+ * 2人ゼロ和の行列ゲームを線形計画（単体法）で解く。検証に通らなければ fictitious play の近似に切り替える。
  * payoff は行 i・列 j の得点（行の人から見た値）を i * n + j に並べたもの。
  */
 function solveFlat(payoff: ArrayLike<number>, m: number, n: number, wantStrategies: boolean): MatrixGameSolution {
+  const sol = simplex(payoff, m, n);
+  if (sol && isValidSolution(payoff, m, n, sol)) {
+    return wantStrategies ? sol : { value: sol.value, row: [], col: [] };
+  }
+  return fictitiousPlay(payoff, m, n);
+}
+
+function simplex(payoff: ArrayLike<number>, m: number, n: number): MatrixGameSolution | null {
   let min = Infinity;
   for (let k = 0; k < m * n; k++) if (payoff[k]! < min) min = payoff[k]!;
   const shift = 1 - min;
@@ -34,9 +104,11 @@ function solveFlat(payoff: ArrayLike<number>, m: number, n: number, wantStrategi
   for (let j = 0; j < n; j++) t[obj + j] = -1;
   const basis = new Int32Array(m);
   for (let i = 0; i < m; i++) basis[i] = n + i;
-  const eps = 1e-12;
+  // 小さすぎるピボットは誤差を増やすので使わない
+  const eps = 1e-9;
   // 最大係数の規則で進め、値が動かない（退化）ピボットが続いたら巡回を避けるため Bland の規則に切り替える
   let stall = 0;
+  let finished = false;
   for (let guard = 0; guard < 20_000; guard++) {
     let pc = -1;
     if (stall < 50) {
@@ -55,20 +127,27 @@ function solveFlat(payoff: ArrayLike<number>, m: number, n: number, wantStrategi
         }
       }
     }
-    if (pc < 0) break;
+    if (pc < 0) {
+      finished = true;
+      break;
+    }
     const before = t[obj + width - 1]!;
+    const bland = stall >= 50;
     let pr = -1;
     let best = Infinity;
     for (let i = 0; i < m; i++) {
       const a = t[i * width + pc]!;
       if (a <= eps) continue;
-      const ratio = t[i * width + width - 1]! / a;
-      if (ratio < best - eps || (ratio <= best + eps && basis[i]! < basis[pr]!)) {
+      const ratio = Math.max(0, t[i * width + width - 1]!) / a;
+      const tie = pr >= 0 && ratio <= best + eps;
+      // 同率なら、通常は大きいピボット（誤差が小さい）、Bland のときは添字の小さい基底を選ぶ
+      const better = bland ? basis[i]! < basis[pr]! : a > t[pr * width + pc]!;
+      if (pr < 0 || ratio < best - eps || (tie && better)) {
         best = ratio;
         pr = i;
       }
     }
-    if (pr < 0) break;
+    if (pr < 0) return null;
     const prow = pr * width;
     const pv = t[prow + pc]!;
     for (let k = 0; k < width; k++) t[prow + k] = t[prow + k]! / pv;
@@ -82,13 +161,74 @@ function solveFlat(payoff: ArrayLike<number>, m: number, n: number, wantStrategi
     basis[pr] = pc;
     stall = t[obj + width - 1]! > before + eps ? 0 : stall + 1;
   }
-  const total = t[obj + width - 1]!;
-  const value = 1 / total - shift;
-  if (!wantStrategies) return { value, row: [], col: [] };
+  if (!finished) return null;
+  return solveFromBasis(payoff, m, n, shift, basis);
+}
+
+/** 正方行列の連立方程式（部分ピボット付きガウス消去）。解けなければ null */
+function solveLinear(a: Float64Array, rhs: Float64Array, size: number): Float64Array | null {
+  for (let c = 0; c < size; c++) {
+    let p = c;
+    for (let r = c + 1; r < size; r++) if (Math.abs(a[r * size + c]!) > Math.abs(a[p * size + c]!)) p = r;
+    if (Math.abs(a[p * size + c]!) < 1e-12) return null;
+    if (p !== c) {
+      for (let k = 0; k < size; k++) {
+        const tmp = a[c * size + k]!;
+        a[c * size + k] = a[p * size + k]!;
+        a[p * size + k] = tmp;
+      }
+      const tmp = rhs[c]!;
+      rhs[c] = rhs[p]!;
+      rhs[p] = tmp;
+    }
+    for (let r = c + 1; r < size; r++) {
+      const f = a[r * size + c]! / a[c * size + c]!;
+      if (f === 0) continue;
+      for (let k = c; k < size; k++) a[r * size + k] = a[r * size + k]! - f * a[c * size + k]!;
+      rhs[r] = rhs[r]! - f * rhs[c]!;
+    }
+  }
+  const x = new Float64Array(size);
+  for (let r = size - 1; r >= 0; r--) {
+    let s = rhs[r]!;
+    for (let k = r + 1; k < size; k++) s -= a[r * size + k]! * x[k]!;
+    x[r] = s / a[r * size + r]!;
+  }
+  return x;
+}
+
+/**
+ * 単体法が見つけた最適基底から、元の係数で主・双対の解を解き直す（ピボットの誤差の積み重なりを消す）。
+ * 基底の列は、構造変数 j なら (A + shift) の列 j、スラック i なら単位ベクトル e_i。
+ */
+function solveFromBasis(payoff: ArrayLike<number>, m: number, n: number, shift: number, basis: Int32Array): MatrixGameSolution | null {
+  const entry = (i: number, k: number) => {
+    const v = basis[k]!;
+    return v < n ? payoff[i * n + v]! + shift : v - n === i ? 1 : 0;
+  };
+  // 主: Σ_k entry(i,k)·x_k = 1
+  const a = new Float64Array(m * m);
+  for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) a[i * m + k] = entry(i, k);
+  const x = solveLinear(a, new Float64Array(m).fill(1), m);
+  // 双対: Σ_i entry(i,k)·u_i = c_k（構造変数は 1、スラックは 0）
+  const at = new Float64Array(m * m);
+  for (let k = 0; k < m; k++) for (let i = 0; i < m; i++) at[k * m + i] = entry(i, k);
+  const c = new Float64Array(m);
+  for (let k = 0; k < m; k++) c[k] = basis[k]! < n ? 1 : 0;
+  const u = solveLinear(at, c, m);
+  if (!x || !u) return null;
   const col = new Array<number>(n).fill(0);
-  for (let i = 0; i < m; i++) if (basis[i]! < n) col[basis[i]!] = t[i * width + width - 1]! / total;
-  const row = Array.from({ length: m }, (_, i) => Math.max(0, t[obj + n + i]!) / total);
-  return { value, row, col };
+  let total = 0;
+  for (let k = 0; k < m; k++) {
+    if (basis[k]! < n) {
+      col[basis[k]!] = x[k]!;
+      total += x[k]!;
+    }
+  }
+  if (!(total > 0)) return null;
+  const row = Array.from(u, (v) => v / total);
+  for (let j = 0; j < n; j++) col[j] = col[j]! / total;
+  return { value: 1 / total - shift, row, col };
 }
 
 export function solveMatrixGame(payoff: readonly (readonly number[])[]): MatrixGameSolution {
@@ -98,7 +238,7 @@ export function solveMatrixGame(payoff: readonly (readonly number[])[]): MatrixG
 }
 
 /** 純粋戦略の鞍点があれば、その値と行 */
-function saddlePoint(payoff: ArrayLike<number>, m: number, n: number): { value: number; i: number } | null {
+function saddlePoint(payoff: ArrayLike<number>, m: number, n: number): { value: number; i: number; j: number } | null {
   let lower = -Infinity;
   let bi = 0;
   for (let i = 0; i < m; i++) {
@@ -110,28 +250,34 @@ function saddlePoint(payoff: ArrayLike<number>, m: number, n: number): { value: 
     }
   }
   let upper = Infinity;
+  let bj = 0;
   for (let j = 0; j < n; j++) {
     let cmax = -Infinity;
     for (let i = 0; i < m; i++) if (payoff[i * n + j]! > cmax) cmax = payoff[i * n + j]!;
-    if (cmax < upper) upper = cmax;
+    if (cmax < upper) {
+      upper = cmax;
+      bj = j;
+    }
   }
-  return lower === upper ? { value: lower, i: bi } : null;
+  return lower === upper ? { value: lower, i: bi, j: bj } : null;
 }
 
 /** 行列ゲームの値と行の人の戦略（鞍点なら純粋戦略で済ませる） */
-function solveFast(payoff: ArrayLike<number>, m: number, n: number, wantRow: boolean): { value: number; row: number[] } {
+function solveFast(payoff: ArrayLike<number>, m: number, n: number, wantRow: boolean): MatrixGameSolution {
   const s = saddlePoint(payoff, m, n);
   if (s) {
-    const row = wantRow ? new Array<number>(m).fill(0) : [];
-    if (wantRow) row[s.i] = 1;
-    return { value: s.value, row };
+    if (!wantRow) return { value: s.value, row: [], col: [] };
+    const row = new Array<number>(m).fill(0);
+    row[s.i] = 1;
+    const col = new Array<number>(n).fill(0);
+    col[s.j] = 1;
+    return { value: s.value, row, col };
   }
-  const sol = solveFlat(payoff, m, n, wantRow);
-  return { value: sol.value, row: sol.row };
+  return solveFlat(payoff, m, n, wantRow);
 }
 
 /** 同じ行・同じ列をまとめてから解く。行の確率は同じ行どうしで等分する */
-function solveDeduped(payoff: ArrayLike<number>, m: number, n: number): { value: number; row: number[] } {
+export function solveDeduped(payoff: ArrayLike<number>, m: number, n: number): MatrixGameSolution {
   const groupKeys = (count: number, cell: (a: number, b: number) => number, len: number) => {
     const ids = new Map<string, number>();
     const groupOf: number[] = [];
@@ -156,9 +302,12 @@ function solveDeduped(payoff: ArrayLike<number>, m: number, n: number): { value:
   const reduced = new Float64Array(rm * rn);
   for (let i = 0; i < rm; i++) for (let j = 0; j < rn; j++) reduced[i * rn + j] = payoff[rows.reps[i]! * n + cols.reps[j]!]!;
   const sol = solveFast(reduced, rm, rn, true);
-  const size = new Array<number>(rm).fill(0);
-  for (const g of rows.groupOf) size[g] = size[g]! + 1;
-  return { value: sol.value, row: rows.groupOf.map((g) => sol.row[g]! / size[g]!) };
+  const restore = (groupOf: readonly number[], probs: readonly number[], groups: number) => {
+    const size = new Array<number>(groups).fill(0);
+    for (const g of groupOf) size[g] = size[g]! + 1;
+    return groupOf.map((g) => probs[g]! / size[g]!);
+  };
+  return { value: sol.value, row: restore(rows.groupOf, sol.row, rm), col: restore(cols.groupOf, sol.col, rn) };
 }
 
 /** 場の差（自分 − 相手）から見た、その戦の結果（勝ち +1／引き分け 0／負け −1） */
@@ -317,7 +466,10 @@ function chooseNormal(view: ThreeFieldsView, random: () => number): Placement {
   return softmaxPick(options, scores, 1.2, random);
 }
 
-/** 上級の1回目：場の合計が偏りすぎない置き方、または一番小さい札を1つの場に捨てる置き方を重く引く */
+/**
+ * 上級の1回目の重み。3枚の合計が15に近いほど重く、札の幅が4以下なら加点、
+ * 1か2と5以上の2枚を組み合わせると加点し、幅が7以上なら減点する
+ */
 export function firstRoundWeight(p: Placement): number {
   const sorted = [...p].sort((a, b) => a - b);
   const spread = sorted[2]! - sorted[0]!;

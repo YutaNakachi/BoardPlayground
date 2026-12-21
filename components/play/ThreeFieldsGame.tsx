@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "@/components/play/three-fields/fields.module.css";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
@@ -39,7 +39,7 @@ import { localSeatLabel } from "@/lib/local-seat-label";
 import { getPlayerTurnStyle, playerPieceClasses } from "@/lib/player-colors";
 import type { PlayMode } from "@/lib/online/types";
 
-type LocalPhase = "setup" | "playing" | "game-over";
+type LocalPhase = "setup" | "playing";
 type Draft = [number | null, number | null, number | null];
 
 const EMPTY_DRAFT: Draft = [null, null, null];
@@ -136,6 +136,33 @@ function OwnerBadge({ owner, name }: { owner: FieldOwner; name: (s: FieldsPlayer
   );
 }
 
+/** 公開中・決着時に、盤の上下どちらが誰の札かを示す */
+function SideLabel({ seat, name, position }: { seat: FieldsPlayer; name: string; position: "上" | "下" }) {
+  return (
+    <p className={`flex items-center gap-1 px-1.5 text-[11px] font-bold leading-5 ${getPlayerTurnStyle(seat).label}`}>
+      <span className={`h-2 w-2 rounded-full ${playerPieceClasses(seat)}`} aria-hidden />
+      {position}：{name}の札
+    </p>
+  );
+}
+
+function RemainingCards({ seat, name, cards }: { seat: FieldsPlayer; name: string; cards: readonly number[] }) {
+  return (
+    <div className="flex min-h-5 flex-wrap items-center gap-1 px-1 text-[11px] text-fg-muted" aria-label={`${name}の残りの札`}>
+      <span className={getPlayerTurnStyle(seat).label}>{name}の残り</span>
+      {cards.length === 0 ? <span>なし</span> : null}
+      {cards.map((c) => (
+        <span
+          key={c}
+          className="inline-flex h-5 w-4 items-center justify-center rounded border border-surface-border bg-surface-overlay font-bold tabular-nums text-fg"
+        >
+          {c}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function battleText(r: BattleResult, name: (s: FieldsPlayer) => string): string {
   const count = (p: FieldsPlayer) => r.fieldOwners.filter((o) => o === p).length;
   if (r.winner === null) {
@@ -184,18 +211,29 @@ export function ThreeFieldsGame() {
     [recordLocalPlay, setPlayMode]
   );
 
-  // CPU は人間とは独立に置き方を決める。渡すのは公開情報だけ
-  const cpuToPlace = cpu && phase === "playing" && state?.step === "place" && state.pending[cpuSeat] === null;
+  // CPU は人間とは独立に、戦・回ごとに1回だけ置き方を決める。渡すのは公開情報だけ
+  const stateRef = useRef(state);
   useEffect(() => {
-    if (!state || !cpuToPlace) return;
+    stateRef.current = state;
+  }, [state]);
+  const cpuKey =
+    cpu && phase === "playing" && state?.step === "place" && state.pending[cpuSeat] === null
+      ? `${state.battle}-${state.round}-${difficulty}`
+      : null;
+  useEffect(() => {
+    if (cpuKey === null) return;
+    const keyOf = (s: ThreeFieldsState) => `${s.battle}-${s.round}-${difficulty}`;
     const timer = window.setTimeout(() => {
-      const next = submitPlacement(state, cpuSeat, chooseThreeFieldsPlacement(publicView(state, cpuSeat), difficulty));
-      if (!next) return;
-      setState(next);
-      if (next.step === "over") setPhase("game-over");
-    }, cpuThinkDelayMs(difficulty) + 500);
+      const cur = stateRef.current;
+      if (!cur || keyOf(cur) !== cpuKey) return;
+      const placement = chooseThreeFieldsPlacement(publicView(cur, cpuSeat), difficulty);
+      setState((latest) => {
+        if (!latest || keyOf(latest) !== cpuKey || latest.step !== "place" || latest.pending[cpuSeat] !== null) return latest;
+        return submitPlacement(latest, cpuSeat, placement) ?? latest;
+      });
+    }, cpuThinkDelayMs(difficulty));
     return () => window.clearTimeout(timer);
-  }, [state, cpuToPlace, difficulty, cpuSeat]);
+  }, [cpuKey, difficulty, cpuSeat]);
 
   const confirm = useCallback(
     (seat: FieldsPlayer) => {
@@ -205,7 +243,6 @@ export function ThreeFieldsGame() {
       setState(next);
       setDraft(EMPTY_DRAFT);
       setSelected(null);
-      if (next.step === "over") setPhase("game-over");
     },
     [state, draft]
   );
@@ -241,7 +278,7 @@ export function ThreeFieldsGame() {
   if (!state) return null;
 
   const seatName = (seat: FieldsPlayer) => (cpu ? (seat === humanSeat ? "あなた" : "CPU") : localSeatLabel(seat));
-  const over = phase === "game-over" && state.step === "over";
+  const over = state.step === "over";
   const revealKey = `${state.battle}-${state.round}`;
   /** 同じ画面の2人対戦で、表にした直後の確認中 */
   const revealPause =
@@ -259,7 +296,8 @@ export function ThreeFieldsGame() {
           : state.pending[1] === null
             ? 1
             : null;
-  const bottomSeat: FieldsPlayer = actor ?? humanSeat;
+  // 置く人がいないとき：CPU 対戦は人間、同じ画面では直前に確定して端末を持っているブルーを下側に保つ
+  const bottomSeat: FieldsPlayer = actor ?? (cpu ? humanSeat : 1);
   const topSeat = other(bottomSeat);
 
   if (!cpu && actor !== null && handoff !== `${revealKey}-${actor}`) {
@@ -330,7 +368,6 @@ export function ThreeFieldsGame() {
           : "公開";
 
   const hand = actor !== null ? state.hands[actor] : state.hands[bottomSeat];
-  const oppHand = state.hands[topSeat];
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -383,8 +420,9 @@ export function ThreeFieldsGame() {
             ))}
           </span>
         </div>
-  
+
         <div data-board className={boardFrameClass("slate", "w-full max-w-xl p-1")}>
+          {actor === null ? <SideLabel seat={topSeat} name={seatName(topSeat)} position="上" /> : null}
           <div className="grid grid-cols-3 gap-1.5">
             {Array.from({ length: FIELD_COUNT }, (_, f) => {
               const d = totalsBottom[f]! - totalsTop[f]!;
@@ -412,16 +450,13 @@ export function ThreeFieldsGame() {
                   </div>
                   <div className="flex min-h-6 items-center justify-center gap-1 border-y border-surface-border/70 py-0.5">
                     <span className="text-[11px] font-bold text-fg-muted">{FIELD_NAMES[f]}</span>
-                    {result ? (
-                      <OwnerBadge owner={result.fieldOwners[f] ?? null} name={seatName} />
-                    ) : (
-                      <span
-                        className={`text-xs font-black tabular-nums ${lead === null ? "text-fg-muted" : getPlayerTurnStyle(lead).label}`}
-                        aria-label={`${seatName(bottomSeat)}から見た差 ${diffText(d)}`}
-                      >
-                        {diffText(d)}
-                      </span>
-                    )}
+                    {result ? <OwnerBadge owner={result.fieldOwners[f] ?? null} name={seatName} /> : null}
+                    <span
+                      className={`text-xs font-black tabular-nums ${lead === null ? "text-fg-muted" : getPlayerTurnStyle(lead).label}`}
+                      aria-label={`${seatName(bottomSeat)}から見た差 ${diffText(d)}`}
+                    >
+                      {diffText(d)}
+                    </span>
                   </div>
                   {actor !== null ? (
                     <button
@@ -448,22 +483,13 @@ export function ThreeFieldsGame() {
               );
             })}
           </div>
+          {actor === null ? <SideLabel seat={bottomSeat} name={seatName(bottomSeat)} position="下" /> : null}
         </div>
-  
+
         <div className="space-y-2">
-          <div className="flex min-h-5 flex-wrap items-center gap-1 px-1 text-[11px] text-fg-muted" aria-label={`${seatName(topSeat)}の残りの札`}>
-            <span className={getPlayerTurnStyle(topSeat).label}>{seatName(topSeat)}の残り</span>
-            {oppHand.length === 0 ? <span>なし</span> : null}
-            {oppHand.map((c) => (
-              <span
-                key={c}
-                className="inline-flex h-5 w-4 items-center justify-center rounded border border-surface-border bg-surface-overlay font-bold tabular-nums text-fg"
-              >
-                {c}
-              </span>
-            ))}
-          </div>
-  
+          <RemainingCards seat={topSeat} name={seatName(topSeat)} cards={state.hands[topSeat]} />
+          {actor === null ? <RemainingCards seat={bottomSeat} name={seatName(bottomSeat)} cards={state.hands[bottomSeat]} /> : null}
+
           {actor !== null ? (
             <>
               <div className="grid grid-cols-5 gap-1 sm:grid-cols-9" role="group" aria-label={`${seatName(actor)}の札`}>
