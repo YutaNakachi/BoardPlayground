@@ -61,8 +61,9 @@ const games: GameMeta[] = [
   {
     slug: "number-read",
     title: "平均の裏側",
-    description: "数字を秘密に選んで、6票の平均の8割を狙う心理戦。決勝は伏せ札の大小を一度だけ偽れます。",
-    origin: "original",
+    description:
+      "漫画『今際の国のアリス』の「びじんとうひょう」をもとにした心理戦。6票の平均の8割を狙い、決勝では伏せ札の大小を一度だけ偽れます。",
+    origin: "fiction",
     players: "1〜5",
     playersMin: 1,
     playersMax: 5,
@@ -84,8 +85,8 @@ const games: GameMeta[] = [
     slug: "monk-memory",
     title: "坊主宣言",
     description:
-      "同じ紋の札をそろえる2人用の神経衰弱。坊主を引くと失点するけれど、先に宣言して当てれば3点に！",
-    origin: "original",
+      "小説『地雷グリコ』の「坊主衰弱」をもとにした神経衰弱。同じ紋の札を集めます。坊主の場所を先に言い当てれば3点！",
+    origin: "fiction",
     players: "2",
     playersMin: 2,
     playersMax: 2,
@@ -601,8 +602,8 @@ const games: GameMeta[] = [
     slug: "coin-smuggling",
     title: "コイン密輸戦",
     description:
-      "運び屋と検査官を交代しながら読み合う2人用ゲーム。カバンに何枚入れるか、通すか調べるか。軽い検査は6枚以上しか見つけられず、徹底検査は2回だけ。",
-    origin: "original",
+      "漫画『LIAR GAME』の「密輸ゲーム」をもとにした2人の心理戦。運び屋は何枚隠すか、検査官は費用を払って調べるかを読み合います。",
+    origin: "fiction",
     players: "2",
     playersMin: 2,
     playersMax: 2,
@@ -624,8 +625,8 @@ const games: GameMeta[] = [
     slug: "declare-race",
     title: "宣言すごろく",
     description:
-      "カードを伏せて「◯マス進む」と宣言する2人用すごろく。うそでもかまわない。相手は信じるか疑うか。ばれたら戻り、疑いが外れても戻る。",
-    origin: "original",
+      "小説『地雷グリコ』の「だるまさんがかぞえた」から、歩数を先に決める駆け引きを取り入れたすごろく。伏せた札より大きい数も宣言できますが、見破られたら後退！",
+    origin: "fiction",
     players: "2",
     playersMin: 2,
     playersMax: 2,
