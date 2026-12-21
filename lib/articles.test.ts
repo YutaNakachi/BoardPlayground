@@ -16,7 +16,13 @@ for (const article of articles) {
     for (const block of section.blocks) {
       if (block.type === "board") {
         const size = block.size ?? 3;
-        assert.match(block.cells, /^[xo.*]+$/);
+        if (block.look === "mancala") {
+          const counts = [...block.cells, ...block.goals];
+          assert.ok(counts.every((n) => Number.isInteger(n) && n >= 0));
+          assert.equal(counts.reduce((sum, n) => sum + n, 0), 48);
+        } else {
+          assert.match(block.cells, /^[xo.*]+$/);
+        }
         assert.equal(block.cells.length, size * (block.rows ?? size), `${article.slug}: board size`);
       }
       if (block.type === "table") for (const row of block.rows) assert.equal(row.length, block.head.length);
@@ -29,4 +35,5 @@ assert.equal(getStrategyArticleForGame("gomoku")?.slug, "gomoku-strategy");
 assert.equal(getStrategyArticleForGame("reversi")?.slug, "reversi-strategy");
 assert.equal(getStrategyArticleForGame("checkers")?.slug, "checkers-strategy");
 assert.equal(getStrategyArticleForGame("gravity-four")?.slug, "gravity-four-strategy");
-assert.equal(getStrategyArticleForGame("hex"), undefined);
+assert.equal(getStrategyArticleForGame("mancala")?.slug, "mancala-strategy");
+assert.equal(getStrategyArticleForGame("hex")?.slug, "hex-strategy");
