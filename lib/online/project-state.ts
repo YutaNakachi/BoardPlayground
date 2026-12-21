@@ -7,6 +7,7 @@ import type {
 import { projectNumberRead, type NumberReadOnlineState } from "./move-adapters/number-read";
 import { projectLimitedElement, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { projectJiraiGlico, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import { projectDeclareRace, type DeclareRaceOnlineState } from "./move-adapters/declare-race";
 import { isOnlineSecretGame } from "./secret-games";
 import type { GameState } from "./moves";
 
@@ -27,6 +28,9 @@ export function projectGameStateForSeat(
   }
   if (slug === "jirai-glico") {
     return projectJiraiGlico(state as JiraiGlicoOnlineState, secretsPayload as Parameters<typeof projectJiraiGlico>[1], seatIndex);
+  }
+  if (slug === "declare-race") {
+    return projectDeclareRace(state as DeclareRaceOnlineState, secretsPayload as Parameters<typeof projectDeclareRace>[1], seatIndex);
   }
   if (slug === "king-and-spy") {
     const secrets = secretsPayload as KingAndSpySecrets | null;

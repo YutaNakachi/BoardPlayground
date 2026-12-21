@@ -60,6 +60,7 @@ export const ONLINE_GAME_SLUGS = [
   "brandubh",
   "senkai-senki",
   "nine-mens-morris",
+  "declare-race",
 ] as const;
 
 export type OnlineGameSlug = (typeof ONLINE_GAME_SLUGS)[number];

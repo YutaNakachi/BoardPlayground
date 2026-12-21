@@ -321,6 +321,7 @@ export function validateGameOptions(
     case "number-read":
       return numberReadOptions(raw);
     case "monk-memory":
+    case "declare-race":
       return parseCommonGameOptions(raw);
     case "limited-element":
     case "jirai-glico":
