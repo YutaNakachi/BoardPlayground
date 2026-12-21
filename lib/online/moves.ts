@@ -17,6 +17,7 @@ import { monkMemoryAdapter } from "./move-adapters/monk-memory";
 import { numberReadAdapter } from "./move-adapters/number-read";
 import { limitedElementAdapter } from "./move-adapters/limited-element";
 import { jiraiGlicoAdapter } from "./move-adapters/jirai-glico";
+import { threeFieldsAdapter } from "./move-adapters/three-fields";
 import { kingAndSpyAdapter } from "./move-adapters/king-and-spy";
 import { overheatChickenAdapter } from "./move-adapters/overheat-chicken";
 import { givenFourAdapter } from "./move-adapters/given-four";
@@ -89,6 +90,7 @@ const adapters: Record<OnlineGameSlug, MoveAdapter> = {
   "monk-memory": monkMemoryAdapter,
   "number-read": numberReadAdapter,
   "limited-element": limitedElementAdapter,
+  "three-fields": threeFieldsAdapter,
   "overheat-chicken": overheatChickenAdapter,
   "given-four": givenFourAdapter,
   "five-forms": fiveFormsAdapter,

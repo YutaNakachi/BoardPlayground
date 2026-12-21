@@ -7,6 +7,7 @@ import { acceptNumberReadVersion, applyNumberReadOnlineMove, type NumberReadOnli
 import { applyMonkMemoryOnlineMove, type MonkMemoryOnlineState } from "./move-adapters/monk-memory";
 import { applyLimitedElementOnlineMove, type LimitedElementOnlineState } from "./move-adapters/limited-element";
 import { applyJiraiGlicoOnlineMove, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
+import { applyThreeFieldsOnlineMove, type ThreeFieldsOnlineState } from "./move-adapters/three-fields";
 import type { GameState, MovePayload } from "./moves";
 import { projectGameStateForSeat } from "./project-state";
 import { commitRoomMove } from "./room-commit";
@@ -95,7 +96,7 @@ async function commitSecretMoveSerialized(
           move
         );
       } else {
-        const state = stateRow.state as JiraiGlicoOnlineState | LimitedElementOnlineState;
+        const state = stateRow.state as JiraiGlicoOnlineState | LimitedElementOnlineState | ThreeFieldsOnlineState;
         if (!acceptSimultaneousMoveVersion(expectedVersion, stateRow.version, state.committedReady, seatIndex)) {
           return { error: "State conflict" };
         }
@@ -103,9 +104,13 @@ async function commitSecretMoveSerialized(
           ? applyJiraiGlicoOnlineMove(
               state as JiraiGlicoOnlineState, secretsRow.payload as Parameters<typeof applyJiraiGlicoOnlineMove>[1], seatIndex, move
             )
-          : applyLimitedElementOnlineMove(
-              state as LimitedElementOnlineState, secretsRow.payload as Parameters<typeof applyLimitedElementOnlineMove>[1], seatIndex, move
-            );
+          : slug === "three-fields"
+            ? applyThreeFieldsOnlineMove(
+                state as ThreeFieldsOnlineState, secretsRow.payload as Parameters<typeof applyThreeFieldsOnlineMove>[1], seatIndex, move
+              )
+            : applyLimitedElementOnlineMove(
+                state as LimitedElementOnlineState, secretsRow.payload as Parameters<typeof applyLimitedElementOnlineMove>[1], seatIndex, move
+              );
       }
     } catch {
       return { error: "Invalid secret game state" };
