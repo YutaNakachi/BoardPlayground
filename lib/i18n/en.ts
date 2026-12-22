@@ -40,7 +40,7 @@ export const gameCopy: Record<string, [title: string, summary: string] | undefin
   ludo: ["Ludo", "Roll the die and race all four of your pieces home."],
   "mini-shogi": ["Mini Shogi", "Promote pieces and bring captured pieces back into play on a 5 × 5 board."],
   "hasami-shogi": ["Hasami Shogi", "Slide pieces in straight lines and surround enemy rows. Take a five-piece lead to win."],
-  klondike: ["Klondike Solitaire", "Alternate red and black cards, then build each suit from ace to king."],
+  klondike: ["Klondike Solitaire", "Alternate red and black cards, then build each suit from ace to king. Choose to draw one or three cards at a time."],
   spider: ["Spider Solitaire", "Arrange eight runs from king to ace in this single-suit challenge."],
   "mahjong-solitaire": ["Mahjong Solitaire", "Match exposed tiles to clear all 18 pairs."],
   "slide-puzzle": ["15 Puzzle", "Slide tiles into the empty space to put the numbers in order."],

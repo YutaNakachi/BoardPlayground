@@ -13,17 +13,24 @@ export type TableauCard = {
   faceUp: boolean;
 };
 
+/** 山札を1回タップしたときにめくる枚数（1枚めくり / 3枚めくり） */
+export type KlondikeDrawCount = 1 | 3;
+
 export type KlondikeState = {
   tableau: TableauCard[][];
   foundations: Record<Suit, PlayingCard[]>;
   stock: PlayingCard[];
   waste: PlayingCard[];
+  drawCount: KlondikeDrawCount;
 };
 
 const SUITS: Suit[] = ["spade", "heart", "diamond", "club"];
 
-export function initialKlondike(): KlondikeState {
-  const deck = createDeck(1);
+/** deck は配る順（先頭28枚を列ごとに配り、残りが山札。末尾が山札の一番上） */
+export function initialKlondike(
+  drawCount: KlondikeDrawCount = 1,
+  deck: PlayingCard[] = createDeck(1)
+): KlondikeState {
   const tableau: TableauCard[][] = Array.from({ length: 7 }, () => []);
   let i = 0;
   for (let col = 0; col < 7; col++) {
@@ -37,6 +44,7 @@ export function initialKlondike(): KlondikeState {
     foundations: { spade: [], heart: [], diamond: [], club: [] },
     stock: deck.slice(i),
     waste: [],
+    drawCount,
   };
 }
 
@@ -44,16 +52,24 @@ export function klondikeWon(state: KlondikeState): boolean {
   return SUITS.every((suit) => state.foundations[suit].length === 13);
 }
 
-export function drawKlondike(state: KlondikeState): KlondikeState {
+/**
+ * 山札の上から count 枚（足りなければある分だけ）を、めくった順に捨て札へ積む。
+ * 山札が空なら捨て札を裏返して山札に戻す。
+ */
+export function drawKlondike(
+  state: KlondikeState,
+  count: KlondikeDrawCount = state.drawCount
+): KlondikeState {
   if (state.stock.length === 0) {
     if (state.waste.length === 0) return state;
     return { ...state, stock: [...state.waste].reverse(), waste: [] };
   }
-  const card = state.stock[state.stock.length - 1];
+  const n = Math.min(count, state.stock.length);
+  const drawn = state.stock.slice(-n).reverse();
   return {
     ...state,
-    stock: state.stock.slice(0, -1),
-    waste: [...state.waste, card],
+    stock: state.stock.slice(0, -n),
+    waste: [...state.waste, ...drawn],
   };
 }
 
@@ -85,6 +101,7 @@ export function canMoveKlondike(
 
   if (target.kind === "foundation") {
     if (moving.length !== 1) return false;
+    if (top.suit !== target.suit) return false;
     const pile = state.foundations[target.suit];
     const current = pile.length ? pile[pile.length - 1] : null;
     return canPlaceKlondikeFoundation(current, top);
@@ -129,6 +146,7 @@ export function applyKlondikeMove(
     },
     stock: [...state.stock],
     waste: [...state.waste],
+    drawCount: state.drawCount,
   };
 
   if (source.kind === "waste") next.waste.pop();

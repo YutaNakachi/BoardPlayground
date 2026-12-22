@@ -16,6 +16,7 @@ import {
   HEX_STONE_COLORS,
 } from "@/lib/play/hex";
 import { boardFrameClass } from "@/components/play/shared/board-ui";
+import { CardBack, CardFace, CardSlot, fanMarginTop } from "@/components/play/shared/PlayingCardView";
 
 /** 文中の **太字** だけを解釈する */
 function rich(text: string): ReactNode {
@@ -27,6 +28,28 @@ function rich(text: string): ReactNode {
     ) : (
       <Fragment key={i}>{part}</Fragment>
     )
+  );
+}
+
+function CardDiagram({ columns, caption }: Extract<ArticleBlock, { type: "cards" }>) {
+  return (
+    <figure className="my-2 flex flex-col items-center gap-2 sm:flex-row sm:gap-5">
+      <div className={boardFrameClass("felt", "flex w-full max-w-xs shrink-0 gap-2 p-3 sm:w-72")} role="img" aria-label={caption}>
+        {columns.map((column, i) => (
+          <div key={i} className="flex min-w-0 flex-1 flex-col">
+            {!column.length && <CardSlot label="K" />}
+            {column.map((card, j) => (
+              <div key={j} style={{ marginTop: j ? fanMarginTop(column[j - 1] === "?" ? 0.25 : 0.4) : 0 }}>
+                {card === "?" ? <CardBack /> : (
+                  <CardFace card={{ rank: card[0], suit: card[1], id: card.join("-") }} animate={false} />
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <figcaption className="text-sm leading-relaxed text-fg-muted">{caption}</figcaption>
+    </figure>
   );
 }
 
@@ -237,6 +260,8 @@ function Block({ block }: { block: ArticleBlock }) {
       return <GamePick slug={block.slug} note={block.note} />;
     case "board":
       return <MiniBoard {...block} />;
+    case "cards":
+      return <CardDiagram {...block} />;
     case "table":
       return (
         <div className="overflow-x-auto">
