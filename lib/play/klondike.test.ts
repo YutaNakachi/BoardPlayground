@@ -3,6 +3,7 @@ import type { PlayingCard, Rank, Suit } from "./cards";
 import {
   applyKlondikeMove,
   autoCompleteStepKlondike,
+  autoFoundationKlondike,
   drawKlondike,
   initialKlondike,
   klondikeCanAutoComplete,
@@ -102,6 +103,41 @@ const ids = (cards: PlayingCard[]) => cards.map((c) => c.id);
   assert.equal(sent.drawCount, 3, "移動後もめくり方を保つ");
   // ♣5 が一番上になり、♥7 はまだ使えない
   assert.equal(applyKlondikeMove(sent, { kind: "waste" }, { kind: "tableau", col: 0 }), null);
+}
+
+// 空の組札には、その枠と同じマークの A だけ置ける
+{
+  const tableau = Array.from({ length: 7 }, () => [] as KlondikeState["tableau"][number]);
+  tableau[0].push({ card: card("club", "A"), faceUp: true });
+  const s = emptyState(1, { tableau, waste: [card("heart", "A")] });
+  const fromWaste = { kind: "waste" } as const;
+  const fromCol = { kind: "tableau", col: 0, from: 0 } as const;
+  for (const suit of ["spade", "diamond", "club"] as Suit[]) {
+    assert.equal(applyKlondikeMove(s, fromWaste, { kind: "foundation", suit }), null, `♥A を ${suit} に置けない`);
+  }
+  for (const suit of ["spade", "heart", "diamond"] as Suit[]) {
+    assert.equal(applyKlondikeMove(s, fromCol, { kind: "foundation", suit }), null, `♣A を ${suit} に置けない`);
+  }
+  assert.deepEqual(ids(applyKlondikeMove(s, fromWaste, { kind: "foundation", suit: "heart" })!.foundations.heart), ["heart-A"]);
+  assert.deepEqual(ids(applyKlondikeMove(s, fromCol, { kind: "foundation", suit: "club" })!.foundations.club), ["club-A"]);
+
+  // ダブルタップ（組札へ送る）は自分のマークの枠へ入る
+  assert.deepEqual(ids(sendToFoundationKlondike(s, fromWaste)!.foundations.heart), ["heart-A"]);
+  assert.deepEqual(ids(sendToFoundationKlondike(s, fromCol)!.foundations.club), ["club-A"]);
+
+  // 自動で組札へ送る処理も、それぞれのマークの枠へ入る
+  const auto = autoFoundationKlondike(s);
+  assert.deepEqual(ids(auto.foundations.heart), ["heart-A"]);
+  assert.deepEqual(ids(auto.foundations.club), ["club-A"]);
+  assert.equal(auto.foundations.spade.length + auto.foundations.diamond.length, 0);
+
+  // 2 以降も別マークの枠には置けない
+  const s2 = emptyState(1, {
+    foundations: { spade: [card("spade", "A")], heart: [card("heart", "A")], diamond: [], club: [] },
+    waste: [card("heart", "2")],
+  });
+  assert.equal(applyKlondikeMove(s2, fromWaste, { kind: "foundation", suit: "spade" }), null);
+  assert.ok(applyKlondikeMove(s2, fromWaste, { kind: "foundation", suit: "heart" }));
 }
 
 // 自動仕上げとクリア判定は3枚めくりでも同じ

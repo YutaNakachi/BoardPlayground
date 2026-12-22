@@ -98,6 +98,7 @@ export function canMoveKlondike(
 
   if (target.kind === "foundation") {
     if (moving.length !== 1) return false;
+    if (top.suit !== target.suit) return false;
     const pile = state.foundations[target.suit];
     const current = pile.length ? pile[pile.length - 1] : null;
     return canPlaceKlondikeFoundation(current, top);
