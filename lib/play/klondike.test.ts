@@ -140,6 +140,37 @@ const ids = (cards: PlayingCard[]) => cards.map((c) => c.id);
   assert.ok(applyKlondikeMove(s2, fromWaste, { kind: "foundation", suit: "heart" }));
 }
 
+// 山札をめくったあとの自動送りで52枚そろえば、その時点でクリア（1枚・3枚とも）
+{
+  const sorted = RANKS.flatMap((rank) => (["spade", "heart", "diamond", "club"] as Suit[]).map((suit) => card(suit, rank)));
+  const tableauPart: PlayingCard[] = [];
+  let k = 0;
+  for (let col = 0; col < 7; col++) {
+    tableauPart.push(...sorted.slice(k, k + col + 1).reverse());
+    k += col + 1;
+  }
+  const rest = sorted.slice(28);
+  const stockFor = (n: KlondikeDrawCount) => {
+    const groups: PlayingCard[][] = [];
+    for (let i = 0; i < rest.length; i += n) groups.push(rest.slice(i, i + n));
+    return groups.reverse().flat();
+  };
+  for (const n of [1, 3] as KlondikeDrawCount[]) {
+    let s = autoFoundationKlondike(initialKlondike(n, [...tableauPart, ...stockFor(n)]));
+    assert.ok(s.tableau.every((c) => c.length === 0), `${n}枚: 最初の自動送りで場札が空になる`);
+    assert.equal(s.stock.length, 24);
+    let taps = 0;
+    while (s.stock.length) {
+      assert.ok(!klondikeWon(s), `${n}枚: 最後のめくりの前は未クリア`);
+      s = autoFoundationKlondike(drawKlondike(s));
+      taps++;
+    }
+    assert.equal(taps, 24 / n);
+    assert.ok(klondikeWon(s), `${n}枚: 最後のめくりでクリア`);
+    assert.ok(!klondikeCanAutoComplete(s), "クリア済みなので自動仕上げは出ない");
+  }
+}
+
 // 自動仕上げとクリア判定は3枚めくりでも同じ
 {
   const suits: Suit[] = ["spade", "heart", "diamond", "club"];

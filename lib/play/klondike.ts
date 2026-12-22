@@ -26,8 +26,11 @@ export type KlondikeState = {
 
 const SUITS: Suit[] = ["spade", "heart", "diamond", "club"];
 
-export function initialKlondike(drawCount: KlondikeDrawCount = 1): KlondikeState {
-  const deck = createDeck(1);
+/** deck は配る順（先頭28枚を列ごとに配り、残りが山札。末尾が山札の一番上） */
+export function initialKlondike(
+  drawCount: KlondikeDrawCount = 1,
+  deck: PlayingCard[] = createDeck(1)
+): KlondikeState {
   const tableau: TableauCard[][] = Array.from({ length: 7 }, () => []);
   let i = 0;
   for (let col = 0; col < 7; col++) {

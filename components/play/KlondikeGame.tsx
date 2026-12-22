@@ -55,8 +55,13 @@ const FAN_UP = 0.32;
 const FAN_DOWN = 0.12;
 const AUTO_STEP_MS = 110;
 const DRAW_OPTIONS: KlondikeDrawCount[] = [1, 3];
-/** 3枚めくりの捨て札で、重ねたカードを右へずらす量（カード幅に対する %） */
-const WASTE_FAN_PCT = 30;
+/**
+ * 3枚めくりの捨て札で、重ねたカードを右へずらす量（カード幅に対する %）。
+ * 一番上が右隣の空きマスに収まり、375px でも組札に重ならない幅
+ */
+const WASTE_FAN_PCT = 55;
+/** 重ねた下の札の隅の文字（カード幅に対する %）。ずらした幅に「10♣」が収まる大きさ */
+const WASTE_UNDER_INDEX_SIZE = 19;
 
 const SLOT_BUTTON =
   "block rounded-[9%/6.5%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
@@ -163,11 +168,12 @@ export function KlondikeGame() {
   const onDraw = useCallback(() => {
     if (phase !== "playing" || autoRunning) return;
     if (!state.stock.length && !state.waste.length) return;
+    const next = autoFoundationKlondike(drawKlondike(state));
     setHistory((h) => [...h, state]);
-    setState(autoFoundationKlondike(drawKlondike(state)));
+    setState(next);
     setSelected(null);
-    playSfx("flip", { volume: 0.7 });
-  }, [phase, autoRunning, state]);
+    if (!finish(next)) playSfx("flip", { volume: 0.7 });
+  }, [phase, autoRunning, state, finish]);
 
   const undo = useCallback(() => {
     if (!history.length || phase !== "playing" || autoRunning) return;
@@ -179,6 +185,9 @@ export function KlondikeGame() {
   const wasteTop = state.waste.length ? state.waste[state.waste.length - 1] : null;
   const wasteUnder = state.waste.length > 1 ? state.waste[state.waste.length - 2] : null;
   const wasteFan = state.waste.slice(-3);
+  const wasteAriaLabel = wasteTop
+    ? (en ? `Waste: ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}` : `捨て札 ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}`)
+    : (en ? "Empty waste" : "捨て札なし");
 
   const highlights = useMemo(() => {
     if (!selected) return new Set<string>();
@@ -297,47 +306,59 @@ export function KlondikeGame() {
               </>
             )}
           </button>
-          <button
-            type="button"
-            disabled={!wasteTop || isGameOver || autoRunning}
-            onClick={() => onSource({ kind: "waste" })}
-            aria-label={wasteTop ? (en ? `Waste: ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}` : `捨て札 ${SUIT_SYMBOL[wasteTop.suit]}${wasteTop.rank}`) : (en ? "Empty waste" : "捨て札なし")}
-            className={`${SLOT_BUTTON} relative`}
-          >
-            {!wasteTop ? (
-              <CardSlot />
-            ) : state.drawCount === 3 ? (
-              <>
-                {/* 上の最大3枚を右へずらして重ねる（右隣の空きマスにはみ出す） */}
-                <span aria-hidden className="invisible block">
-                  <CardSlot />
+          {state.drawCount === 3 ? (
+            <div className="relative">
+              {/* 上の最大3枚を右へずらして重ねる（右隣の空きマスにはみ出す）。操作できるのは一番上だけ */}
+              <span aria-hidden className="invisible block">
+                <CardSlot />
+              </span>
+              {wasteFan.slice(0, -1).map((card, i) => (
+                <span
+                  key={card.id}
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={i ? { transform: `translateX(${i * WASTE_FAN_PCT}%)` } : undefined}
+                >
+                  <CardFace card={card} animate={false} indexSize={WASTE_UNDER_INDEX_SIZE} />
                 </span>
-                {wasteFan.map((card, i) => {
-                  const isTop = i === wasteFan.length - 1;
-                  return (
-                    <span
-                      key={card.id}
-                      className="absolute inset-0"
-                      style={i ? { transform: `translateX(${i * WASTE_FAN_PCT}%)` } : undefined}
-                    >
-                      <CardFace card={card} animate={isTop} selected={isTop && selected?.kind === "waste"} />
-                    </span>
-                  );
-                })}
-              </>
-            ) : (
-              <>
-                {wasteUnder && (
-                  <span className="absolute inset-0 -translate-x-[6%] -rotate-3 opacity-80">
-                    <CardFace card={wasteUnder} animate={false} />
-                  </span>
+              ))}
+              <button
+                type="button"
+                disabled={!wasteTop || isGameOver || autoRunning}
+                onClick={() => onSource({ kind: "waste" })}
+                aria-label={wasteAriaLabel}
+                className={`${SLOT_BUTTON} absolute inset-0`}
+                style={wasteFan.length > 1 ? { transform: `translateX(${(wasteFan.length - 1) * WASTE_FAN_PCT}%)` } : undefined}
+              >
+                {wasteTop ? (
+                  <CardFace key={wasteTop.id} card={wasteTop} selected={selected?.kind === "waste"} />
+                ) : (
+                  <CardSlot />
                 )}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!wasteTop || isGameOver || autoRunning}
+              onClick={() => onSource({ kind: "waste" })}
+              aria-label={wasteAriaLabel}
+              className={`${SLOT_BUTTON} relative`}
+            >
+              {wasteUnder && (
+                <span className="absolute inset-0 -translate-x-[6%] -rotate-3 opacity-80">
+                  <CardFace card={wasteUnder} animate={false} />
+                </span>
+              )}
+              {wasteTop ? (
                 <span className="relative block">
                   <CardFace key={wasteTop.id} card={wasteTop} selected={selected?.kind === "waste"} />
                 </span>
-              </>
-            )}
-          </button>
+              ) : (
+                <CardSlot />
+              )}
+            </button>
+          )}
           <div aria-hidden />
           {SUITS.map((suit) => {
             const pile = state.foundations[suit];
