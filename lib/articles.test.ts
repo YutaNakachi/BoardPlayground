@@ -14,6 +14,27 @@ for (const article of articles) {
   if (article.gameSlug) assert.ok(getGameBySlug(article.gameSlug)?.listed);
   for (const section of article.sections) {
     for (const block of section.blocks) {
+      if (block.type === "cards") {
+        assert.ok(block.caption.trim());
+        assert.ok(block.columns.length > 0 && block.columns.length <= 7);
+        const faces = new Set<string>();
+        for (const column of block.columns) {
+          let faceUp = false;
+          for (const card of column) {
+            if (card === "?") {
+              assert.ok(!faceUp);
+              continue;
+            }
+            faceUp = true;
+            const key = card.join("-");
+            assert.match(key, /^(A|[2-9]|10|J|Q|K)-(spade|heart|diamond|club)$/);
+            assert.ok(!faces.has(key));
+            faces.add(key);
+          }
+          assert.ok(!column.length || faceUp);
+        }
+        assert.ok(faces.size > 0);
+      }
       if (block.type === "board") {
         const size = block.size ?? 3;
         if (block.look === "mancala") {
@@ -37,3 +58,4 @@ assert.equal(getStrategyArticleForGame("checkers")?.slug, "checkers-strategy");
 assert.equal(getStrategyArticleForGame("gravity-four")?.slug, "gravity-four-strategy");
 assert.equal(getStrategyArticleForGame("mancala")?.slug, "mancala-strategy");
 assert.equal(getStrategyArticleForGame("hex")?.slug, "hex-strategy");
+assert.equal(getStrategyArticleForGame("klondike")?.slug, "klondike-strategy");
