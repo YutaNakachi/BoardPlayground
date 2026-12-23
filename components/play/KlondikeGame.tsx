@@ -4,6 +4,7 @@ import { useEnglish } from "@/hooks/useEnglish";
 
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import {
@@ -80,7 +81,9 @@ export function KlondikeGame() {
   const en = useEnglish();
   const { recordLocalPlay } = usePlayPage();
   const [phase, setPhase] = useState<Phase>("idle");
-  const [drawCount, setDrawCount] = useState<KlondikeDrawCount>(1);
+  // 記事の「3枚めくりで遊ぶ」から来たとき（?draw=3）は、準備画面で3枚めくりを選んでおく
+  const searchParams = useSearchParams();
+  const [drawCount, setDrawCount] = useState<KlondikeDrawCount>(() => (searchParams.get("draw") === "3" ? 3 : 1));
   const [state, setState] = useState<KlondikeState>(() => initialKlondike());
   const [history, setHistory] = useState<KlondikeState[]>([]);
   const [selected, setSelected] = useState<Selection>(null);

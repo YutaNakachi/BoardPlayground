@@ -46,6 +46,7 @@ for (const article of articles) {
         }
         assert.equal(block.cells.length, size * (block.rows ?? size), `${article.slug}: board size`);
       }
+      if (block.type === "play") assert.ok(getGameBySlug(block.slug)?.listed, `${article.slug}: play ${block.slug} is not listed`);
       if (block.type === "table") for (const row of block.rows) assert.equal(row.length, block.head.length);
     }
   }

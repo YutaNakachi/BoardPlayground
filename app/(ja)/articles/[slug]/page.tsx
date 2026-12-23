@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArticleBody } from "@/components/articles/ArticleBody";
+import { ArticleBody, PlayPrompt, rich } from "@/components/articles/ArticleBody";
 import { PageContainer } from "@/components/PageContainer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -12,6 +12,7 @@ import {
   getAllArticles,
   getArticleBySlug,
 } from "@/lib/articles";
+import { getGameBySlug } from "@/lib/games";
 import { absoluteUrl, buildPageMetadata } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
@@ -43,6 +44,7 @@ export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
   const article = getArticleBySlug(slug);
   if (!article) notFound();
+  const game = article.gameSlug ? getGameBySlug(article.gameSlug) : undefined;
   const others = getAllArticles().filter((a) => a.slug !== article.slug);
 
   return (
@@ -64,9 +66,18 @@ export default async function ArticlePage({ params }: Props) {
           </p>
           <div className="mt-6 space-y-4 leading-8 text-fg">
             {article.lead.map((p) => (
-              <p key={p}>{p}</p>
+              <p key={p}>{rich(p)}</p>
             ))}
           </div>
+          {game ? (
+            <div className="mt-6">
+              <PlayPrompt
+                slug={game.slug}
+                text={`読みながら試せます。**${game.title}**は登録なし・無料で、すぐに遊べます。`}
+                label="無料で遊ぶ"
+              />
+            </div>
+          ) : null}
         </header>
         <ArticleBody sections={article.sections} />
       </article>
