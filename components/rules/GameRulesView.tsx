@@ -2,6 +2,7 @@
 
 import { useEnglish } from "@/hooks/useEnglish";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -16,10 +17,32 @@ type Props = {
   rules: GameRulesDocument;
   onClose?: () => void;
   variant?: "page" | "overlay";
+  /** ルール本文の途中（遊び方がひととおりわかったところ）に差し込む内容 */
+  midSlot?: ReactNode;
 };
 
-export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
+/**
+ * midSlot を置く節の id。ルールの説明が終わり「〜のコツ」に入る手前の章
+ * （なければ遊び方がひととおりわかる章、それもなければ見出しの真ん中あたり）の、
+ * 下の小見出しまで含めた最後の節。
+ */
+export function midSlotSectionId(sections: GameRulesDocument["sections"]): string | undefined {
+  const top = sections.filter((section) => section.level === 2);
+  const tipsIndex = top.findIndex((section) => section.title.includes("コツ"));
+  const anchor =
+    (tipsIndex > 0 ? top[tipsIndex - 1] : undefined) ??
+    top.find((section) => section.title.includes("ゲームの終わり方")) ??
+    top.find((section) => section.title.includes("手番の流れ")) ??
+    (top.length >= 3 ? top[Math.floor((top.length - 1) / 2)] : undefined);
+  if (!anchor) return undefined;
+  let index = sections.indexOf(anchor);
+  while (sections[index + 1]?.level === 3) index += 1;
+  return sections[index]?.id;
+}
+
+export function GameRulesView({ rules, onClose, variant = "page", midSlot }: Props) {
   const en = useEnglish();
+  const midSlotAfter = midSlot ? midSlotSectionId(rules.sections) : undefined;
   const sectionIds = rules.sections.map((section) => section.id);
   const [activeId, setActiveId] = useState(sectionIds[0] ?? "");
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
@@ -189,6 +212,7 @@ export function GameRulesView({ rules, onClose, variant = "page" }: Props) {
                 </h3>
               )}
               <RulesMarkdown content={section.content} />
+              {section.id === midSlotAfter ? <div className="mt-8">{midSlot}</div> : null}
             </section>
           ))}
         </div>
