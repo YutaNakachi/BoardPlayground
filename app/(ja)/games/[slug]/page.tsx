@@ -170,7 +170,20 @@ export default async function GameDetailPage({ params }: Props) {
       </header>
 
       <section className="mb-10 rounded-2xl border border-surface-border bg-surface-raised p-6 sm:p-8">
-        <GameRulesView rules={rules} variant="page" />
+        <GameRulesView
+          rules={rules}
+          variant="page"
+          midSlot={
+            playable ? (
+              <div className="flex flex-col gap-3 rounded-2xl border border-accent/40 bg-surface-overlay px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm leading-7 text-fg">ここまでわかれば遊べます。続きは遊びながら読んでも大丈夫です。</p>
+                <RulesPlayLink slug={game.slug} trackClick={trackPlayClick} className="btn-primary btn-sm min-h-11 shrink-0 px-5">
+                  {playLabel}
+                </RulesPlayLink>
+              </div>
+            ) : undefined
+          }
+        />
       </section>
 
       {playable ? (
