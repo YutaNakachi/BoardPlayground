@@ -19,7 +19,7 @@ import { boardFrameClass } from "@/components/play/shared/board-ui";
 import { CardBack, CardFace, CardSlot, fanMarginTop } from "@/components/play/shared/PlayingCardView";
 
 /** 文中の **太字** だけを解釈する */
-function rich(text: string): ReactNode {
+export function rich(text: string): ReactNode {
   return text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? (
       <strong key={i} className="font-bold text-fg">
@@ -233,6 +233,18 @@ function GamePick({ slug, note }: { slug: string; note: string }) {
   );
 }
 
+/** 本文の途中に置く、遊ぶページへの短い誘導 */
+export function PlayPrompt({ slug, text, label, query }: { slug: string; text: string; label: string; query?: string }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-accent/40 bg-surface-raised px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm leading-7 text-fg">{rich(text)}</p>
+      <Link href={`/play/${slug}${query ? `?${query}` : ""}`} className="btn-primary btn-sm min-h-11 shrink-0 px-5">
+        {label}
+      </Link>
+    </div>
+  );
+}
+
 function Block({ block }: { block: ArticleBlock }) {
   switch (block.type) {
     case "p":
@@ -258,6 +270,8 @@ function Block({ block }: { block: ArticleBlock }) {
       );
     case "game":
       return <GamePick slug={block.slug} note={block.note} />;
+    case "play":
+      return <PlayPrompt slug={block.slug} text={block.text} label={block.label} query={block.query} />;
     case "board":
       return <MiniBoard {...block} />;
     case "cards":
