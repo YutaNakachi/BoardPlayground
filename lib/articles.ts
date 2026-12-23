@@ -62,6 +62,8 @@ export type Article = {
   updatedAt?: string;
   lead: string[];
   sections: ArticleSection[];
+  /** 特集の冒頭に並べる、すぐ遊べるおすすめ（場面の短い説明つき） */
+  quickPlay?: { slug: string; scene: string }[];
   /** 勝ち方の記事が扱うゲーム（ルールページからのリンクにも使う） */
   gameSlug?: string;
 };
@@ -77,6 +79,11 @@ const ARTICLES: Article[] = [
   {
     slug: "new-year-family-games",
     kind: "feature",
+    quickPlay: [
+      { slug: "ludo", scene: "3〜4人で" },
+      { slug: "tic-tac-toe", scene: "子どもと" },
+      { slug: "gomoku", scene: "大人どうしで" },
+    ],
     title: "年末年始・お正月に家族で遊べる無料ボードゲーム",
     seoTitle: "お正月・年末年始に家族で遊べる無料ゲーム｜スマホ1台で盛り上がるボードゲーム",
     description:
