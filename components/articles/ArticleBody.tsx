@@ -233,6 +233,29 @@ function GamePick({ slug, note }: { slug: string; note: string }) {
   );
 }
 
+/** 特集の冒頭に置く、場面別のおすすめをすぐ遊べるボタン */
+export function QuickPlay({ picks }: { picks: { slug: string; scene: string }[] }) {
+  const games = picks.flatMap((p) => {
+    const game = getGameBySlug(p.slug);
+    return game ? [{ ...p, title: game.title }] : [];
+  });
+  return (
+    <div className="rounded-2xl border border-accent/40 bg-surface-raised px-4 py-3">
+      <p className="text-sm leading-7 text-fg">迷ったら、まずはこの3つから。どれも登録なし・無料で、すぐに遊べます。</p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+        {games.map((g) => (
+          <li key={g.slug}>
+            <Link href={`/play/${g.slug}`} className="btn-primary btn-sm min-h-11 w-full flex-col gap-0 px-3 py-1.5 leading-tight">
+              <span className="text-xs font-normal opacity-90">{g.scene}</span>
+              <span>{g.title}で遊ぶ</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** 本文の途中に置く、遊ぶページへの短い誘導 */
 export function PlayPrompt({ slug, text, label, query }: { slug: string; text: string; label: string; query?: string }) {
   return (

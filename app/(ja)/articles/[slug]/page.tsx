@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArticleBody, PlayPrompt, rich } from "@/components/articles/ArticleBody";
+import { ArticleBody, PlayPrompt, QuickPlay, rich } from "@/components/articles/ArticleBody";
 import { PageContainer } from "@/components/PageContainer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -69,6 +69,11 @@ export default async function ArticlePage({ params }: Props) {
               <p key={p}>{rich(p)}</p>
             ))}
           </div>
+          {article.quickPlay ? (
+            <div className="mt-6">
+              <QuickPlay picks={article.quickPlay} />
+            </div>
+          ) : null}
           {game ? (
             <div className="mt-6">
               <PlayPrompt

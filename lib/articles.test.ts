@@ -12,6 +12,7 @@ for (const article of articles) {
     assert.ok(game?.listed, `${article.slug}: ${slug} is not listed`);
   }
   if (article.gameSlug) assert.ok(getGameBySlug(article.gameSlug)?.listed);
+  for (const pick of article.quickPlay ?? []) assert.ok(getGameBySlug(pick.slug)?.listed, `${article.slug}: quickPlay ${pick.slug} is not listed`);
   for (const section of article.sections) {
     for (const block of section.blocks) {
       if (block.type === "cards") {
