@@ -24,12 +24,15 @@ export const ROOM_RATE_LIMITS: Record<
   watch: { windowSeconds: 60, max: 30 },
 };
 
+/**
+ * 接続元の IP。Vercel と Cloudflare の両方が付ける x-real-ip を優先する。
+ * Cloudflare Workers には x-forwarded-for が届かず、届いても利用者が書いた値のことがある。
+ */
 export function clientIpFromRequest(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  if (first) return first;
   const real = request.headers.get("x-real-ip")?.trim();
-  return real || "unknown";
+  if (real) return real;
+  const forwarded = request.headers.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || "unknown";
 }
 
 export function roomRateLimitBucket(

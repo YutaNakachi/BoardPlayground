@@ -19,6 +19,10 @@ assert(
   "x-forwarded-for の先頭"
 );
 assert(clientIpFromRequest(req({ "x-real-ip": "198.51.100.2" })) === "198.51.100.2", "x-real-ip");
+assert(
+  clientIpFromRequest(req({ "x-real-ip": "198.51.100.2", "x-forwarded-for": "203.0.113.5" })) === "198.51.100.2",
+  "x-real-ip を x-forwarded-for より優先"
+);
 assert(clientIpFromRequest(req()) === "unknown", "ヘッダーなし");
 
 assert(roomRateLimitBucket("move", "abc") === "rooms:move:abc", "バケット名");

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { getGameBySlug } from "@/lib/games";
+import { clientIpFromRequest } from "@/lib/online/api-rate-limit";
 import { incrementPlayCount } from "@/lib/stats/record-play";
 import { checkPlayRateLimit, hashIp } from "@/lib/stats/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -37,9 +38,7 @@ export async function POST(request: Request) {
     return apiError(API_ERROR.UNKNOWN_GAME, 404);
   }
 
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() ?? "unknown";
-  const ipHash = hashIp(ip);
+  const ipHash = hashIp(clientIpFromRequest(request));
 
   const allowed = await checkPlayRateLimit(db, ipHash, slug);
   if (!allowed) {
