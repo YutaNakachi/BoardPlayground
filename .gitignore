@@ -6,3 +6,8 @@ out/
 next-env.d.ts
 .vercel
 supabase/.temp/
+
+# Cloudflare (OpenNext)
+.open-next
+.wrangler
+.dev.vars

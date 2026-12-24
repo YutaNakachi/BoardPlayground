@@ -1,10 +1,11 @@
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { getGameBySlug } from "@/lib/games";
 import { jstToday } from "@/lib/stats/jst-date";
+import { isProductionSite } from "@/lib/site-env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
-  if (process.env.VERCEL_ENV !== "production") {
+  if (!isProductionSite()) {
     return new Response(null, { status: 204 });
   }
 
