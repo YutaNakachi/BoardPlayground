@@ -47,7 +47,8 @@ Cloudflare の管理画面で GitHub リポジトリをつなぐ。
 | 本番ブランチ | `main` |
 | ビルドコマンド | （空） |
 | デプロイコマンド | `SITE_ENV=production npm run cf:build && npm run cf:deploy` |
-| 本番以外のブランチのデプロイコマンド | `npm run cf:build && npm run cf:upload` |
+| Enable Preview builds | オフ（作業ブランチの push ごとに組み立てないため） |
+| ビルド用の変数 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
 
-- 組み立ては本番と本番以外で `SITE_ENV` が変わるため、ビルドコマンドではなくデプロイコマンドの中で行う。
+- `SITE_ENV=production` を付けて組み立てるため、ビルドコマンドは使わず、デプロイコマンドの中で組み立てる。
 - 秘密の値（Supabase・Resend）は Worker の Secrets に登録する（`wrangler secret bulk`）。`NEXT_PUBLIC_*` はビルド時にも要るので、Workers Builds のビルド用変数にも登録する。
