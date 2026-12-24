@@ -18,6 +18,7 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
       <body className={`${geistSans.variable} ${display.variable} font-sans antialiased`}>
         <JsonLd data={[websiteJsonLd(), organizationJsonLd()]} />
         {children}
+        {/* Vercel のアクセス解析は Vercel の本番だけで動く。Cloudflare ではゾーン側の Web Analytics を使う */}
         {process.env.VERCEL_ENV === "production" && <SiteAnalytics />}
       </body>
     </html>

@@ -14,7 +14,11 @@
     "env:check": "bash scripts/check-cloud-agent-dockerfile.sh",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:upload": "opennextjs-cloudflare upload",
+    "cf:preview": "opennextjs-cloudflare preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

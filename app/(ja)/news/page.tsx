@@ -21,8 +21,11 @@ export const metadata: Metadata = buildPageMetadata({
   path: NEWS_PATH,
 });
 
-/** 掲載開始日（startsAt）を過ぎたお知らせが再デプロイなしで載るよう定期再生成する */
-export const revalidate = 3600;
+/**
+ * 掲載開始日（startsAt）を過ぎたお知らせが再デプロイなしで載るよう、開かれるたびに作る。
+ * Cloudflare では作り置きのページを作り直せない（open-next.config.ts）ため、定期再生成（revalidate）は使わない。
+ */
+export const dynamic = "force-dynamic";
 
 const LINK_CLASS =
   "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent transition hover:underline";

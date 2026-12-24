@@ -39,6 +39,7 @@ import {
 } from "@/lib/games";
 import { buildPageMetadata, faqPageJsonLd, gameJsonLd } from "@/lib/seo";
 import { CATALOG_GRID_CLASS } from "@/lib/site-layout";
+import { isProductionSite } from "@/lib/site-env";
 
 const CHIP_LINK_CLASS =
   "transition hover:brightness-125 hover:ring-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -92,7 +93,7 @@ export default async function GameDetailPage({ params }: Props) {
   const playable = game.status === "playable";
   const rulesIntro = getGameRulesIntro(game);
   const playLabel = rulesIntro || solitaire ? "無料で遊ぶ" : "遊ぶ！";
-  const trackPlayClick = game.listed && process.env.VERCEL_ENV === "production";
+  const trackPlayClick = game.listed && isProductionSite();
   const path = `/games/${game.slug}`;
   const strategyArticle = game.listed ? getStrategyArticleForGame(slug) : undefined;
   const nextMindGameLink = NEXT_MIND_GAME[slug];
