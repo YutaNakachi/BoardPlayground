@@ -7,6 +7,7 @@ export async function GET() {
   const { counts, enabled } = await fetchGameCounts();
   return NextResponse.json(
     { counts, enabled },
-    { headers: { "Cache-Control": "no-store" } }
+    // 取れたときだけ1分使い回す（Cloudflare では cloudflare/worker.mjs が保存する）
+    { headers: { "Cache-Control": enabled ? "public, s-maxage=60" : "no-store" } }
   );
 }
