@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { SiteBrand } from "@/components/SiteBrand";
 import { SITE_CONTAINER_CLASS } from "@/lib/site-layout";
 import {

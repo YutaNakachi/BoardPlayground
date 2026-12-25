@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
 import { GameMetaIndicators } from "@/components/GameMetaIndicators";
 import { CpuBadge, OnlineBadge } from "@/components/ui/Badge";

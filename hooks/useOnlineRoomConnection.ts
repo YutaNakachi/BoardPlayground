@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import type { GameState } from "@/lib/online/moves";
+import { pollIntervalMs, refreshUntilVersion } from "@/lib/online/poll-interval";
 import { createCoalescedRunner } from "@/lib/online/refresh-coalescer";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { parseRoomStateRow, realtimeHintNeedsRefetch } from "@/lib/online/sync-game-state";
@@ -18,7 +19,6 @@ import {
 } from "@/lib/online/connection-notice";
 
 type Params = {
-  gameSlug: string;
   phase: "idle" | RoomStatus;
   room: RoomInfo | null;
   mySeat: number;
@@ -31,7 +31,6 @@ type Params = {
 };
 
 export function useOnlineRoomConnection({
-  gameSlug,
   phase,
   room,
   mySeat,
@@ -48,7 +47,10 @@ export function useOnlineRoomConnection({
     roomId: string;
     seats: number[];
   } | null>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  /** Realtime の購読が成立している間だけ true */
+  const [realtimeReady, setRealtimeReady] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const realtimeCleanupRef = useRef<(() => void) | undefined>(undefined);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
@@ -71,9 +73,10 @@ export function useOnlineRoomConnection({
 
   const clearRealtime = useCallback(() => {
     if (pollRef.current) {
-      clearInterval(pollRef.current);
+      clearTimeout(pollRef.current);
       pollRef.current = null;
     }
+    setRealtimeReady(false);
     realtimeCleanupRef.current?.();
     realtimeCleanupRef.current = undefined;
     channelRef.current = null;
@@ -95,33 +98,24 @@ export function useOnlineRoomConnection({
     []
   );
 
-  const startPoll = useCallback(
-    (roomId: string, options?: { playingFallback?: boolean }) => {
-      if (pollRef.current) return;
-      const intervalMs = isOnlineSecretGame(gameSlug)
-        ? 400
-        : options?.playingFallback
-          ? 2500
-          : 1000;
-      pollRef.current = setInterval(() => {
-        void refreshRoom(roomId).catch(() => undefined);
-      }, intervalMs);
-    },
-    [refreshRoom, gameSlug]
-  );
-
   const subscribeRealtime = useCallback(
     (roomId: string) => {
       const supabase = getSupabaseBrowserClient();
-      if (!supabase) {
-        startPoll(roomId);
-        return;
-      }
+      if (!supabase) return;
 
       // room_state only: it is the sole table in supabase_realtime publication.
       // Broadcast（誰でも送れる）は API を取り直す合図だけに使う。
       // postgres_changes は DB 由来なので形を検証して適用する。
-      const hintRefresh = createCoalescedRunner(() => refreshRoom(roomId));
+      // DB 由来の通知で知った最新の版。取り直してもまだ届かないときのやり直しに使う
+      let announcedVersion = 0;
+      const hintRefresh = createCoalescedRunner(() =>
+        refreshUntilVersion({
+          refresh: () => refreshRoom(roomId),
+          reached: () => roomRef.current?.id !== roomId || versionRef.current >= announcedVersion,
+        })
+      );
+      let seenSeats = "";
+      let seenPhase = "";
       const applyRow = (raw: unknown) => {
         if (roomRef.current?.id !== roomId) return;
         const row = parseRoomStateRow(raw);
@@ -129,10 +123,16 @@ export function useOnlineRoomConnection({
           !row ||
           (roomRef.current && isOnlineSecretGame(roomRef.current.gameSlug))
         ) {
+          announcedVersion = row?.version ?? 0;
           hintRefresh();
           return;
         }
         applyRemoteGameState(row.state, row.version, row.currentPlayer);
+        // 開始・終局では、盤面以外（対局の識別子・再戦の準備など）も変わるので部屋ごと取り直す
+        if (row.state.phase !== seenPhase) {
+          seenPhase = row.state.phase;
+          hintRefresh();
+        }
       };
 
       const channel = supabase
@@ -173,25 +173,34 @@ export function useOnlineRoomConnection({
         )
         // Presence: 相手の接続切れを TurnBanner に出す（表示用のヒント。認証には使わない）
         .on("presence", { event: "sync" }, () => {
-          setPresence({
-            roomId,
-            seats: seatsFromPresenceState(channel.presenceState()),
-          });
-        })
-        .subscribe((status) => {
-          if (status === "SUBSCRIBED" && mySeatRef.current >= 0) {
-            void channel.track({ seat: mySeatRef.current });
+          const seats = seatsFromPresenceState(channel.presenceState());
+          setPresence({ roomId, seats });
+          // 参加・退出で名簿が変わった可能性があるので取り直す
+          if (seats.join() !== seenSeats) {
+            seenSeats = seats.join();
+            hintRefresh();
           }
         });
 
       channelRef.current = channel;
+      channel.subscribe((status) => {
+        if (channelRef.current !== channel) return;
+        setRealtimeReady(status === "SUBSCRIBED");
+        if (status !== "SUBSCRIBED") return;
+        // 購読が成立するまでの間に進んだ分を取り直す
+        hintRefresh();
+        if (mySeatRef.current >= 0) {
+          void channel.track({ seat: mySeatRef.current });
+          broadcastGameOptions();
+        }
+      });
 
       realtimeCleanupRef.current = () => {
         channelRef.current = null;
         void supabase.removeChannel(channel);
       };
     },
-    [applyRemoteGameState, mySeatRef, refreshRoom, roomRef, startPoll, versionRef]
+    [applyRemoteGameState, broadcastGameOptions, mySeatRef, refreshRoom, roomRef, versionRef]
   );
 
   useEffect(() => {
@@ -202,31 +211,26 @@ export function useOnlineRoomConnection({
     return clearRealtime;
   }, [clearRealtime]);
 
-  // 待機・終局: room / game_options は Realtime 外のためポーリング（先攻変更の同期など）
+  // Realtime の取りこぼしに備えた定期確認。間隔は poll-interval.ts
+  const roomId = room?.id;
   useEffect(() => {
-    if (phase !== "waiting" && phase !== "finished") return;
-    if (!room?.id) return;
-    startPoll(room.id);
+    if (!roomId || phase === "idle") return;
+    const since = Date.now();
+    const schedule = () => {
+      const delay = pollIntervalMs({ phase, realtimeReady, hidden, idleMs: Date.now() - since });
+      pollRef.current = setTimeout(() => {
+        void refreshRoom(roomId).catch(() => undefined);
+        schedule();
+      }, delay);
+    };
+    schedule();
     return () => {
       if (pollRef.current) {
-        clearInterval(pollRef.current);
+        clearTimeout(pollRef.current);
         pollRef.current = null;
       }
     };
-  }, [phase, room?.id, startPoll]);
-
-  // 対局中: Realtime 欠落時のフォールバック（秘密対戦は高頻度、それ以外は低頻度）
-  useEffect(() => {
-    if (!room?.id) return;
-    if (phase !== "playing") return;
-    startPoll(room.id, { playingFallback: !isOnlineSecretGame(gameSlug) });
-    return () => {
-      if (pollRef.current) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
-    };
-  }, [phase, room?.id, gameSlug, startPoll]);
+  }, [phase, roomId, realtimeReady, hidden, refreshRoom]);
 
   // 相手の接続切れ（Presence から一定時間消えた）を TurnBanner の notice に出す
   const rosterSeatsKey = room?.players.map((p) => p.seatIndex).join(",") ?? "";
@@ -256,9 +260,9 @@ export function useOnlineRoomConnection({
 
   // タブ復帰・回線復帰で即座に取り直す（スリープ中に Realtime を取りこぼしても追いつく）
   useEffect(() => {
-    const roomId = room?.id;
     if (!roomId) return;
     const onWake = () => {
+      setHidden(document.visibilityState !== "visible");
       if (document.visibilityState !== "visible") return;
       void refreshRoom(roomId).catch(() => undefined);
     };
@@ -268,7 +272,7 @@ export function useOnlineRoomConnection({
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("online", onWake);
     };
-  }, [room?.id, refreshRoom]);
+  }, [roomId, refreshRoom]);
 
   return { clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions };
 }

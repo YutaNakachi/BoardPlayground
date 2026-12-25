@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { BackToHomeLink } from "@/components/BackToHomeLink";
 import { PageContainer } from "@/components/PageContainer";
 import { JsonLd } from "@/components/seo/JsonLd";

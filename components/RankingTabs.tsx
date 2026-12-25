@@ -17,7 +17,7 @@ const PERIODS: { key: RankingPeriod; label: string }[] = [
 type RankingByPeriod = Partial<Record<RankingPeriod, RankingEntry[]>>;
 
 async function fetchPeriod(period: RankingPeriod): Promise<RankingEntry[]> {
-  const res = await fetch(`/api/stats/ranking?period=${period}`);
+  const res = await fetch(`/api/stats/ranking?period=${period}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { ranking?: RankingEntry[] };
   return data.ranking ?? [];

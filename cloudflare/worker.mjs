@@ -19,13 +19,25 @@ async function pageAsset(path, kind, env) {
   return null;
 }
 
+/**
+ * 使い回すのは Cloudflare の中だけで、ブラウザには保存させない。
+ * cache から取り出した返事には、ゾーンの設定（Browser Cache TTL）で max-age=14400 が付くため、必ず付け直す。
+ */
+function forBrowser(res, source) {
+  const headers = new Headers(res.headers);
+  headers.set("cache-control", "no-store");
+  headers.set("x-api-source", source);
+  return new Response(res.body, { status: res.status, headers });
+}
+
 async function sharedApi(key, request, env, ctx) {
   const cache = caches.default;
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit) return forBrowser(hit, "shared");
   const res = await openNext.fetch(request, env, ctx);
-  if (isShareable(res)) ctx.waitUntil(cache.put(key, res.clone()));
-  return res;
+  if (!isShareable(res)) return res;
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return forBrowser(res, "fresh");
 }
 
 const worker = {

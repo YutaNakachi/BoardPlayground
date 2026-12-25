@@ -58,17 +58,16 @@ async function commitSecretMoveSerialized(
   let mismatches = 0;
 
   for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
-    const { data: stateRow, error: stateError } = await db
-      .from("room_state")
-      .select("state, version")
-      .eq("room_id", roomId)
-      .single();
+    // 同時に読む。間に他席の確定が入って版がずれたときは、下で読み直す
+    const [{ data: stateRow, error: stateError }, secretsRow] = await Promise.all([
+      db.from("room_state").select("state, version").eq("room_id", roomId).single(),
+      loadRoomSecrets(db, roomId).catch(() => null),
+    ]);
 
     if (stateError || !stateRow) {
       return { error: "Game state not found" };
     }
 
-    const secretsRow = await loadRoomSecrets(db, roomId).catch(() => null);
     if (!secretsRow) {
       return { error: "Secrets not found" };
     }

@@ -30,8 +30,13 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
 CPU 時間を減らすため、`cloudflare/worker.mjs` が Next.js を動かさずに返す。
 
 - **ビルド時に作ったページ**: `npm run cf:build` の最後に `scripts/cf-known-routes.ts` が HTML と RSC（サイト内の移動・先読み用）を静的アセットの `/cdn-cgi/_pages/` へ置く。応答に `x-page-source: static` が付く。特別なヘッダーや状態を持つページは対象にせず、OpenNext が返す。
-- **プレイ数・ランキング・稼働状況**（`/api/stats/games`・`/api/stats/ranking`・`/api/status`）: 返事を Cloudflare の拠点ごとに1分使い回す。`Cache-Control` に `s-maxage` が付いた成功時の返事だけが対象。使い回した返事には `cf-cache-status: HIT` が付く。
+- **プレイ数・ランキング・稼働状況**（`/api/stats/games`・`/api/stats/ranking`・`/api/status`）: 返事を Cloudflare の拠点ごとに1分使い回す。`Cache-Control` に `s-maxage` が付いた成功時の返事だけが対象。使い回した返事には `x-api-source: shared` が付く。ブラウザには保存させない（入口で `no-store` に付け直す。付け直さないとゾーンの設定で4時間保存される）。
 - **オンライン対戦（`/api/rooms/*`）は使い回さない**。使い回す API は `sharedApiKey()` に書いたものだけ。
+
+## リクエスト数を減らす決まり
+
+- サイト内リンクは `next/link` を直接使わず `components/AppLink.tsx` を使う。画面に入ったリンクを全部先読みせず、カーソルを乗せた・押したリンクだけ先読みする。
+- 画像は縮小せず静的ファイルとして直接出す（`next.config.ts` の `images.unoptimized`）。`/_next/image` を通すと Worker のリクエストに数えられる。大きな画像は、先に適切な大きさへ縮めてから置く。
 
 ## 存在しない URL（404）
 

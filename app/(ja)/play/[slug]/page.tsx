@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
 import { PlayPageShell } from "@/components/play/PlayPageShell";
 import { CATEGORY_INDEX_PATH, getRelatedGames, isSolitaireGame, SOLO_CATEGORY_PATH } from "@/lib/categories";

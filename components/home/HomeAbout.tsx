@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { HomeSection } from "@/components/home/HomeSection";
 import { categoryPath } from "@/lib/categories";
 import { SITE_NAME } from "@/lib/site";
