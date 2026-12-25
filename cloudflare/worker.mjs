@@ -1,10 +1,12 @@
 // Cloudflare Workers の入口。無料プランは CPU 時間が 10ms までなので、次のものは Next.js を動かさずに返す（docs/cloudflare.md）。
 // - ビルド時に作ったページ: 静的アセットのファイルをそのまま返す
+//   招待リンク・観戦リンクだけは、送ったときに出る見出しを差し替える
 // - サイトにない URL: 作り置きの 404 ページ
 // - プレイ数・ランキング・稼働状況: 返事を1分だけ使い回す
 import openNext from "../.open-next/worker.js";
 import site from "../.open-next/known-routes.json";
 import { createRouteMatcher, NOT_FOUND_PAGE } from "../lib/known-routes.ts";
+import { invitePreview } from "../lib/invite-preview.ts";
 import { isShareable, pageAssetPath, sharedApiKey, staticPageHeaders, staticPageKind } from "../lib/edge-pages.ts";
 
 const isKnownPath = createRouteMatcher(site);
@@ -40,6 +42,16 @@ async function sharedApi(key, request, env, ctx) {
   return forBrowser(res, "fresh");
 }
 
+/** 招待リンクを送ったときの見出しと説明を差し替える。ページの中身は変えない */
+function withInvitePreview(res, preview) {
+  const set = (content) => ({ element: (el) => void el.setAttribute("content", content) });
+  return new HTMLRewriter()
+    .on('meta[property="og:title"], meta[name="twitter:title"]', set(preview.title))
+    .on('meta[property="og:description"], meta[name="twitter:description"]', set(preview.description))
+    .on('meta[property="og:url"]', set(preview.url))
+    .transform(res);
+}
+
 const worker = {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
@@ -52,7 +64,11 @@ const worker = {
       const kind = staticPages.has(pathname) ? staticPageKind(request) : null;
       if (kind) {
         const body = await pageAsset(pathname, kind, env);
-        if (body) return new Response(head ? null : body, { headers: staticPageHeaders(kind) });
+        if (body) {
+          const res = new Response(head ? null : body, { headers: staticPageHeaders(kind) });
+          const preview = kind === "html" && !head ? invitePreview(request.url, site.inviteTitles) : null;
+          return preview ? withInvitePreview(res, preview) : res;
+        }
       }
       const key = sharedApiKey(request);
       return key ? sharedApi(key, request, env, ctx) : openNext.fetch(request, env, ctx);

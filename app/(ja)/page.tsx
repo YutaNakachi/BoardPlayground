@@ -7,6 +7,7 @@ import { HomeExplore } from "@/components/home/HomeExplore";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeNews } from "@/components/home/HomeNews";
+import { HomeSeasonalFeature } from "@/components/home/HomeSeasonalFeature";
 import { PageContainer } from "@/components/PageContainer";
 import { SiteAnnouncementBar } from "@/components/SiteAnnouncementBar";
 import { MIND_GAME_PATH, SOLO_CATEGORY_PATH, categoryPath } from "@/lib/categories";
@@ -58,6 +59,7 @@ export default async function HomePage() {
       <SiteAnnouncementBar builtOn={builtOn} />
       <PageContainer padding="home">
         <HomeHero playableSlugs={playableSlugs} soloHref={soloHref} />
+        <HomeSeasonalFeature builtOn={builtOn} />
         <HomeDailyRecommendations games={games} builtOn={builtOn} />
         <Link
           href={MIND_GAME_PATH}
