@@ -9,8 +9,6 @@ on:
         description: 通知のテスト（issue を1件開いてすぐ閉じる）
         type: boolean
         default: false
-  push:
-    branches: [stats-backup-and-site-check]
 
 permissions:
   contents: read
@@ -29,5 +27,5 @@ jobs:
           sparse-checkout: scripts
       - run: node scripts/site-check.mjs
         env:
-          GITHUB_TOKEN: ${{ github.event_name != 'push' && github.token || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
           TEST_NOTIFICATION: ${{ inputs.test_notification }}
