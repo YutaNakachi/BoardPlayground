@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
     "check": "npm run typecheck && npm run lint && npm test",
-    "cf:build": "opennextjs-cloudflare build",
+    "cf:build": "opennextjs-cloudflare build && tsx scripts/cf-known-routes.ts",
     "cf:deploy": "opennextjs-cloudflare deploy",
     "cf:upload": "opennextjs-cloudflare upload",
     "cf:preview": "opennextjs-cloudflare preview"

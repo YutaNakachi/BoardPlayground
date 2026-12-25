@@ -8,6 +8,7 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
 | ファイル | 内容 |
 |---|---|
 | `wrangler.jsonc` | Worker の名前・互換日付・静的アセット |
+| `cloudflare/worker.mjs` | Worker の入口。サイトにない URL へ作り置きの 404 ページを返し、それ以外を OpenNext に渡す |
 | `open-next.config.ts` | 作り置き（incremental cache）の設定。ビルド時に作ったページだけを配り、データの作り置きは使わない |
 | `next.config.ts` | `SITE_ENV` をビルド時に埋め込む |
 | `lib/site-env.ts` | 本番サイトかどうか（`isProductionSite()`） |
@@ -22,6 +23,12 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
     - プレイ数・ランキング: 最初はビルド時点の値（`lib/stats/build-counts.ts`）、表示後に `/api/stats/*` から取り直す
     - ビルドには秘密の鍵がないので、ビルド時点のプレイ数は公開中のサイトの `/api/stats/games` から取る。取れないときは最初だけ名前順になる
   - `unstable_cache` は Cloudflare では効かない（毎回取り直す）。Vercel では今までどおり効く
+
+## 存在しない URL（404）
+
+- URL ごとに 404 ページを組み立てると CPU 時間が 27〜336ms かかっていたため、入口で見分けて作り置きの `/page-not-found`（英語は `/en/page-not-found`）を 404 として返す。API と古い静的ファイルは文字だけの 404。
+- サイトにある URL の一覧は `npm run cf:build` の最後に `scripts/cf-known-routes.ts` が Next.js の出力から作る。**ページや API を足しても手での追加は不要**。
+- `generateStaticParams` を使うページは、ビルド時に作った URL だけが「ある」扱いになる。ビルド後に増える URL を出すページでは `generateStaticParams` を使わない。
 
 ## 本番かどうか
 
