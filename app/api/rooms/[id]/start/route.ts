@@ -30,6 +30,7 @@ import {
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
 import { isOnlineGame } from "@/lib/online/types";
 import { parseOpeningSeat } from "@/lib/online/player-count";
+import { isAutomatedBrowser } from "@/lib/stats/automated";
 import { incrementPlayCount } from "@/lib/stats/record-play";
 import {
   authenticateRoomMember,
@@ -255,9 +256,11 @@ export async function POST(request: Request, { params }: Params) {
     );
   }
 
-  const countResult = await incrementPlayCount(db, room.game_slug);
-  if (!countResult.ok) {
-    console.error("[rooms/start] stats", countResult.message);
+  if (!isAutomatedBrowser(request)) {
+    const countResult = await incrementPlayCount(db, room.game_slug);
+    if (!countResult.ok) {
+      console.error("[rooms/start] stats", countResult.message);
+    }
   }
 
   return NextResponse.json({ ok: true });

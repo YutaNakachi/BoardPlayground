@@ -1,5 +1,6 @@
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { getGameBySlug } from "@/lib/games";
+import { isAutomatedBrowser } from "@/lib/stats/automated";
 import { jstToday } from "@/lib/stats/jst-date";
 import { isProductionSite } from "@/lib/site-env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   if (!game || game.status !== "playable") {
     return apiError(API_ERROR.UNKNOWN_GAME, 404);
   }
+
+  if (isAutomatedBrowser(request)) return new Response(null, { status: 204 });
 
   const db = getSupabaseAdmin();
   if (!db) return apiError(API_ERROR.DB_UNAVAILABLE, 503);
