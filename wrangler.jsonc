@@ -7,5 +7,8 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
-  }
+  },
+  // 遊ばれた数のバックアップ（lib/stats/backup.ts）。日本時間の 3:20・4:20・5:20 に動き、その日の分がなければ保存する
+  "kv_namespaces": [{ "binding": "STATS_BACKUP", "id": "c8fc6f032a0e47d482823918382d119c" }],
+  "triggers": { "crons": ["20 18-20 * * *"] }
 }
