@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SIZE, type Player } from "@/lib/play/hasami-shogi";
+import { HasamiShogiPiece } from "./HasamiShogiPiece";
 
 /**
  * はさみ将棋の演出（表示専用。ゲーム状態は変えない）。
@@ -9,7 +10,6 @@ import { SIZE, type Player } from "@/lib/play/hasami-shogi";
  * 盤に重ねた絶対配置のレイヤーで動かす。CPU の手でも同じ演出になる。
  */
 
-const PIECE_SHAPE = "[clip-path:polygon(50%_0,84%_14%,100%_100%,0_100%,16%_14%)]";
 const CORNERS = new Set([0, SIZE - 1, SIZE * (SIZE - 1), SIZE * SIZE - 1]);
 /** 1マスあたりの滑る時間（長い距離ほど少し長く） */
 const SLIDE_BASE_MS = 200;
@@ -141,23 +141,11 @@ function cellStyle(index: number): React.CSSProperties {
   };
 }
 
-/** 盤の駒と同じ見た目 */
-function HasamiPieceFace({ player }: { player: Player }) {
-  return (
-    <span className={`absolute inset-0 grid place-items-center bg-board-line ${PIECE_SHAPE} ${player === 1 ? "rotate-180" : ""}`}>
-      <span className={`absolute inset-px bg-gradient-to-br from-board-kaya-hi to-board-kaya-hi-dark ${PIECE_SHAPE}`} />
-      <span className="relative translate-y-[12%] font-serif text-base font-bold leading-none text-board-ink sm:text-xl">
-        {player === 0 ? "歩" : "と"}
-      </span>
-    </span>
-  );
-}
-
 function Ghost({ player, className = "", style }: { player: Player; className?: string; style?: React.CSSProperties }) {
   return (
     <span className="absolute inset-0 grid place-items-center">
       <span className={`relative h-[78%] w-[72%] drop-shadow-sm ${className}`} style={style}>
-        <HasamiPieceFace player={player} />
+        <HasamiShogiPiece player={player} />
       </span>
     </span>
   );

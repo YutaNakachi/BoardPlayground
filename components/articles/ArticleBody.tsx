@@ -16,6 +16,7 @@ import {
   HEX_STONE_COLORS,
 } from "@/lib/play/hex";
 import { boardFrameClass } from "@/components/play/shared/board-ui";
+import { HasamiShogiPiece } from "@/components/play/hasami-shogi/HasamiShogiPiece";
 import { CardBack, CardFace, CardSlot, fanMarginTop } from "@/components/play/shared/PlayingCardView";
 
 /** 文中の **太字** だけを解釈する */
@@ -163,6 +164,25 @@ function MiniBoard(block: BoardBlock) {
                   <span className={`h-[80%] w-[80%] rounded-full ${playerPieceClasses(c === "x" ? 0 : 1)}`} />
                 ) : c === "*" ? (
                   <span className="text-lg font-black leading-none text-amber-300">★</span>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : look === "shogi" ? (
+        <div className={boardFrameClass("wood", "shrink-0 p-1.5")} role="img" aria-label={caption}>
+          <div className="grid border-l border-t border-board-line" style={grid}>
+            {[...cells].map((c, i) => (
+              <span
+                key={i}
+                className="flex h-8 w-8 items-center justify-center border-b border-r border-board-line/70 bg-gradient-to-br from-board-kaya to-board-kaya-dark sm:h-9 sm:w-9"
+              >
+                {c === "x" || c === "o" ? (
+                  <span className="relative h-[84%] w-[78%] drop-shadow-sm">
+                    <HasamiShogiPiece player={c === "x" ? 0 : 1} />
+                  </span>
+                ) : c === "*" ? (
+                  <span className="text-lg font-black leading-none text-accent-strong">★</span>
                 ) : null}
               </span>
             ))}
