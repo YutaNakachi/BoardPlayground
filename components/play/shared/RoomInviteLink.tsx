@@ -2,6 +2,7 @@
 
 import { useEnglish } from "@/hooks/useEnglish";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { getRegisteredGameBySlug } from "@/lib/games";
 import { roomInvitePath, roomWatchPath } from "@/lib/online/room-invite";
 
 const subscribeNoop = () => () => {};
@@ -26,6 +27,7 @@ export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
   const origin = useSyncExternalStore(subscribeNoop, getOrigin, getServerOrigin);
   const canShare = useSyncExternalStore(subscribeNoop, getCanShare, getServerCanShare);
   const inviteUrl = `${origin}${en ? "/en" : ""}${(spectator ? roomWatchPath : roomInvitePath)(gameSlug, code)}`;
+  const gameName = getRegisteredGameBySlug(gameSlug)?.title ?? "ボードゲーム";
   const label = spectator ? (en ? "Spectator link" : "観戦リンク") : (en ? "Invite link" : "招待リンク");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -59,13 +61,15 @@ export function RoomInviteLink({ gameSlug, code, spectator = false }: Props) {
     try {
       await navigator.share({
         title: spectator ? (en ? "Watch a game at Board Game Park" : "ボドパッ！で対局を観戦") : (en ? "Play at Board Game Park" : "ボドパッ！で対戦しよう"),
-        text: spectator ? (en ? "Watch the game here" : "このリンクから対局を観戦できます") : en ? `Room code: ${code}` : `部屋コード：${code}`,
+        text: spectator
+          ? (en ? "Watch our game here" : `${gameName}の対局を観戦できます`)
+          : (en ? `Let's play! Open the link and enter your name to join. Room code: ${code}` : `${gameName}で対戦しよう！リンクを開いて名前を入れるだけ（無料・登録不要）。部屋コード：${code}`),
         url: inviteUrl,
       });
     } catch {
       // キャンセル時は何もしない
     }
-  }, [code, inviteUrl, spectator, en]);
+  }, [code, inviteUrl, spectator, en, gameName]);
 
   return (
     <div className="mx-auto w-full max-w-sm space-y-2 text-left">

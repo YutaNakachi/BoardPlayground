@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: article.seoTitle,
     description: article.description,
     path: articlePath(article.slug),
+    ...(article.ogImage ? { ogImagePath: `${articlePath(article.slug)}/opengraph-image` } : {}),
   });
 }
 

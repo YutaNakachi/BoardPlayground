@@ -4,6 +4,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { buildKnownRoutes, NOT_FOUND_PAGE } from "../lib/known-routes";
+import { getAllRegisteredGames } from "../lib/games";
+import { gameCopy } from "../lib/i18n/en";
+import { isOnlineGame } from "../lib/online/types";
 import { canServeStatically, nextPageFile, pageAssetPath } from "../lib/edge-pages";
 
 const read = (name: string) => JSON.parse(readFileSync(`.next/${name}`, "utf8"));
@@ -33,5 +36,13 @@ const pages = Object.keys(prerender.routes).filter((path) => {
 for (const page of ["/", ...Object.values(NOT_FOUND_PAGE)]) {
   if (!pages.includes(page)) throw new Error(`${page} を静的アセットへ置けませんでした`);
 }
-writeFileSync(".open-next/known-routes.json", JSON.stringify({ ...known, buildId, pages }));
+/** 招待リンクの見出しに使うゲーム名（lib/invite-preview.ts） */
+const inviteTitles: Record<string, string> = {};
+for (const { slug, title } of getAllRegisteredGames().filter((game) => isOnlineGame(game.slug))) {
+  const english = gameCopy[slug]?.[0];
+  if (pages.includes(`/play/${slug}`)) inviteTitles[`/play/${slug}`] = title;
+  if (english && pages.includes(`/en/play/${slug}`)) inviteTitles[`/en/play/${slug}`] = english;
+}
+if (!inviteTitles["/play/gomoku"]) throw new Error("招待リンクの見出しに使うゲーム名を作れませんでした");
+writeFileSync(".open-next/known-routes.json", JSON.stringify({ ...known, buildId, pages, inviteTitles }));
 console.log(`known-routes: ${known.paths.length} paths, ${known.patterns.length} patterns, ${pages.length} static pages`);
