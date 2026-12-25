@@ -8,7 +8,8 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
 | ファイル | 内容 |
 |---|---|
 | `wrangler.jsonc` | Worker の名前・互換日付・静的アセット |
-| `cloudflare/worker.mjs` | Worker の入口。サイトにない URL へ作り置きの 404 ページを返し、それ以外を OpenNext に渡す |
+| `cloudflare/worker.mjs` | Worker の入口。作り置きのページ・404・使い回せる API を Next.js を動かさずに返し、それ以外を OpenNext に渡す |
+| `lib/edge-pages.ts` | 入口でそのまま返すもの・使い回すものの判定 |
 | `open-next.config.ts` | 作り置き（incremental cache）の設定。ビルド時に作ったページだけを配り、データの作り置きは使わない |
 | `next.config.ts` | `SITE_ENV` をビルド時に埋め込む |
 | `lib/site-env.ts` | 本番サイトかどうか（`isProductionSite()`） |
@@ -22,7 +23,15 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
     - 日付（今日のおすすめ・お知らせの掲載日）: `hooks/useJstToday.ts`
     - プレイ数・ランキング: 最初はビルド時点の値（`lib/stats/build-counts.ts`）、表示後に `/api/stats/*` から取り直す
     - ビルドには秘密の鍵がないので、ビルド時点のプレイ数は公開中のサイトの `/api/stats/games` から取る。取れないときは最初だけ名前順になる
-  - `unstable_cache` は Cloudflare では効かない（毎回取り直す）。Vercel では今までどおり効く
+  - `unstable_cache` は Cloudflare では効かない。プレイ数などは入口で使い回す（下の「入口でそのまま返すもの」）。Vercel では今までどおり効く
+
+## 入口でそのまま返すもの
+
+CPU 時間を減らすため、`cloudflare/worker.mjs` が Next.js を動かさずに返す。
+
+- **ビルド時に作ったページ**: `npm run cf:build` の最後に `scripts/cf-known-routes.ts` が HTML と RSC（サイト内の移動・先読み用）を静的アセットの `/cdn-cgi/_pages/` へ置く。応答に `x-page-source: static` が付く。特別なヘッダーや状態を持つページは対象にせず、OpenNext が返す。
+- **プレイ数・ランキング・稼働状況**（`/api/stats/games`・`/api/stats/ranking`・`/api/status`）: 返事を Cloudflare の拠点ごとに1分使い回す。`Cache-Control` に `s-maxage` が付いた成功時の返事だけが対象。使い回した返事には `cf-cache-status: HIT` が付く。
+- **オンライン対戦（`/api/rooms/*`）は使い回さない**。使い回す API は `sharedApiKey()` に書いたものだけ。
 
 ## 存在しない URL（404）
 
