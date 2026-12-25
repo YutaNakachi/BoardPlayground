@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { unstable_cache } from "next/cache";
-import { connection } from "next/server";
 import { GameCatalog } from "@/components/GameCatalog";
 import { HomeAbout } from "@/components/home/HomeAbout";
 import { HomeDailyRecommendations } from "@/components/home/HomeDailyRecommendations";
@@ -12,8 +10,8 @@ import { HomeNews } from "@/components/home/HomeNews";
 import { PageContainer } from "@/components/PageContainer";
 import { SiteAnnouncementBar } from "@/components/SiteAnnouncementBar";
 import { MIND_GAME_PATH, SOLO_CATEGORY_PATH, categoryPath } from "@/lib/categories";
-import { getHomeRecommendations } from "@/lib/home-recommendation";
-import { fetchGameCounts } from "@/lib/stats/game-counts";
+import { getBuildCounts } from "@/lib/stats/build-counts";
+import { jstToday } from "@/lib/stats/jst-date";
 import { getAllGames } from "@/lib/games";
 import { SITE_NAME } from "@/lib/site";
 import { homePaths, localizedAlternates } from "@/lib/i18n";
@@ -21,9 +19,8 @@ import { homePaths, localizedAlternates } from "@/lib/i18n";
 const HOME_DESCRIPTION =
   "無料・登録不要でブラウザからすぐ遊べるボードゲームの遊び場。リバーシや五目並べなどのクラシックゲームとオリジナルゲームを、友だちとのオンライン対戦やCPU対戦で。スマホでも遊べます。";
 
-const fetchHomeGameCounts = unstable_cache(fetchGameCounts, ["home-game-counts"], {
-  revalidate: 60,
-});
+/** ビルド時に作る。日付とプレイ数で変わる部分は、表示後にブラウザ側で最新にする（docs/cloudflare.md） */
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   alternates: localizedAlternates("ja", homePaths),
@@ -45,10 +42,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  // 日付をビルド時に固定せず、リクエスト時の日本時間でおすすめを選ぶ。
-  await connection();
+  const builtOn = jstToday();
   const games = getAllGames();
-  const recommendations = getHomeRecommendations(games);
   const playableGames = games.filter((game) => game.status === "playable");
   const playableSlugs = playableGames.map((game) => game.slug);
   const soloHref = playableGames.some((game) => game.playersMax === 1)
@@ -56,14 +51,14 @@ export default async function HomePage() {
     : playableGames.some((game) => game.cpu)
       ? categoryPath("cpu")
       : undefined;
-  const { counts: initialPlayCounts } = await fetchHomeGameCounts();
+  const initialPlayCounts = await getBuildCounts();
 
   return (
     <>
-      <SiteAnnouncementBar />
+      <SiteAnnouncementBar builtOn={builtOn} />
       <PageContainer padding="home">
         <HomeHero playableSlugs={playableSlugs} soloHref={soloHref} />
-        <HomeDailyRecommendations recommendations={recommendations} />
+        <HomeDailyRecommendations games={games} builtOn={builtOn} />
         <Link
           href={MIND_GAME_PATH}
           className="mb-6 flex min-h-11 items-center gap-3 rounded-2xl border border-accent/40 bg-gradient-to-r from-accent/10 to-surface-raised px-4 py-3 hover:border-accent sm:mb-8 sm:px-6"
@@ -78,7 +73,7 @@ export default async function HomePage() {
         <div className="mt-16 space-y-12 border-t border-surface-border pt-12 sm:mt-20 sm:space-y-14">
           <HomeAbout />
           <HomeExplore />
-          <HomeNews />
+          <HomeNews builtOn={builtOn} />
           <HomeFaq />
         </div>
       </PageContainer>
