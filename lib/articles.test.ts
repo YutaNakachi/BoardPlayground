@@ -61,3 +61,4 @@ assert.equal(getStrategyArticleForGame("gravity-four")?.slug, "gravity-four-stra
 assert.equal(getStrategyArticleForGame("mancala")?.slug, "mancala-strategy");
 assert.equal(getStrategyArticleForGame("hex")?.slug, "hex-strategy");
 assert.equal(getStrategyArticleForGame("klondike")?.slug, "klondike-strategy");
+assert.equal(getStrategyArticleForGame("hasami-shogi")?.slug, "hasami-shogi-strategy");

@@ -35,6 +35,7 @@ import {
   isHasamiFxTarget,
   useHasamiShogiFx,
 } from "@/components/play/hasami-shogi/HasamiShogiFx";
+import { HasamiShogiPiece } from "@/components/play/hasami-shogi/HasamiShogiPiece";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { useOnlineFirstPlayer } from "@/hooks/useOnlineFirstPlayer";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
@@ -60,8 +61,6 @@ import {
   type Player,
 } from "@/lib/play/hasami-shogi";
 import { usePieceMoveSfx } from "@/hooks/useSfx";
-
-const PIECE_SHAPE = "[clip-path:polygon(50%_0,84%_14%,100%_100%,0_100%,16%_14%)]";
 
 const REASONS = {
   "capture-lead": "取った駒の差が5枚以上になりました。",
@@ -402,16 +401,7 @@ export function HasamiShogiGame() {
                         aria-hidden
                         className={`pointer-events-none relative h-[78%] w-[72%] drop-shadow-sm ${justMoved && !fx ? PIECE_IN_CLASS : ""} ${animating ? "opacity-0" : ""}`}
                       >
-                        <span
-                          className={`absolute inset-0 grid place-items-center bg-board-line ${PIECE_SHAPE} ${piece === 1 ? "rotate-180" : ""}`}
-                        >
-                          <span
-                            className={`absolute inset-px bg-gradient-to-br from-board-kaya-hi to-board-kaya-hi-dark ${PIECE_SHAPE}`}
-                          />
-                          <span className="relative translate-y-[12%] font-serif text-base font-bold leading-none text-board-ink sm:text-xl">
-                            {en ? (piece === 0 ? "A" : "B") : (piece === 0 ? "歩" : "と")}
-                          </span>
-                        </span>
+                        <HasamiShogiPiece player={piece} label={en ? (piece === 0 ? "A" : "B") : undefined} />
                       </span>
                     ) : target ? (
                       <span
