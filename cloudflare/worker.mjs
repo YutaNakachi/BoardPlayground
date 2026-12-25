@@ -3,14 +3,16 @@
 //   招待リンク・観戦リンクだけは、送ったときに出る見出しを差し替える
 // - サイトにない URL: 作り置きの 404 ページ
 // - プレイ数・ランキング・稼働状況: 返事を1分だけ使い回す
-// 毎日の定期実行で、遊ばれた数のバックアップも保存する。
+// 定期実行で、遊ばれた数のバックアップ（毎日）とサイトの確認（30分ごと）もする。
 import openNext from "../.open-next/worker.js";
 import site from "../.open-next/known-routes.json";
 import { createRouteMatcher, NOT_FOUND_PAGE } from "../lib/known-routes.ts";
 import { invitePreview } from "../lib/invite-preview.ts";
 import { isShareable, pageAssetPath, sharedApiKey, staticPageHeaders, staticPageKind } from "../lib/edge-pages.ts";
+import { checkAndAlert } from "../lib/site-alert.ts";
 import { backupStatus, runBackup } from "../lib/stats/backup.ts";
 
+const BACKUP_CRON = "20 18-20 * * *";
 const isKnownPath = createRouteMatcher(site);
 const staticPages = new Set(site.pages);
 const NOT_FOUND_HEADERS = { "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate" };
@@ -55,7 +57,12 @@ function withInvitePreview(res, preview) {
 }
 
 const worker = {
-  async scheduled(_event, env) {
+  async scheduled(event, env) {
+    if (event.cron !== BACKUP_CRON) {
+      const mail = { apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM_EMAIL, to: env.CONTACT_TO_EMAIL };
+      console.log(`site check: ${await checkAndAlert(env.STATS_BACKUP, mail)}`);
+      return;
+    }
     const result = await runBackup(env.STATS_BACKUP, { url: env.NEXT_PUBLIC_SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY });
     console.log(`stats backup: ${result}`);
   },

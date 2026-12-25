@@ -55,13 +55,19 @@ npx tsx --env-file=.env.local scripts/restore-stats-backup.ts backup.json --appl
 
 ## 止まったときの通知
 
-GitHub Actions の「サイトの確認」（`.github/workflows/site-check.yml`）が、約30分ごとに Cloudflare の外からサイトを確かめる（`scripts/site-check.mjs`）。
+2か所から確かめる。見るものは同じ（`lib/site-check.mjs`）。
+
+| 確かめる場所 | 間隔 | 知らせ方 |
+|---|---|---|
+| Cloudflare の定期実行（`lib/site-alert.ts`） | 30分ごと | お問い合わせと同じ Resend で、`CONTACT_TO_EMAIL` にメールを送る。直ったときも送る |
+| GitHub Actions の「サイトの確認」（`.github/workflows/site-check.yml`、`scripts/site-check.mjs`） | 不定期 | issue を開いてオーナーを担当者にする（GitHub からメールが届く）。直ると自動で閉じる |
+
+GitHub の定期実行は30分ごとの設定でも何時間も飛ばされるため（2026-12-26 確認）、主に使うのは Cloudflare 側。GitHub 側は、Cloudflare ごと止まったときのために残す。
 
 - 見るもの: トップページ、遊ぶページ、オンライン対戦のデータベース、遊ばれた数、バックアップ。
-- 30秒おきに3回続けて失敗したら、issue を開いてオーナーを担当者にする（GitHub からメールが届く）。直ると自動で閉じる。
-- 混み合うと GitHub 側の開始が遅れることがある。
+- 30秒おきに3回続けて失敗したら知らせる。止まっている間に知らせるのは1回だけ（Cloudflare 側は KV の `site-alert` に記録する）。
 - 公開リポジトリでは、60日間リポジトリに動きがないと定期実行が止まる。止まったら Actions の画面で有効に戻す。
-- 通知のテスト: Actions →「サイトの確認」→ Run workflow で「通知のテスト」にチェックを入れる。
+- GitHub 側の通知のテスト: Actions →「サイトの確認」→ Run workflow で「通知のテスト」にチェックを入れる。
 
 ## リクエスト数を減らす決まり
 
