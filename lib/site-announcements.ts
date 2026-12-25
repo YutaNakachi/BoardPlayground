@@ -21,6 +21,11 @@ function toJstDateString(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** 日本時間の日付（YYYY-MM-DD）を、掲載判定に渡す Date にする */
+export function jstDateToDate(date: string): Date {
+  return new Date(`${date}T00:00:00+09:00`);
+}
+
 function isWithinRange(
   item: SiteAnnouncement,
   todayJst: string,

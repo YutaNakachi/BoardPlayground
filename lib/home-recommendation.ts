@@ -1,5 +1,4 @@
 import type { GameMeta } from "@/lib/games";
-import { jstToday } from "@/lib/stats/jst-date";
 
 const RECOMMENDATION_GROUPS = [
   {
@@ -32,8 +31,9 @@ export type HomeRecommendation = {
   reason: string;
 };
 
-export function getHomeRecommendations(games: readonly GameMeta[]): HomeRecommendation[] {
-  const day = Math.floor(Date.parse(jstToday()) / 86_400_000);
+/** today は日本時間の日付（YYYY-MM-DD）。日替わりで1本ずつ選ぶ */
+export function getHomeRecommendations(games: readonly GameMeta[], today: string): HomeRecommendation[] {
+  const day = Math.floor(Date.parse(today) / 86_400_000);
   const playable = new Map(games.filter((game) => game.listed && game.status === "playable")
     .map((game) => [game.slug, game]));
 

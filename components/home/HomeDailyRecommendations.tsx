@@ -1,11 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { getGameCatalogCover } from "@/components/game-art/GameCardArt";
-import type { HomeRecommendation } from "@/lib/home-recommendation";
+import { useJstToday } from "@/hooks/useJstToday";
+import type { GameMeta } from "@/lib/games";
+import { getHomeRecommendations } from "@/lib/home-recommendation";
 
-export function HomeDailyRecommendations({ recommendations }: {
-  recommendations: readonly HomeRecommendation[];
+export function HomeDailyRecommendations({ games, builtOn }: {
+  games: readonly GameMeta[];
+  builtOn: string;
 }) {
+  const recommendations = getHomeRecommendations(games, useJstToday(builtOn));
   if (recommendations.length === 0) return null;
 
   return (

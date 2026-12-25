@@ -1,13 +1,20 @@
+"use client";
+
+import { useMemo } from "react";
 import Link from "next/link";
 import { AnnouncementDismissible } from "@/components/AnnouncementDismissible";
 import { AnnouncementRotator } from "@/components/AnnouncementRotator";
+import { useJstToday } from "@/hooks/useJstToday";
 import { SITE_CONTAINER_CLASS } from "@/lib/site-layout";
-import { NEWS_PATH, getActiveAnnouncements } from "@/lib/site-announcements";
+import { NEWS_PATH, getActiveAnnouncements, jstDateToDate } from "@/lib/site-announcements";
 
-export function SiteAnnouncementBar() {
-  const items = getActiveAnnouncements();
+export function SiteAnnouncementBar({ builtOn }: { builtOn: string }) {
+  const today = useJstToday(builtOn);
+  const { items, ids } = useMemo(() => {
+    const items = getActiveAnnouncements(jstDateToDate(today));
+    return { items, ids: items.map((item) => item.id) };
+  }, [today]);
   if (items.length === 0) return null;
-  const ids = items.map((item) => item.id);
 
   return (
     <AnnouncementDismissible

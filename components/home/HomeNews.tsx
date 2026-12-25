@@ -1,18 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { HomeSection } from "@/components/home/HomeSection";
+import { useJstToday } from "@/hooks/useJstToday";
 import {
   NEWS_PATH,
   formatAnnouncementDisplayDate,
   formatAnnouncementLine,
   getPublishedAnnouncements,
+  jstDateToDate,
   newsItemPath,
 } from "@/lib/site-announcements";
 
 const HOME_NEWS_COUNT = 3;
 
 /** トップの「新着・お知らせ」。最新3件を /news の各項目へリンクする */
-export function HomeNews() {
-  const items = getPublishedAnnouncements().slice(0, HOME_NEWS_COUNT);
+export function HomeNews({ builtOn }: { builtOn: string }) {
+  const items = getPublishedAnnouncements(jstDateToDate(useJstToday(builtOn))).slice(0, HOME_NEWS_COUNT);
   if (items.length === 0) return null;
 
   return (

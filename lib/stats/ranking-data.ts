@@ -61,6 +61,13 @@ export function aggregateListedPeriodRanking(
     }));
 }
 
+/** 合計プレイ数から全期間のランキングを作る（ビルド時に作るページ用） */
+export function rankingFromCounts(counts: Readonly<Record<string, number>>): RankingEntry[] {
+  const { slugToTitle, listedSlugs } = listedSlugTitleMap();
+  const rows = Object.entries(counts).map(([game_slug, play_count]) => ({ game_slug, play_count }));
+  return aggregateListedPeriodRanking(rows, listedSlugs, slugToTitle);
+}
+
 export async function fetchRanking(period: RankingPeriod): Promise<RankingEntry[]> {
   const { slugToTitle, listedSlugs, listedSlugList } = listedSlugTitleMap();
 
