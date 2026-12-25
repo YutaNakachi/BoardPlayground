@@ -20,4 +20,4 @@ alwaysApply: false
 - 既存市販ゲームのルール再現
 
 公開 URL: https://bodopa.com（手順: docs/production-domain.md）
-`main` に入ると Vercel が自動デプロイする。
+`main` に入ると Cloudflare Workers が自動デプロイする（docs/cloudflare.md）。

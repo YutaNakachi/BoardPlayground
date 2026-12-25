@@ -31,9 +31,8 @@ npm run dev
 
 ## 公開
 
-- 本番: https://bodopa.com（正規 URL。DNS・Vercel・Resend・Search Console は [docs/production-domain.md](docs/production-domain.md)）
+- 本番: https://bodopa.com（正規 URL。Cloudflare Workers で公開: [docs/cloudflare.md](docs/cloudflare.md)。メール・Search Console: [docs/production-domain.md](docs/production-domain.md)）
 - GitHub: https://github.com/YutaNakachi/BoardPlayground
-- Vercel: [このリポジトリをインポート](https://vercel.com/new/clone?repository-url=https://github.com/YutaNakachi/BoardPlayground)（Framework Preset は Next.js が自動検出）
 
 ### 環境変数（Supabase・オンライン対戦・統計）
 
@@ -54,8 +53,8 @@ npm run dev
    - **CLI（推奨）**: `SUPABASE_DB_URL` を設定して `npm run db:migrate`
    - **手動**: SQL Editor で `supabase/migrations/` 内の SQL を番号順に実行
    - 適用確認・GRANT: [docs/cloud-agent-supabase.md](docs/cloud-agent-supabase.md)（`npm run db:check` / `007_explicit_grants.sql`）
-3. Vercel の **Settings → Environment Variables** に `.env.example` の3変数を追加（Production / Preview / Development すべて）
-4. **Redeploy** して反映（環境変数追加後は再デプロイが必要）
+3. Cloudflare の Worker の Secrets に `.env.example` の3変数を追加。`NEXT_PUBLIC_*` の2つは Workers Builds のビルド用変数にも入れる（[docs/cloudflare.md](docs/cloudflare.md)）
+4. デプロイし直して反映
 5. 動作確認: `https://<your-domain>/api/status` が `{ "stats": true, "online": true }` を返すこと
 
 未設定のときはローカルプレイのみ利用でき、オンラインタブとプレイ回数は非表示になります。
@@ -72,7 +71,7 @@ npm run dev
 | `RESEND_FROM_EMAIL` | Resend で検証済みの送信元アドレス |
 | `CONTACT_TO_EMAIL` | 問い合わせの受信先（サーバー専用・リポジトリにコミットしない） |
 
-Vercel の **Settings → Environment Variables**（Production）に上記を追加し、Redeploy してください。未設定の場合は `/contact` で受付不可の表示になります。`RESEND_FROM_EMAIL` は Resend で認証したドメインのアドレス（例: `noreply@bodopa.com`）。`CONTACT_TO_EMAIL` は Secret にし、README や PR に書かない。
+Cloudflare の Worker の Secrets に上記を追加し、デプロイしてください。未設定の場合は `/contact` で受付不可の表示になります。`RESEND_FROM_EMAIL` は Resend で認証したドメインのアドレス（例: `noreply@bodopa.com`）。`CONTACT_TO_EMAIL` は Secret にし、README や PR に書かない。
 
 ドメイン認証・本番切り替えの手順: [docs/production-domain.md](docs/production-domain.md)。
 

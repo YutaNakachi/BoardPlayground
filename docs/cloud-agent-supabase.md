@@ -6,7 +6,7 @@ Cloud Agent が Supabase のマイグレーション実行・オンライン機�
 
 ### 1. Cloud Agent 環境にシークレットを追加
 
-[Cloud Agent 環境設定](https://cursor.com/dashboard/cloud-agents/environments) で、このリポジトリ用環境に以下を登録します（Vercel と同じ値で OK）。
+[Cloud Agent 環境設定](https://cursor.com/dashboard/cloud-agents/environments) で、このリポジトリ用環境に以下を登録します（本番と同じ値で OK）。
 
 | シークレット名 | 取得場所 |
 |----------------|----------|
@@ -66,7 +66,7 @@ npx supabase@2.58.3 migration list --db-url "$SUPABASE_DB_URL"
 
 Cloud Agent では環境シークレットに `SUPABASE_DB_URL` が入っているので `npm run db:migrations` が使える。
 
-### 2. アプリ経由（Vercel 本番）
+### 2. アプリ経由（本番）
 
 デプロイ済みで環境変数が入っている場合:
 

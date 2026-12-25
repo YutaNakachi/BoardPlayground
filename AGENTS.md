@@ -145,12 +145,14 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - 余白はヘッダー・フッター・本文とも `lib/site-layout.ts` の `SITE_GUTTER_CLASS` / `SITE_CONTAINER_CLASS`
 - モバイル（375px）でもプレイ可能なレイアウト
 
-## デプロイ（Vercel）
+## デプロイ（Cloudflare Workers）
 
-- 自動デプロイは **`main`（本番）と `preview/` で始まるブランチ（プレビュー）だけ**（`vercel.json` の `git.deploymentEnabled`）。無料枠のデプロイ回数上限に達したため（2026-12-01）。
-- 通常の作業ブランチはデプロイされない。コードのチェックは GitHub Actions（`.github/workflows/ci.yml`：typecheck・lint・test）で行う。
-- 画面をプレビュー URL で見せたいときだけ、`preview/xxx` ブランチを作って push する。
-- **main へのマージはまとめて行う**（main への push＝本番デプロイ1回）。PR が複数あるときは、統合用ブランチ（例: `batch/YYYYMMDD-内容`）に各 PR をマージして CI を通し、main へは統合ブランチの PR を1回だけマージする。個別 PR は統合後に「#NNN で main に統合」とコメントして閉じる。1日に main へ何度もマージしてデプロイ上限（24時間で100回）に達したため（2026-12-01）。
+- 本番 https://bodopa.com は **Cloudflare Workers**（2026-12-25 に Vercel から移行）。`main` への push で Workers Builds が自動でデプロイする。設定・上限・戻し方は `docs/cloudflare.md`。
+- Vercel は戻すときの控えとして当面残す。`main` への push では Vercel にもデプロイされる（bodopa.com には出ない）。`www` から bodopa.com への転送はまだ Vercel が担当している。
+- 通常の作業ブランチはデプロイされない（Cloudflare はプレビュービルドをオフ、Vercel は `vercel.json` の `git.deploymentEnabled`）。コードのチェックは GitHub Actions（`.github/workflows/ci.yml`：typecheck・lint・test）で行う。
+- 画面をプレビュー URL で見せたいときだけ、`preview/xxx` ブランチを作って push する（Vercel のプレビュー。Vercel を止めるまでの間）。
+- **ページはできるだけビルド時に作る**。無料プランは1リクエストあたりの CPU 時間の上限が 10ms で、開かれるたびに作るページは超えやすい。`revalidate` と `unstable_cache` は Cloudflare では効かない。
+- **main へのマージはまとめて行う**（main への push＝本番デプロイ1回）。PR が複数あるときは、統合用ブランチ（例: `batch/YYYYMMDD-内容`）に各 PR をマージして CI を通し、main へは統合ブランチの PR を1回だけマージする。個別 PR は統合後に「#NNN で main に統合」とコメントして閉じる。1日に main へ何度もマージして Vercel のデプロイ上限（24時間で100回）に達したため（2026-12-01）。
 
 ## Agent の分け方
 

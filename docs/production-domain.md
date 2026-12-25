@@ -2,11 +2,11 @@
 
 本番の正規 URL は **apex** の `https://bodopa.com`（`lib/site.ts` の `SITE_URL`）。`www` は 301 で apex に寄せる。
 
-機密情報（`RESEND_API_KEY`・`CONTACT_TO_EMAIL`・受信用 Gmail など）は **Vercel の Secret のみ**。リポジトリ・PR 本文・チャットに平文で書かない。
+機密情報（`RESEND_API_KEY`・`CONTACT_TO_EMAIL`・受信用 Gmail など）は **Worker の Secrets のみ**（控えの Vercel にも同じ値がある）。リポジトリ・PR 本文・チャットに平文で書かない。
 
 ## 進行順序
 
-1. Vercel にドメイン接続（このドキュメント「Vercel + Cloudflare DNS」）
+1. Worker にドメイン接続（このドキュメント「ドメイン（Cloudflare）」）
 2. デプロイ後、`https://bodopa.com` と sitemap / robots を確認
 3. Resend で `bodopa.com` を認証し、本番 From に切り替え（「Resend」）
 4. 本番 `/contact` で運営宛送信を手動テスト
@@ -15,21 +15,9 @@
 
 ---
 
-## Vercel + Cloudflare DNS
+## ドメイン（Cloudflare）
 
-### Vercel
-
-- [ ] プロジェクト **Settings → Domains** で `bodopa.com` と `www.bodopa.com` を追加
-- [ ] 表示された DNS レコードを Cloudflare に入れる（下記）
-- [ ] **Production** のプライマリドメインを `bodopa.com` にする
-- [ ] `www.bodopa.com` を **Redirect to `bodopa.com`（301）** に設定
-- [ ] 最新の `main`（または Production ブランチ）を **Redeploy**
-
-### Cloudflare（DNS）
-
-1. **Websites** → `bodopa.com` → **DNS** → **Records**
-2. Vercel が指示するレコードを追加（例: apex 用 `A`、www 用 `CNAME` → `cname.vercel-dns.com`）。Vercel 画面の値が正。古いプレースホルダと重複する行は整理する。
-3. 初回は **Proxy status: DNS only（灰色の雲）** 推奨。Vercel で Valid になったら、必要に応じて Cloudflare プロキシを検討（Vercel 公式の Cloudflare 連携手順に従う）。
+2026-12-25 に Vercel から Cloudflare Workers へ切り替え済み。DNS・https・`www` の設定、上限、Vercel への戻し方は [cloudflare.md](cloudflare.md)。
 
 ### 確認
 
@@ -39,7 +27,7 @@
 - [ ] `https://bodopa.com/robots.txt` の `Sitemap:` が `https://bodopa.com/sitemap.xml`
 - [ ] `https://bodopa.com/api/status` が期待どおり（Supabase 設定済みの場合）
 
-`board-playground.vercel.app` は Preview 用として残してもよい。Search Console には **bodopa.com のみ**登録する。
+`board-playground.vercel.app` は Vercel を止めるまでの控え。Search Console には **bodopa.com のみ**登録する。
 
 ---
 
@@ -49,8 +37,8 @@
 
 | 役割 | アドレス | 設定場所 |
 |------|----------|----------|
-| サイトからの送信 From | `noreply@bodopa.com` | Vercel `RESEND_FROM_EMAIL` + Resend ドメイン認証 |
-| お問い合わせ通知の届け先 To | `contact@bodopa.com` | Vercel `CONTACT_TO_EMAIL` + Cloudflare Email Routing |
+| サイトからの送信 From | `noreply@bodopa.com` | Worker の Secret `RESEND_FROM_EMAIL` + Resend ドメイン認証 |
+| お問い合わせ通知の届け先 To | `contact@bodopa.com` | Worker の Secret `CONTACT_TO_EMAIL` + Cloudflare Email Routing |
 | お客への返信時の From | `contact@bodopa.com` | Gmail「別のアドレスとして送信」（Resend とは別経路） |
 
 メールの流れ: フォーム → Resend が **From: noreply@** / **To: contact@** / **Reply-To: お客** で運営に通知 → 運営が Gmail で返信（**From: contact@**）→ お客に届く。
@@ -66,7 +54,7 @@
 1. [Resend](https://resend.com/) にログイン
 2. **API Keys** → **Create API Key**
 3. 名前例: `boardplayground-production`、Permission: **Sending access**（ドメイン限定でも可）
-4. 表示されたキーは **一度だけ**コピー → 次の Vercel 設定へ（チャット・Git に貼らない）
+4. 表示されたキーは **一度だけ**コピー → 次の Worker の Secrets へ（チャット・Git に貼らない）
 
 ### 2. Resend でドメイン追加
 
@@ -101,9 +89,9 @@ Resend が示す各行を追加する（典型的には次のような種類。*
 - **API Keys**: 既存キーが有効なら作り直し不要。漏洩時のみローテーション。
 - Resend は **`contact@` の受信はしない**（受信は Cloudflare Email Routing → Gmail）。
 
-### 5. Vercel Environment Variables（Production）
+### 5. Worker の Secrets
 
-**Settings → Environment Variables**。Preview / Development は空でもよい（本番だけ有効にする運用で可）。
+Cloudflare → **Workers & Pages** → `board-playground` → **Settings → Variables and Secrets**。3つとも Secret で登録する。
 
 | 変数 | 種別 | 内容 |
 |------|------|------|
@@ -112,7 +100,7 @@ Resend が示す各行を追加する（典型的には次のような種類。*
 | `CONTACT_TO_EMAIL` | **Sensitive** | `contact@bodopa.com`（Cloudflare で受信設定後に有効） |
 
 - [ ] 以前 `onboarding@resend.dev` を使っていた場合は **Production の `RESEND_FROM_EMAIL` を差し替え**
-- [ ] **Deployments** → 最新 Production → **Redeploy**（環境変数だけ変えた場合も必須）
+- [ ] 変更をデプロイする（画面で保存するときに **Deploy** を選ぶ）
 
 ### 6. 手動テスト（本番）
 
@@ -127,8 +115,8 @@ Resend が示す各行を追加する（典型的には次のような種類。*
 
 | 症状 | 確認 |
 |------|------|
-| フォームが「受け付けられません」 | Production の 3 変数が揃っているか、Redeploy 済みか |
-| 送信失敗（503） | Vercel **Functions** ログの `contact notify failed`、Resend が Verified か、From が認証ドメインか |
+| フォームが「受け付けられません」 | Worker の Secrets に3つとも揃っているか、デプロイ済みか |
+| 送信失敗（503） | Worker の **Logs** の `contact notify failed`、Resend が Verified か、From が認証ドメインか |
 | 届かない | 迷惑メール、Gmail のフィルタ、`CONTACT_TO_EMAIL` の typo |
 | Domain が Verified にならない | Cloudflare の Name が Resend と完全一致か、プロキシ、反映待ち |
 
@@ -151,7 +139,7 @@ Resend 用の DKIM/SPF と MX（Email Routing）は **別レコード**として
 **A. 転送メールを Gmail で受け取る**
 
 - Email Routing の Verify 後、フォーム通知は Gmail に届く（To 表示は `contact@bodopa.com` 経由の転送）
-- 届かない場合: 迷惑メール、Routing のルール、Vercel の `CONTACT_TO_EMAIL` の typo
+- 届かない場合: 迷惑メール、Routing のルール、Worker の `CONTACT_TO_EMAIL` の typo
 
 **B. 返信時の From を contact@ にする（推奨）**
 
