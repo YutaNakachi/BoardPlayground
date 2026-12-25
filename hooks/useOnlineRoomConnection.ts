@@ -232,6 +232,11 @@ export function useOnlineRoomConnection({
     };
   }, [phase, roomId, realtimeReady, hidden, refreshRoom]);
 
+  /** 自分の接続が生きていて、相手だけがいない */
+  const opponentAway =
+    phase === "playing" && realtimeReady && presence?.roomId === roomId && mySeat >= 0 &&
+    disconnectedSeats(room?.players.map((p) => p.seatIndex) ?? [], presence?.seats ?? [], mySeat).length > 0;
+
   // 相手の接続切れ（Presence から一定時間消えた）を TurnBanner の notice に出す
   const rosterSeatsKey = room?.players.map((p) => p.seatIndex).join(",") ?? "";
   // 別の部屋の Presence は使わない
@@ -274,5 +279,5 @@ export function useOnlineRoomConnection({
     };
   }, [roomId, refreshRoom]);
 
-  return { clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions };
+  return { opponentAway, clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions };
 }

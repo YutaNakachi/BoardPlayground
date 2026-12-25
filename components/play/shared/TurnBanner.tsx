@@ -7,6 +7,11 @@ import { useSearchParams } from "next/navigation";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
 import { useSfxOnRise } from "@/hooks/useSfx";
+import {
+  getOnlineMatchControl,
+  getServerOnlineMatchControl,
+  subscribeOnlineMatchControl,
+} from "@/lib/online/match-control";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
   getOnlineConnectionNotice,
@@ -61,6 +66,13 @@ export function TurnBanner({
   const style = getPlayerTurnStyle(playerIndex);
   const hasSubtitle = Boolean(stats || action || notice);
   const isCpuTurn = playerLabel === "CPU";
+  // 投了などで途中終了したら、結果は OnlineMatchFrame が出すので手番は隠す
+  const endedEarly = useSyncExternalStore(
+    subscribeOnlineMatchControl,
+    () => Boolean(getOnlineMatchControl()?.ended),
+    () => Boolean(getServerOnlineMatchControl())
+  );
+  if (endedEarly) return null;
 
   return (
     <div

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/AppLink";
 import { notFound } from "next/navigation";
+import { OnlineMatchFrame } from "@/components/play/shared/OnlineMatchFrame";
 import { PlayPageShell } from "@/components/play/PlayPageShell";
 import { CATEGORY_INDEX_PATH, getRelatedGames, isSolitaireGame, SOLO_CATEGORY_PATH } from "@/lib/categories";
 import { loadGameRules } from "@/lib/game-rules";
@@ -44,7 +45,7 @@ export default async function PlayPage({ params }: Props) {
   return (
     <PlayPageShell game={game} rules={rules}>
       {Play ? (
-        <Play />
+        <OnlineMatchFrame><Play /></OnlineMatchFrame>
       ) : (
         <p className="text-fg-muted">このゲームのプレイ実装は準備中です。</p>
       )}

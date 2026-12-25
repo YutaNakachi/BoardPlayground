@@ -1,3 +1,4 @@
+import type { ForfeitKind } from "./forfeit";
 import type { MovePayload } from "./moves";
 import { MOVE_CONFLICT_NOTICE } from "./move-sync";
 import { getOrCreatePlayerId } from "./player-id";
@@ -223,6 +224,24 @@ export async function leaveRoom(roomId: string, playerToken: string, roundId: st
     throw new Error(err.error ?? "退出できませんでした");
   }
   removeRoomToken(roomId, playerToken);
+}
+
+export async function forfeitRoomMatch(
+  roomId: string,
+  playerToken: string,
+  roundId: string,
+  kind: ForfeitKind
+): Promise<void> {
+  const res = await fetch(`/api/rooms/${roomId}/forfeit`, {
+    ...noStore,
+    method: "POST",
+    headers: jsonHeaders(playerToken),
+    body: JSON.stringify({ roundId, kind }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? "対局を終えられませんでした");
+  }
 }
 
 export async function updateRoomGameOptions(

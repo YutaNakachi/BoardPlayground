@@ -12,6 +12,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAttentionTitle } from "./useAttentionTitle";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
 import { attentionTitle, onlineAttention } from "@/lib/online/attention";
+import { readForfeit, stateBeforeForfeit, type ForfeitKind } from "@/lib/online/forfeit";
+import { setOnlineMatchControl } from "@/lib/online/match-control";
 import { gameOptionsAfterRefresh } from "@/lib/online/first-player-sync";
 import { acceptPolledSnapshot, mergePolledRoom } from "@/lib/online/room-poll";
 import {
@@ -50,6 +52,7 @@ import { normalizeRoomCodeInput } from "@/lib/online/room-code";
 import {
   createRoom,
   fetchRoom,
+  forfeitRoomMatch,
   findRoomToWatch,
   joinRoom,
   leaveRoom,
@@ -305,11 +308,9 @@ export function useOnlineRoom(gameSlug: string) {
         { fromRefresh: true }
       );
       if (applied) {
-        if (remoteState.phase === "game-over" || data.room.status === "finished") {
-          setPhase("finished");
-        } else if (data.room.status === "playing") {
-          setPhase("playing");
-        }
+        // 盤面は部屋の情報より後に読むので、食い違ったら盤面を信じる。
+        // 部屋の情報で決めると、再戦の開始と重なったときに「終局」のまま戻らなくなる。
+        setPhase(remoteState.phase === "game-over" ? "finished" : "playing");
       }
     } else if (data.room.status === "waiting") {
       setPhase("waiting");
@@ -325,7 +326,7 @@ export function useOnlineRoom(gameSlug: string) {
     [applyRemoteGameState]
   );
 
-  const { clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions } =
+  const { opponentAway, clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions } =
     useOnlineRoomConnection({
       phase,
       room,
@@ -771,7 +772,9 @@ export function useOnlineRoom(gameSlug: string) {
     setLeaving(true);
     setError(null);
     try {
-      await leaveRoom(room.id, token, room.roundId);
+      // 相手が先に退出すると識別子が変わるので、送る直前に取り直す
+      const latest = await refreshRoom(room.id);
+      await leaveRoom(room.id, token, latest?.room.roundId ?? room.roundId);
       if (roomRef.current?.id !== room.id || playerTokenRef.current !== token) return;
       broadcastGameOptions();
       clearPendingJoin();
@@ -788,6 +791,28 @@ export function useOnlineRoom(gameSlug: string) {
       setLeaving(false);
     }
   }, [room, broadcastGameOptions, reset, router, gameSlug, refreshRoom]);
+
+  const [endingMatch, setEndingMatch] = useState(false);
+  const [endMatchError, setEndMatchError] = useState<string | null>(null);
+  const roundId = room?.roundId;
+  const roomId = room?.id;
+  /** 投了、または相手が戻らないときの終了 */
+  const handleEndMatch = useCallback(async (kind: ForfeitKind) => {
+    const token = playerTokenRef.current;
+    if (!roomId || !roundId || !token) return;
+    setEndingMatch(true);
+    setEndMatchError(null);
+    try {
+      // 開始直後は手元の識別子が前の対局のままのことがあるので、送る直前に取り直す
+      const latest = await refreshRoom(roomId);
+      await forfeitRoomMatch(roomId, token, latest?.room.roundId ?? roundId, kind);
+    } catch (e) {
+      setEndMatchError(e instanceof Error ? e.message : "対局を終えられませんでした");
+    }
+    await refreshRoom(roomId);
+    if (roomRef.current?.id === roomId) broadcastGameState(versionRef.current);
+    setEndingMatch(false);
+  }, [roomId, roundId, refreshRoom, broadcastGameState]);
 
   const applyServerMoveSuccess = useCallback(
     (
@@ -1049,11 +1074,45 @@ export function useOnlineRoom(gameSlug: string) {
     gameState?.phase
   );
 
+  const forfeit = useMemo(() => readForfeit(gameState), [gameState]);
+  // 途中終了でも、各ゲームには直前の盤面を「対局中」のまま渡す。結果と再戦は OnlineMatchFrame が出す。
+  const shownGameState = useMemo(
+    () => (gameState && forfeit ? stateBeforeForfeit(gameState, forfeit) : gameState),
+    [gameState, forfeit]
+  );
+  const shownPhase: OnlinePhase = forfeit ? "playing" : phase;
+
+  const matchControl = useMemo(() => {
+    const playing = phase === "playing" && mySeat >= 0 && maxPlayers === 2 && gameState !== null;
+    if (!playing && !forfeit) return null;
+    return {
+      players,
+      mySeat,
+      version,
+      opponentAway,
+      busy: endingMatch || movePending,
+      error: endMatchError,
+      endMatch: (kind: ForfeitKind) => void handleEndMatch(kind),
+      ended: forfeit && {
+        forfeit,
+        online: { room, mySeat, isHost, rematchLoading, readyUpdating, leaving, error, handleRematchReady, handleLeave, handleRematch },
+      },
+    };
+  }, [
+    phase, mySeat, maxPlayers, gameState, forfeit, players, version, opponentAway, endingMatch, movePending,
+    endMatchError, handleEndMatch, room, isHost, rematchLoading, readyUpdating, leaving, error,
+    handleRematchReady, handleLeave, handleRematch,
+  ]);
+  useEffect(() => {
+    setOnlineMatchControl(matchControl);
+  }, [matchControl]);
+  useEffect(() => () => setOnlineMatchControl(null), []);
+
   return useMemo(
     () => ({
-      phase,
+      phase: shownPhase,
       room,
-      gameState,
+      gameState: shownGameState,
       version,
       currentPlayer,
       myPlayerId: resolvedPlayerId,
@@ -1086,9 +1145,9 @@ export function useOnlineRoom(gameSlug: string) {
       completingPendingJoin,
     }),
     [
-      phase,
+      shownPhase,
       room,
-      gameState,
+      shownGameState,
       version,
       currentPlayer,
       resolvedPlayerId,
