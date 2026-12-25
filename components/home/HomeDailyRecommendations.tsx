@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { getGameCatalogCover } from "@/components/game-art/GameCardArt";
 import { useJstToday } from "@/hooks/useJstToday";
 import type { GameMeta } from "@/lib/games";

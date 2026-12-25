@@ -1,7 +1,7 @@
 "use client";
 
 import { useEnglish } from "@/hooks/useEnglish";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { BACK_TO_HOME_LABEL } from "@/lib/site";
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { MindGameFeature } from "@/components/MindGameFeature";
 import { PageContainer } from "@/components/PageContainer";
 import { getCategoryByKey, getCategoryGames } from "@/lib/categories";

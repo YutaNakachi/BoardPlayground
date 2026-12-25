@@ -60,9 +60,7 @@ export async function POST(request: Request, { params }: Params) {
   if (backend instanceof Response) return backend;
   const { db } = backend;
 
-  const limited = await enforceRoomRateLimit(db, request, "move");
-  if (limited) return limited;
-
+  const limiting = enforceRoomRateLimit(db, request, "move");
   const { id } = await params;
 
   let body: unknown;
@@ -78,11 +76,16 @@ export async function POST(request: Request, { params }: Params) {
   }
   const { move, expectedVersion } = parsed;
 
-  const { data: room } = await db
-    .from("rooms")
-    .select("id, game_slug, status, game_options, expires_at")
-    .eq("id", id)
-    .maybeSingle();
+  // 1手の待ち時間を短くするため、確認に要る読み取りは同時に行う。判定の順序は変えない。
+  // 古い状態を読んでも、保存時に room_commit_move が版と対局中かどうかを確かめる。
+  // 席はトークンから決める（クライアントが送る playerId・席番号は信用しない）
+  const [limited, { data: room }, member, { data: stateRow }] = await Promise.all([
+    limiting,
+    db.from("rooms").select("id, game_slug, status, game_options, expires_at").eq("id", id).maybeSingle(),
+    authenticateRoomMember(db, id, request),
+    db.from("room_state").select("state, version, current_player").eq("room_id", id).maybeSingle(),
+  ]);
+  if (limited) return limited;
 
   if (room && isRoomExpired(room.expires_at)) {
     return roomExpiredResponse();
@@ -96,16 +99,8 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: "オンライン対戦に対応していないゲームです" }, { status: 400 });
   }
 
-  // 席はトークンから決める（クライアントが送る playerId・席番号は信用しない）
-  const member = await authenticateRoomMember(db, id, request);
   if (member instanceof Response) return member;
   const player = { seat_index: member.seatIndex };
-
-  const { data: stateRow } = await db
-    .from("room_state")
-    .select("state, version, current_player")
-    .eq("room_id", id)
-    .single();
 
   if (!stateRow) {
     return NextResponse.json({ error: "対戦の状態が見つかりません" }, { status: 404 });

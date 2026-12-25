@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { PageContainer } from "@/components/PageContainer";
 import { GameRulesView } from "@/components/rules/GameRulesView";
 import { RulesPlayLink } from "@/components/rules/RulesPlayLink";

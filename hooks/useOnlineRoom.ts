@@ -9,7 +9,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useAttentionTitle } from "./useAttentionTitle";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
+import { attentionTitle, onlineAttention } from "@/lib/online/attention";
 import { gameOptionsAfterRefresh } from "@/lib/online/first-player-sync";
 import { acceptPolledSnapshot, mergePolledRoom } from "@/lib/online/room-poll";
 import {
@@ -325,7 +327,6 @@ export function useOnlineRoom(gameSlug: string) {
 
   const { clearRealtime, subscribeRealtime, broadcastGameState, broadcastGameOptions } =
     useOnlineRoomConnection({
-      gameSlug,
       phase,
       room,
       mySeat,
@@ -1038,6 +1039,8 @@ export function useOnlineRoom(gameSlug: string) {
   const players = room?.players ?? EMPTY_PLAYERS;
   const maxPlayers = room?.maxPlayers ?? 2;
   const canStart = players.length === maxPlayers;
+  const attention = onlineAttention({ phase, isSpectating, isMyTurn, isHost, canStart });
+  useAttentionTitle(attention && attentionTitle(attention, isEnglishRoom(gameSlug)));
 
   const rematchLoading = isOnlineRematchLoading(
     loading,

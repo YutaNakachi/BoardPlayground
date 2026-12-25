@@ -87,13 +87,23 @@ export async function GET(request: Request, { params }: Params) {
     return roomExpiredResponse();
   }
 
-  const playersResult = await readQuery<RoomPlayerRow[] | null>(() =>
-    db
-      .from("room_players")
-      .select("player_id, seat_index, display_name, token_hash")
-      .eq("room_id", id)
-      .order("seat_index")
-  );
+  // 状態は必ず rooms の後に読む（先に読むと、終局・開始後の status と古い盤面が組になる）
+  const [playersResult, stateResult] = await Promise.all([
+    readQuery<RoomPlayerRow[] | null>(() =>
+      db
+        .from("room_players")
+        .select("player_id, seat_index, display_name, token_hash")
+        .eq("room_id", id)
+        .order("seat_index")
+    ),
+    readQuery(() =>
+      db
+        .from("room_state")
+        .select("state, version, current_player")
+        .eq("room_id", id)
+        .maybeSingle()
+    ),
+  ]);
   if (playersResult.error && isMissingHardeningMigration(playersResult.error)) {
     console.error("[rooms/get] players", playersResult.error.message);
     return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
@@ -114,13 +124,6 @@ export async function GET(request: Request, { params }: Params) {
     );
   }
 
-  const stateResult = await readQuery(() =>
-    db
-      .from("room_state")
-      .select("state, version, current_player")
-      .eq("room_id", id)
-      .maybeSingle()
-  );
   if (stateResult.error) {
     console.error("[rooms/get] state", stateResult.error.message);
     return NextResponse.json(

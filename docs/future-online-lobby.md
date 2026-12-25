@@ -20,7 +20,7 @@
 | 部屋の寿命 | 24 時間。参加・開始・着手のたびに **24 時間後まで延長**。期限切れは全 API で 410 |
 | 掃除 | `cleanup_expired_rooms()`（010）を pg_cron で毎時17分に実行（014）。期限切れから1時間経った部屋と古いレート制限の記録を削除 |
 | ゲーム | 部屋作成時に **slug 固定** |
-| 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime `postgres_changes`（`room_state`）は検証して適用、ブロードキャストは**再取得の合図だけ**。ポーリング fallback、タブ復帰・回線復帰で再取得 |
+| 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime `postgres_changes`（`room_state`）は検証して適用、ブロードキャストは**再取得の合図だけ**。定期確認は取りこぼしの保険（`lib/online/poll-interval.ts`。接続中 5 秒、別タブ・放置時 30 秒）。タブ復帰・回線復帰で再取得。別のタブを見ている間に手番・全員参加・終局があれば、タブの題名で知らせる |
 | 認証 | 作成・参加時に**プレイヤートークン**を発行（本人にだけ返す。DB は SHA-256 のみ）。move / start / options は `x-player-token` で席を特定。GET は他人の `playerId` を返さず `hostSeat` / `mySeat` / `isMe` を返す |
 | DB 権限 | `rooms` / `room_players` は anon から読めない（010）。`room_state` だけ Realtime 用に anon SELECT |
 | 書き込み | 着手・開始は RPC（`room_commit_move` / `room_start_game`）で状態・手札・ステータスを 1 トランザクション。開始は「待機中・終局後のみ」の条件付き更新で二重開始なし |

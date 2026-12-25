@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { formatPlayCount } from "@/lib/format-play-count";
 import type { RankingEntry } from "@/lib/stats/ranking-data";
 

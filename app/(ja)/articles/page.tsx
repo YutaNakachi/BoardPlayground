@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { PageContainer } from "@/components/PageContainer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { ARTICLES_PATH, ARTICLE_KIND_LABEL, articlePath, getAllArticles } from "@/lib/articles";

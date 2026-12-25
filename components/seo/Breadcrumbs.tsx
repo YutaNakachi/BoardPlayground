@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, type BreadcrumbItem } from "@/lib/seo";
 

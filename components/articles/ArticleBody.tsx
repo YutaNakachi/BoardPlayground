@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Fragment, type ReactNode } from "react";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
 import { CpuBadge } from "@/components/ui/Badge";

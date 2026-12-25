@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { articlePath, getStrategyArticleForGame } from "@/lib/articles";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/GameCard";

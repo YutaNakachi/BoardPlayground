@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { HomeSection } from "@/components/home/HomeSection";
 import { useJstToday } from "@/hooks/useJstToday";
 import {

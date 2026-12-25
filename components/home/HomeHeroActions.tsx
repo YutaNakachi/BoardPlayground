@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { usePlayStats } from "@/components/PlayStatsProvider";
 import { requestOpenJoinRoom } from "@/lib/join-room-events";

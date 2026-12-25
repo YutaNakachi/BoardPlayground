@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { AnnouncementDismissible } from "@/components/AnnouncementDismissible";
 import { AnnouncementRotator } from "@/components/AnnouncementRotator";
 import { useJstToday } from "@/hooks/useJstToday";

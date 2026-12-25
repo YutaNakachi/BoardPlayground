@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { BACK_TO_HOME_LABEL } from "@/lib/site";
 
 type Props = {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { categoryPath, type CategoryDef } from "@/lib/categories";
 
 type Props = {
