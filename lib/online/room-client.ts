@@ -212,13 +212,29 @@ export async function setRoomRematchReady(
   }
 }
 
-export async function leaveRoom(roomId: string, playerToken: string, roundId: string): Promise<void> {
-  const res = await fetch(`/api/rooms/${roomId}/leave`, {
-    ...noStore,
-    method: "POST",
-    headers: jsonHeaders(playerToken),
-    body: JSON.stringify({ roundId }),
-  });
+/**
+ * いまの対局の識別子。画面の更新（refreshRoom）は、後から始まった取得に追い越されると
+ * 結果を捨てるので、送る直前の確認には使わずここで直接読む。読めなければ手元の値を返す。
+ */
+async function latestRoundId(roomId: string, playerToken: string, known: string): Promise<string> {
+  try {
+    return (await fetchRoom(roomId, playerToken)).room.roundId ?? known;
+  } catch {
+    return known;
+  }
+}
+
+export async function leaveRoom(roomId: string, playerToken: string, knownRoundId: string): Promise<void> {
+  const send = async () =>
+    fetch(`/api/rooms/${roomId}/leave`, {
+      ...noStore,
+      method: "POST",
+      headers: jsonHeaders(playerToken),
+      body: JSON.stringify({ roundId: await latestRoundId(roomId, playerToken, knownRoundId) }),
+    });
+  let res = await send();
+  // 読んでから送るまでの間に相手が退出すると識別子が変わる。もう一度だけやり直す
+  if (res.status === 409) res = await send();
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "退出できませんでした");
@@ -229,9 +245,11 @@ export async function leaveRoom(roomId: string, playerToken: string, roundId: st
 export async function forfeitRoomMatch(
   roomId: string,
   playerToken: string,
-  roundId: string,
+  knownRoundId: string,
   kind: ForfeitKind
 ): Promise<void> {
+  // 開始直後は手元の識別子が前の対局のままのことがある
+  const roundId = await latestRoundId(roomId, playerToken, knownRoundId);
   const res = await fetch(`/api/rooms/${roomId}/forfeit`, {
     ...noStore,
     method: "POST",

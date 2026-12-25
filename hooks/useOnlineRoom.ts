@@ -772,9 +772,7 @@ export function useOnlineRoom(gameSlug: string) {
     setLeaving(true);
     setError(null);
     try {
-      // 相手が先に退出すると識別子が変わるので、送る直前に取り直す
-      const latest = await refreshRoom(room.id);
-      await leaveRoom(room.id, token, latest?.room.roundId ?? room.roundId);
+      await leaveRoom(room.id, token, room.roundId);
       if (roomRef.current?.id !== room.id || playerTokenRef.current !== token) return;
       broadcastGameOptions();
       clearPendingJoin();
@@ -803,9 +801,7 @@ export function useOnlineRoom(gameSlug: string) {
     setEndingMatch(true);
     setEndMatchError(null);
     try {
-      // 開始直後は手元の識別子が前の対局のままのことがあるので、送る直前に取り直す
-      const latest = await refreshRoom(roomId);
-      await forfeitRoomMatch(roomId, token, latest?.room.roundId ?? roundId, kind);
+      await forfeitRoomMatch(roomId, token, roundId, kind);
     } catch (e) {
       setEndMatchError(e instanceof Error ? e.message : "対局を終えられませんでした");
     }
