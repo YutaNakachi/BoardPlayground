@@ -618,6 +618,7 @@ export function KingAndSpyGame() {
         onJoinRoom={(code, name) => online.handleJoin(code, name)}
         onStartLocal={startLocal}
         loading={online.loading}
+        initialJoinCode={online.joinCodeFromUrl}
         error={online.error}
         extra={(kind) => (
           <div className="space-y-2">

@@ -30,6 +30,8 @@ type Props = {
   solo?: boolean;
   /** 引き分けのときは「引き分け」だけ表示（「勝者：」なし） */
   draw?: boolean;
+  /** 勝敗を付けずに終わったとき（相手が戻らなかったなど） */
+  noContest?: boolean;
   /** 盤面の上に結果を表示するコンパクト版 */
   variant?: "default" | "inline";
   /**
@@ -56,6 +58,7 @@ export function ResultPanel({
   winnerColorIndex,
   solo = false,
   draw = false,
+  noContest = false,
   variant = "default",
   sfxSeat,
   sfx = true,
@@ -116,16 +119,16 @@ export function ResultPanel({
               size={inline ? "md" : "lg"}
             />
           ) : (
-            <ResultEmblem kind={solo ? "solo" : "draw"} large={!inline} />
+            <ResultEmblem kind={solo ? "solo" : noContest ? "none" : "draw"} large={!inline} />
           )}
           <div className="text-left">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-fg-muted">
               {en ? "Game over" : "ゲーム終了"}
             </h2>
             {!solo ? (
-              draw ? (
+              draw || noContest ? (
                 <p className={`font-display font-extrabold text-white ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
-                  {en ? "Draw" : "引き分け"}
+                  {noContest ? (en ? "No winner" : "勝敗なし") : en ? "Draw" : "引き分け"}
                 </p>
               ) : (
                 <p className={`font-display font-extrabold ${inline ? "text-xl" : "text-2xl sm:text-3xl"}`}>
@@ -218,7 +221,7 @@ function ReplayIcon() {
   );
 }
 
-function ResultEmblem({ kind, large }: { kind: "draw" | "solo"; large: boolean }) {
+function ResultEmblem({ kind, large }: { kind: "draw" | "solo" | "none"; large: boolean }) {
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center rounded-full bg-surface-overlay font-display font-extrabold text-fg ring-2 ring-white/15 ${
@@ -226,7 +229,7 @@ function ResultEmblem({ kind, large }: { kind: "draw" | "solo"; large: boolean }
       }`}
       aria-hidden
     >
-      {kind === "draw" ? "＝" : "★"}
+      {kind === "draw" ? "＝" : kind === "none" ? "－" : "★"}
     </span>
   );
 }

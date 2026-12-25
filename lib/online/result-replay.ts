@@ -11,7 +11,7 @@ export type OnlineResultReplayProps = {
   onLeave?: () => void;
 };
 
-type ReplayRoom = {
+export type ReplayRoom = {
   room: RoomInfo | null;
   mySeat: number;
   isHost: boolean;

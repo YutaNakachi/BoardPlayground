@@ -9,10 +9,24 @@ import { projectLimitedElement, type LimitedElementOnlineState } from "./move-ad
 import { projectJiraiGlico, type JiraiGlicoOnlineState } from "./move-adapters/jirai-glico";
 import { projectThreeFields, type ThreeFieldsOnlineState } from "./move-adapters/three-fields";
 import { projectDeclareRace, type DeclareRaceOnlineState } from "./move-adapters/declare-race";
+import { readForfeit, stateBeforeForfeit } from "./forfeit";
 import { isOnlineSecretGame } from "./secret-games";
 import type { GameState } from "./moves";
 
 export function projectGameStateForSeat(
+  slug: string,
+  state: GameState,
+  secretsPayload: unknown | null,
+  seatIndex: number
+): GameState {
+  const forfeit = readForfeit(state);
+  if (!forfeit) return projectForSeat(slug, state, secretsPayload, seatIndex);
+  // 途中終了は、直前の局面のまま投影してから終了の印を戻す（各ゲームの投影は知らない項目を落とすため）
+  const view = projectForSeat(slug, stateBeforeForfeit(state, forfeit), secretsPayload, seatIndex);
+  return { ...view, phase: "game-over", forfeit } as unknown as GameState;
+}
+
+function projectForSeat(
   slug: string,
   state: GameState,
   secretsPayload: unknown | null,

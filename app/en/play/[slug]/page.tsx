@@ -1,4 +1,5 @@
 import { PlayStatsProvider } from "@/components/PlayStatsProvider";
+import { OnlineMatchFrame } from "@/components/play/shared/OnlineMatchFrame";
 import { PlayPageShell } from "@/components/play/PlayPageShell";
 import { playComponents } from "@/lib/play-registry";
 import { englishGame, englishGameMetadata, englishGameParams } from "@/lib/i18n/english-game";
@@ -20,7 +21,7 @@ export default async function EnglishPlay({ params }: Props) {
   return (
     <PlayStatsProvider>
       <PlayPageShell game={game} rules={rules}>
-        <Play />
+        <OnlineMatchFrame><Play /></OnlineMatchFrame>
       </PlayPageShell>
     </PlayStatsProvider>
   );
