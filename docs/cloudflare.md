@@ -30,6 +30,7 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
 CPU 時間を減らすため、`cloudflare/worker.mjs` が Next.js を動かさずに返す。
 
 - **ビルド時に作ったページ**: `npm run cf:build` の最後に `scripts/cf-known-routes.ts` が HTML と RSC（サイト内の移動・先読み用）を静的アセットの `/cdn-cgi/_pages/` へ置く。応答に `x-page-source: static` が付く。特別なヘッダーや状態を持つページは対象にせず、OpenNext が返す。
+- 自動操作のブラウザ（`HeadlessChrome`・`Playwright` を名乗るもの）で遊んだ分は、手元・本番とも数えない（`lib/stats/automated.ts`）。手元の確認も本番と同じ DB に記録されるため。画面を出すブラウザで確認するときは数えられるので注意する。
 - **プレイ数・ランキング・稼働状況**（`/api/stats/games`・`/api/stats/ranking`・`/api/status`）: 返事を Cloudflare の拠点ごとに1分使い回す。`Cache-Control` に `s-maxage` が付いた成功時の返事だけが対象。使い回した返事には `x-api-source: shared` が付く。ブラウザには保存させない（入口で `no-store` に付け直す。付け直さないとゾーンの設定で4時間保存される）。
 - **オンライン対戦（`/api/rooms/*`）は使い回さない**。使い回す API は `sharedApiKey()` に書いたものだけ。
 

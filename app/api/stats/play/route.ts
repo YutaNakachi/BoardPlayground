@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { API_ERROR, apiError } from "@/lib/api/errors";
 import { getGameBySlug } from "@/lib/games";
 import { clientIpFromRequest } from "@/lib/online/api-rate-limit";
+import { isAutomatedBrowser } from "@/lib/stats/automated";
 import { incrementPlayCount } from "@/lib/stats/record-play";
 import { checkPlayRateLimit, hashIp } from "@/lib/stats/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -36,6 +37,10 @@ export async function POST(request: Request) {
   const game = getGameBySlug(slug);
   if (!game || game.status !== "playable") {
     return apiError(API_ERROR.UNKNOWN_GAME, 404);
+  }
+
+  if (isAutomatedBrowser(request)) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "automated" });
   }
 
   const ipHash = hashIp(clientIpFromRequest(request));
