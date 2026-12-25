@@ -1,6 +1,6 @@
 # Cloudflare Workers で動かす
 
-Vercel の無料プラン（Hobby）は商用利用ができないため、Cloudflare Workers（無料プラン・商用可）へ移す準備。
+本番 https://bodopa.com は **2026-12-25 9:40（日本時間）に Vercel から Cloudflare Workers へ切り替えた**。Vercel の無料プラン（Hobby）は商用利用ができないため。
 Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立てる。
 
 ## 設定ファイル
@@ -24,7 +24,7 @@ Next.js は OpenNext（`@opennextjs/cloudflare`）で Workers 向けに組み立
 - Vercel: `VERCEL_ENV=production`
 - Cloudflare: 本番のデプロイコマンドで `SITE_ENV=production` を付けて組み立てる
 - 本番でないとき（仮の URL・プレビュー）は「ルール→遊ぶ」のクリック計測を止める
-- アクセス解析: Vercel では `@vercel/analytics`。Cloudflare ではゾーン（bodopa.com）側で Web Analytics を有効にする（コード不要）
+- アクセス解析: Vercel では `@vercel/analytics`。Cloudflare ではゾーン（bodopa.com）側の Web Analytics（Automatic setup、コード不要）。数え方が違うので、切り替え前後の数字はそのまま比べない
 
 ## コマンド
 
@@ -52,3 +52,32 @@ Cloudflare の管理画面で GitHub リポジトリをつなぐ。
 
 - `SITE_ENV=production` を付けて組み立てるため、ビルドコマンドは使わず、デプロイコマンドの中で組み立てる。
 - 秘密の値（Supabase・Resend）は Worker の Secrets に登録する（`wrangler secret bulk`）。`NEXT_PUBLIC_*` はビルド時にも要るので、Workers Builds のビルド用変数にも登録する。
+
+## ドメインの設定
+
+| 項目 | 設定 |
+|---|---|
+| `bodopa.com` | Worker `board-playground` の Custom Domain（DNS の行は Cloudflare が自動で管理） |
+| `http` → `https` | SSL/TLS → Edge Certificates の「Always Use HTTPS」をオン |
+| `www.bodopa.com` | Vercel への CNAME のまま。Vercel が 301 で bodopa.com に転送する。**Vercel を止める前に Cloudflare の転送へ移す** |
+
+### Vercel に戻すとき
+
+1. Worker `board-playground` の設定から Custom Domain `bodopa.com` を外す
+2. DNS に次の行を入れ直す: `bodopa.com` / CNAME / `8ae5c8bb5830ee6a.vercel-dns-017.com` / DNS only / TTL Auto
+
+手で入れた DNS の行が残っていると Custom Domain は追加できない（エラー 100117）。切り替えるときは先に行を消す。
+
+## 無料プランの上限（2026-12-25 確認）
+
+| 項目 | 上限 | 当時の値 |
+|---|---|---|
+| Worker の大きさ（圧縮前） | 64 MiB | 約 11 MB |
+| 静的ファイルの数 | 20,000 個 | 約 900 個 |
+| 静的ファイル1個の大きさ | 25 MiB | 5 MB を超えるものなし |
+| リクエスト数 | 1日 100,000 回（静的ファイルは数えない） | 約 2,300 回（動作確認の分を含む） |
+| **CPU 時間** | **1リクエスト 10ms** | ビルド時に作ったページは数 ms、**開くたびに作るページ（`/`・`/ranking`・`/news`）は約 70〜390ms** |
+
+- CPU 時間を続けて超えると、エラー 1102 で表示できなくなることがある。確認時点でエラーは 0 件。
+- 開くたびに作るページは、ビルド時に作り、数字だけブラウザから取りに行く形へ直すのがよい。
+- 上限の正は公式: https://developers.cloudflare.com/workers/platform/limits/
