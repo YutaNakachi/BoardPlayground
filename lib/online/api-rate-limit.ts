@@ -4,7 +4,7 @@ import { hashIp } from "@/lib/stats/rate-limit";
 
 /**
  * /api/rooms/* の IP 単位レート制限（固定ウィンドウ、DB の api_rate_limit_hit で原子的に数える）。
- * 同じ Wi-Fi の 2 人が対戦しても引っかからない程度に緩めにしている。
+ * 学校など、同じ Wi-Fi の 1 クラスが一斉に遊んでも引っかからない程度に緩めにしている。
  * DB 側の関数が無い・失敗したときは制限せずに通す（オンライン対戦自体を止めない）。
  */
 
@@ -14,8 +14,8 @@ export const ROOM_RATE_LIMITS: Record<
   RoomRateLimitAction,
   { windowSeconds: number; max: number }
 > = {
-  create: { windowSeconds: 600, max: 20 },
-  join: { windowSeconds: 600, max: 60 },
+  create: { windowSeconds: 600, max: 60 },
+  join: { windowSeconds: 600, max: 180 },
   move: { windowSeconds: 60, max: 300 },
   start: { windowSeconds: 60, max: 30 },
   options: { windowSeconds: 60, max: 120 },
