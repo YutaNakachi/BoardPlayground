@@ -4,7 +4,8 @@ type Problem = { kind: string; text: string };
 type Check = [string, string, () => Promise<void>];
 
 async function main() {
-  const { findProblems, planIssues, TITLES } = await import("../scripts/site-check.mjs");
+  const { findProblems, TITLES } = await import("./site-check.mjs");
+  const { planIssues } = await import("../scripts/site-check.mjs");
   const issue = (title: string, login = "github-actions[bot]") => ({ title, number: 7, user: { login } });
   const down: Problem[] = [{ kind: "site", text: "トップページ: 応答が 500" }];
 
@@ -27,7 +28,7 @@ async function main() {
   const dead: Check = ["site", "停止", async () => {
     throw new Error("応答が 500");
   }];
-  assert.deepEqual(await findProblems([flaky, dead], 0), [{ kind: "site", text: "停止: 応答が 500" }]);
+  assert.deepEqual(await findProblems("https://site.test", [flaky, dead], 0), [{ kind: "site", text: "停止: 応答が 500" }]);
   assert.equal(calls, 2);
 }
 

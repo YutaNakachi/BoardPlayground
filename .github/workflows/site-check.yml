@@ -24,7 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            lib
       - run: node scripts/site-check.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
