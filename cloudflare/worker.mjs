@@ -3,11 +3,13 @@
 //   招待リンク・観戦リンクだけは、送ったときに出る見出しを差し替える
 // - サイトにない URL: 作り置きの 404 ページ
 // - プレイ数・ランキング・稼働状況: 返事を1分だけ使い回す
+// 毎日の定期実行で、遊ばれた数のバックアップも保存する。
 import openNext from "../.open-next/worker.js";
 import site from "../.open-next/known-routes.json";
 import { createRouteMatcher, NOT_FOUND_PAGE } from "../lib/known-routes.ts";
 import { invitePreview } from "../lib/invite-preview.ts";
 import { isShareable, pageAssetPath, sharedApiKey, staticPageHeaders, staticPageKind } from "../lib/edge-pages.ts";
+import { backupStatus, runBackup } from "../lib/stats/backup.ts";
 
 const isKnownPath = createRouteMatcher(site);
 const staticPages = new Set(site.pages);
@@ -53,12 +55,22 @@ function withInvitePreview(res, preview) {
 }
 
 const worker = {
+  async scheduled(_event, env) {
+    const result = await runBackup(env.STATS_BACKUP, { url: env.NEXT_PUBLIC_SUPABASE_URL, key: env.SUPABASE_SERVICE_ROLE_KEY });
+    console.log(`stats backup: ${result}`);
+  },
+
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     const head = request.method === "HEAD";
     // /_next/image と /cdn-cgi/ は OpenNext が扱う
     const internal = pathname.startsWith("/cdn-cgi/") || (pathname.startsWith("/_next/") && !pathname.startsWith("/_next/static/"));
     if (internal) return openNext.fetch(request, env, ctx);
+
+    // 毎日の保存が続いているかを外から確かめる（scripts/site-check.mjs）
+    if (pathname === "/api/backup-status") {
+      return Response.json(await backupStatus(env.STATS_BACKUP), { headers: { "cache-control": "no-store" } });
+    }
 
     if (isKnownPath(pathname)) {
       const kind = staticPages.has(pathname) ? staticPageKind(request) : null;

@@ -35,6 +35,34 @@ CPU 時間を減らすため、`cloudflare/worker.mjs` が Next.js を動かさ�
 - **プレイ数・ランキング・稼働状況**（`/api/stats/games`・`/api/stats/ranking`・`/api/status`）: 返事を Cloudflare の拠点ごとに1分使い回す。`Cache-Control` に `s-maxage` が付いた成功時の返事だけが対象。使い回した返事には `x-api-source: shared` が付く。ブラウザには保存させない（入口で `no-store` に付け直す。付け直さないとゾーンの設定で4時間保存される）。
 - **オンライン対戦（`/api/rooms/*`）は使い回さない**。使い回す API は `sharedApiKey()` に書いたものだけ。
 
+## バックアップ
+
+Supabase の無料プランには自動バックアップがないため、遊ばれた数を Cloudflare の KV（`STATS_BACKUP`、非公開・無料）へ毎日保存する（`lib/stats/backup.ts`）。
+
+- 対象は `game_stats_total`・`game_stats_daily`・`game_rule_play_clicks_daily`。部屋の情報は一時的なもので名前も入るため、対象にしない。表の作りは `supabase/migrations/` にある。
+- 日本時間の 3:20 に保存する。失敗したときは 4:20 と 5:20 にもう一度試す（`wrangler.jsonc` の `triggers`）。
+- `daily/YYYY-MM-DD` は90日、`monthly/YYYY-MM`（その月の最後の分）はずっと残る。
+- 最後に保存できた日時は https://bodopa.com/api/backup-status で見られる。36時間保存がないと下の「止まったときの通知」で知らせる。
+
+戻すとき（消えた行と減った行だけを戻す。バックアップの後に増えた数は減らさない）:
+
+```bash
+npx wrangler kv key list --remote --binding STATS_BACKUP
+npx wrangler kv key get --remote --binding STATS_BACKUP --text "daily/2026-12-25" > backup.json
+npx tsx --env-file=.env.local scripts/restore-stats-backup.ts backup.json          # 何が戻るかを見るだけ
+npx tsx --env-file=.env.local scripts/restore-stats-backup.ts backup.json --apply  # 実際に戻す
+```
+
+## 止まったときの通知
+
+GitHub Actions の「サイトの確認」（`.github/workflows/site-check.yml`）が、約30分ごとに Cloudflare の外からサイトを確かめる（`scripts/site-check.mjs`）。
+
+- 見るもの: トップページ、遊ぶページ、オンライン対戦のデータベース、遊ばれた数、バックアップ。
+- 30秒おきに3回続けて失敗したら、issue を開いてオーナーを担当者にする（GitHub からメールが届く）。直ると自動で閉じる。
+- 混み合うと GitHub 側の開始が遅れることがある。
+- 公開リポジトリでは、60日間リポジトリに動きがないと定期実行が止まる。止まったら Actions の画面で有効に戻す。
+- 通知のテスト: Actions →「サイトの確認」→ Run workflow で「通知のテスト」にチェックを入れる。
+
 ## リクエスト数を減らす決まり
 
 - サイト内リンクは `next/link` を直接使わず `components/AppLink.tsx` を使う。画面に入ったリンクを全部先読みせず、カーソルを乗せた・押したリンクだけ先読みする。
