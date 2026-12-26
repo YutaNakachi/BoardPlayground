@@ -1,54 +1,196 @@
-import { chooseScoredMove } from "@/lib/play/cpu/difficulty";
 import { pickRandom } from "@/lib/play/cpu/random";
+import { Deadline, WIN_SCORE, type CpuLevels } from "@/lib/play/cpu/search";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   declineHexSwap,
+  HEX_CELLS,
   HEX_SIZE,
   hexIndex,
   hexNeighborIndices,
-  hexWinner,
   placeHexStone,
   stoneForPlayer,
+  type Board,
   type HexState,
   type Player,
+  type Stone,
 } from "@/lib/play/hex";
 
-function legalCells(state: HexState): number[] {
-  const cells: number[] = [];
-  for (let i = 0; i < state.board.length; i++) {
-    if (state.board[i] === null) cells.push(i);
-  }
-  if (cells.length <= 30) return cells;
-  const near: number[] = [];
-  for (const index of cells) {
-    for (const n of hexNeighborIndices(index)) {
-      if (state.board[n] !== null) {
-        near.push(index);
-        break;
-      }
-    }
-  }
-  return near.length > 0 ? near : cells.slice(0, 20);
+const LEVELS: CpuLevels = {
+  easy: { depth: 1, ms: 200, blunder: 0.35 },
+  normal: { depth: 1, ms: 300 },
+  hard: { depth: 2, ms: 700 },
+};
+
+/** 上級が相手の返事まで読む手の数 */
+const HARD_WIDTH = 14;
+const FAR = 99;
+
+const NEIGHBORS = Array.from({ length: HEX_CELLS }, (_, index) => hexNeighborIndices(index));
+
+/** 赤は上下、青は左右の辺をつなぐ。side 0 が始まりの辺、1 が反対の辺 */
+function onEdge(cell: number, stone: Stone, side: 0 | 1): boolean {
+  const line = stone === 0 ? Math.floor(cell / HEX_SIZE) : cell % HEX_SIZE;
+  return line === (side === 0 ? 0 : HEX_SIZE - 1);
 }
 
-function connectionScore(state: HexState, player: Player): number {
-  const stone = stoneForPlayer(state, player);
-  const targetRow = player === 0 ? 0 : HEX_SIZE - 1;
-  let best = 999;
-  for (let col = 0; col < HEX_SIZE; col++) {
-    const top = hexIndex(0, col);
-    const bottom = hexIndex(HEX_SIZE - 1, col);
-    if (state.board[top] === stone || state.board[bottom] === stone) {
-      best = Math.min(best, player === 0 ? 0 : 0);
+type Links = {
+  /** 空きマスごとの、自分の石をたどって行ける空きマス */
+  reach: number[][];
+  edges: [boolean[], boolean[]];
+  connected: boolean;
+};
+
+function linksFor(board: Board, stone: Stone): Links {
+  const reach: number[][] = Array.from({ length: HEX_CELLS }, () => []);
+  const edges: Links["edges"] = [Array(HEX_CELLS).fill(false), Array(HEX_CELLS).fill(false)];
+  const groupOf: number[] = Array(HEX_CELLS).fill(-1);
+  const groups: { around: Set<number>; edges: [boolean, boolean] }[] = [];
+
+  for (let start = 0; start < HEX_CELLS; start++) {
+    if (board[start] !== stone || groupOf[start] !== -1) continue;
+    const group = { around: new Set<number>(), edges: [false, false] as [boolean, boolean] };
+    const stack = [start];
+    groupOf[start] = groups.length;
+    while (stack.length > 0) {
+      const cell = stack.pop()!;
+      if (onEdge(cell, stone, 0)) group.edges[0] = true;
+      if (onEdge(cell, stone, 1)) group.edges[1] = true;
+      for (const next of NEIGHBORS[cell]!) {
+        if (board[next] === null) group.around.add(next);
+        else if (board[next] === stone && groupOf[next] === -1) {
+          groupOf[next] = groups.length;
+          stack.push(next);
+        }
+      }
+    }
+    if (group.edges[0] && group.edges[1]) return { reach, edges, connected: true };
+    groups.push(group);
+  }
+
+  for (let cell = 0; cell < HEX_CELLS; cell++) {
+    if (board[cell] !== null) continue;
+    const cells = new Set<number>();
+    edges[0][cell] = onEdge(cell, stone, 0);
+    edges[1][cell] = onEdge(cell, stone, 1);
+    for (const next of NEIGHBORS[cell]!) {
+      if (board[next] === null) cells.add(next);
+      else if (board[next] === stone) {
+        const group = groups[groupOf[next]!]!;
+        for (const far of group.around) cells.add(far);
+        if (group.edges[0]) edges[0][cell] = true;
+        if (group.edges[1]) edges[1][cell] = true;
+      }
+    }
+    cells.delete(cell);
+    reach[cell] = [...cells];
+  }
+  return { reach, edges, connected: false };
+}
+
+/**
+ * 辺からの遠さ。相手はいつも一番良い道をふさいでくるので、
+ * 「2番目に近い隣」から数える（道が2本あって初めて近いとみなす）。
+ */
+function distances({ reach, edges }: Links, side: 0 | 1, need: 1 | 2): Uint8Array {
+  const distance = new Uint8Array(HEX_CELLS).fill(FAR);
+  const seen = new Uint8Array(HEX_CELLS);
+  const queue: number[] = [];
+  edges[side].forEach((touching, cell) => {
+    if (!touching) return;
+    distance[cell] = 1;
+    queue.push(cell);
+  });
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head]!;
+    for (const next of reach[cell]!) {
+      if (distance[next] !== FAR) continue;
+      seen[next]! += 1;
+      if (seen[next]! < need) continue;
+      distance[next] = distance[cell]! + 1;
+      queue.push(next);
     }
   }
-  for (let i = 0; i < state.board.length; i++) {
-    if (state.board[i] !== stone) continue;
-    const row = Math.floor(i / HEX_SIZE);
-    const dist = player === 0 ? row : HEX_SIZE - 1 - row;
-    best = Math.min(best, dist);
+  return distance;
+}
+
+type Outlook = { connected: boolean; left: number; ways: number; totals: number[] };
+
+/** つなぎ切るまでの遠さと、その道の多さ */
+function outlook(board: Board, stone: Stone): Outlook {
+  const links = linksFor(board, stone);
+  if (links.connected) return { connected: true, left: 0, ways: 0, totals: [] };
+  const summary = (need: 1 | 2) => {
+    const a = distances(links, 0, need);
+    const b = distances(links, 1, need);
+    const totals = Array.from(a, (value, cell) => value + b[cell]!);
+    const left = Math.min(...totals);
+    return { left, ways: totals.filter((total) => total === left).length, totals };
+  };
+  const careful = summary(2);
+  if (careful.left < FAR) return { connected: false, ...careful };
+  // 2本道がどこにも残っていないとき。普通の近さで数え、その分遠いとみなす
+  const plain = summary(1);
+  return { connected: false, ...plain, left: Math.min(plain.left + 4, FAR) };
+}
+
+const other = (stone: Stone): Stone => (stone === 0 ? 1 : 0);
+
+function evaluate(board: Board, me: Stone): number {
+  const mine = outlook(board, me);
+  if (mine.connected) return WIN_SCORE;
+  const theirs = outlook(board, other(me));
+  if (theirs.connected) return -WIN_SCORE;
+  return (theirs.left - mine.left) * 100 + Math.min(mine.ways, 40) - Math.min(theirs.ways, 40);
+}
+
+function put(board: Board, cell: number, stone: Stone): Board {
+  const next = board.slice();
+  next[cell] = stone;
+  return next;
+}
+
+function chooseCell(board: Board, me: Stone, depth: number, ms: number): number | null {
+  const deadline = new Deadline(ms);
+  // どちらかにとって大事な道の上にあるマスから調べる
+  const mine = outlook(board, me);
+  const theirs = outlook(board, other(me));
+  const cells = board
+    .flatMap((stone, cell) => (stone === null ? [cell] : []))
+    .map((cell) => ({
+      cell,
+      key: (mine.totals[cell] ?? FAR) + (theirs.totals[cell] ?? FAR) + Math.random() * 0.5,
+    }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ cell }) => cell);
+
+  const scored: { cell: number; score: number }[] = [];
+  for (const cell of cells) {
+    const score = evaluate(put(board, cell, me), me);
+    if (score === WIN_SCORE) return cell;
+    scored.push({ cell, score });
+    if (deadline.passed()) break;
   }
-  return (HEX_SIZE - best) * 40;
+  scored.sort((a, b) => b.score - a.score);
+  if (depth < 2) return scored[0]?.cell ?? null;
+
+  let best = scored[0]?.cell ?? null;
+  let bestScore = -Infinity;
+  for (const { cell } of scored.slice(0, HARD_WIDTH)) {
+    const next = put(board, cell, me);
+    let worst = Infinity;
+    // 相手の一番きびしい返事は、道の上のマスにある
+    for (const reply of cells) {
+      if (reply === cell) continue;
+      if (deadline.passed()) return best;
+      worst = Math.min(worst, evaluate(put(next, reply, other(me)), me));
+      if (worst <= bestScore) break;
+    }
+    if (worst > bestScore) {
+      bestScore = worst;
+      best = cell;
+    }
+  }
+  return best;
 }
 
 export function chooseHexMove(
@@ -57,28 +199,22 @@ export function chooseHexMove(
   cpuPlayer: Player
 ): number | "decline-swap" | null {
   if (state.current !== cpuPlayer) return null;
+  if (state.swapPending) return "decline-swap";
 
-  if (state.swapPending && cpuPlayer === 1) {
-    return "decline-swap";
+  const { board } = state;
+  if (board.every((cell) => cell === null)) {
+    const middle = Math.floor(HEX_SIZE / 2);
+    return hexIndex(middle, middle);
   }
 
-  const legal = legalCells(state);
-  if (legal.length === 0) return null;
-
-  if (state.board.every((c) => c === null)) {
-    const center = hexIndex(Math.floor(HEX_SIZE / 2), Math.floor(HEX_SIZE / 2));
-    return center;
+  const { depth, ms, blunder } = LEVELS[difficulty];
+  const me = stoneForPlayer(state, cpuPlayer);
+  if (blunder && Math.random() < blunder) {
+    const empty = board.flatMap((cell, index) => (cell === null ? [index] : []));
+    const win = empty.find((cell) => outlook(put(board, cell, me), me).connected);
+    return win ?? pickRandom(empty);
   }
-
-  return (
-    chooseScoredMove(difficulty, legal, (index) => {
-      const placed = placeHexStone(state, index);
-      if (!placed) return -1_000_000;
-      const win = hexWinner(placed.next.board);
-      if (win && placed.next.playerStone[cpuPlayer] === win) return 1_000_000;
-      return connectionScore(placed.next, cpuPlayer);
-    }) ?? pickRandom(legal)
-  );
+  return chooseCell(board, me, depth, ms);
 }
 
 export function applyHexCpuChoice(state: HexState, choice: number | "decline-swap"): HexState | null {

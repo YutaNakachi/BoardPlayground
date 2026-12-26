@@ -1,109 +1,80 @@
-import { chooseScoredMove, cpuSearchDepth } from "@/lib/play/cpu/difficulty";
-import { pickRandom } from "@/lib/play/cpu/random";
+import { chooseBySearch, type CpuLevels, type SearchGame } from "@/lib/play/cpu/search";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   applyMiniShogiMove,
+  isMiniKingInCheck,
   miniShogiMoves,
-  miniShogiStatus,
+  repetitionCount,
+  type Droppable,
+  type MiniPieceType,
   type MiniShogiMove,
   type MiniShogiState,
+  type Player,
 } from "@/lib/play/mini-shogi";
 
-const VALUE: Record<string, number> = {
-  king: 20_000,
-  rook: 600,
-  bishop: 550,
-  gold: 320,
-  silver: 280,
-  pawn: 100,
+const LEVELS: CpuLevels = {
+  easy: { depth: 1, ms: 200, blunder: 0.3 },
+  normal: { depth: 2, ms: 400 },
+  hard: { depth: 20, ms: 700 },
 };
 
-function handValue(hand: MiniShogiState["hands"][0]): number {
-  return Object.entries(hand).reduce(
-    (sum, [type, count]) => sum + (VALUE[type] ?? 50) * count,
-    0
-  );
+const VALUE: Record<MiniPieceType, number> = { K: 0, R: 1000, B: 850, G: 600, S: 500, P: 100 };
+const PROMOTED: Partial<Record<MiniPieceType, number>> = { R: 1400, B: 1200, S: 600, P: 550 };
+/** 持ち駒は好きな所に打てるので、盤上より少し高い */
+const HAND_BONUS = 1.1;
+
+function sideScore(state: MiniShogiState, player: Player): number {
+  let score = 0;
+  for (const piece of state.board) {
+    if (piece?.player !== player) continue;
+    score += (piece.promoted ? PROMOTED[piece.type] : undefined) ?? VALUE[piece.type];
+  }
+  for (const [type, count] of Object.entries(state.hands[player]) as [Droppable, number][]) {
+    score += VALUE[type] * HAND_BONUS * count;
+  }
+  return isMiniKingInCheck(state.board, player) ? score - 60 : score;
 }
 
-function evaluate(state: MiniShogiState, perspective: 0 | 1): number {
-  const status = miniShogiStatus(state);
-  if (status.kind === "checkmate") {
-    return status.winner === perspective ? 1_000_000 : -1_000_000;
-  }
-  let boardVal = 0;
-  for (const cell of state.board) {
-    if (!cell) continue;
-    const v = VALUE[cell.type] ?? 80;
-    boardVal += cell.player === perspective ? v : -v;
-  }
-  return (
-    boardVal +
-    handValue(state.hands[perspective]) -
-    handValue(state.hands[perspective === 0 ? 1 : 0])
-  );
+/** 取る手、成る手から先に読む */
+function urgency(state: MiniShogiState, move: MiniShogiMove): number {
+  if (move.kind === "drop") return 0;
+  const taken = state.board[move.to];
+  const mover = state.board[move.from];
+  const gain = taken ? VALUE[taken.type] * 10 - VALUE[mover!.type] + 5000 : 0;
+  return gain + (move.promote ? 3000 : 0);
 }
 
-function search(
-  state: MiniShogiState,
-  depth: number,
-  perspective: 0 | 1
-): number {
-  const status = miniShogiStatus(state);
-  if (depth === 0 || status.kind === "checkmate") {
-    return evaluate(state, perspective);
-  }
-  const moves = miniShogiMoves(state);
-  if (moves.length === 0) return evaluate(state, perspective);
+type Position = { state: MiniShogiState; tookPiece: boolean };
 
-  if (state.current === perspective) {
-    let best = -Infinity;
-    for (const move of moves) {
-      const next = applyMiniShogiMove(state, move);
-      best = Math.max(best, search(next, depth - 1, perspective));
-    }
-    return best;
-  }
-
-  let best = Infinity;
-  for (const move of moves) {
-    const next = applyMiniShogiMove(state, move);
-    best = Math.min(best, search(next, depth - 1, perspective));
-  }
-  return best;
-}
+const GAME: SearchGame<Position, MiniShogiMove> = {
+  player: ({ state }) => state.current,
+  moves: ({ state }) =>
+    miniShogiMoves(state)
+      .map((move) => ({ move, first: urgency(state, move) }))
+      .sort((a, b) => b.first - a.first)
+      .map(({ move }) => move),
+  apply: ({ state }, move) => ({
+    state: applyMiniShogiMove(state, move),
+    tookPiece: move.kind === "move" && state.board[move.to] !== null,
+  }),
+  winner: ({ state }, moves) => {
+    // 同じ局面が4回出たら先手の負け
+    if (repetitionCount(state) >= 4) return 1;
+    return moves.length > 0 ? null : state.current === 0 ? 1 : 0;
+  },
+  evaluate: ({ state }, me) => {
+    const score = sideScore(state, 0) - sideScore(state, 1);
+    return me === 0 ? score : -score;
+  },
+  // 駒を取った直後で読みをやめると、取り返されるのを見落とす
+  unsettled: ({ tookPiece }) => tookPiece,
+};
 
 export function chooseMiniShogiMove(
   state: MiniShogiState,
   difficulty: CpuDifficulty,
-  cpuPlayer: 0 | 1
+  cpuPlayer: Player
 ): MiniShogiMove | null {
   if (state.current !== cpuPlayer) return null;
-  const legal = miniShogiMoves(state);
-  if (legal.length === 0) return null;
-
-  const depth = cpuSearchDepth(difficulty, { easy: 0, normal: 2, hard: 3 });
-  if (depth > 0) {
-    let best: MiniShogiMove | null = null;
-    let bestScore = -Infinity;
-    for (const move of legal) {
-      const next = applyMiniShogiMove(state, move);
-      const score = search(next, depth - 1, cpuPlayer);
-      if (score > bestScore) {
-        bestScore = score;
-        best = move;
-      }
-    }
-    return best;
-  }
-
-  return (
-    chooseScoredMove(difficulty, legal, (move) => {
-      const next = applyMiniShogiMove(state, move);
-      const status = miniShogiStatus(next);
-      if (status.kind === "checkmate" && status.winner === cpuPlayer) {
-        return 1_000_000;
-      }
-      return evaluate(next, cpuPlayer);
-    }) ?? pickRandom(legal)
-  );
+  return chooseBySearch(GAME, { state, tookPiece: false }, LEVELS[difficulty]);
 }
