@@ -157,6 +157,18 @@ function timed<T>(label: string, choose: () => T): T {
   for (const level of STRONG) {
     assert.equal(chooseHexMove({ ...state, current: 1 }, level, 1), hexIndex(5, 4), level);
   }
+  // 中央の石はスワップで取り、端の石は取らない。取ったら次は先手の番
+  const center = placeHexStone(initialHexState(), hexIndex(5, 5))!.next;
+  const swapped = applyHexCpuChoice(center, chooseHexMove(center, "normal", 1)!)!;
+  assert.equal(swapped.board[hexIndex(5, 5)], swapped.playerStone[1]);
+  assert.equal(swapped.current, 0);
+  const side = placeHexStone(initialHexState(), hexIndex(5, 0))!.next;
+  assert.equal(chooseHexMove(side, "normal", 1), "decline-swap");
+  // CPU が先手なら、自分がスワップしたくなる場所には打たない
+  for (let i = 0; i < 20; i++) {
+    const first = applyHexCpuChoice(initialHexState(), chooseHexMove(initialHexState(), "hard", 0)!)!;
+    assert.equal(chooseHexMove(first, "hard", 1), "decline-swap");
+  }
   const opened = declineHexSwap(placeHexStone(initialHexState(), hexIndex(5, 5))!.next);
   timed("ヘックス hard", () => chooseHexMove(opened, "hard", 1));
 }

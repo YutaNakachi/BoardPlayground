@@ -241,17 +241,12 @@ export function stoneForPlayer(state: HexState, player: Player): Stone {
   return state.playerStone[player];
 }
 
+/** 後手が最初の石を自分の色に変えて、自分のものにする。担当の色はそのままで、次は先手が打つ */
 export function applyHexSwap(state: HexState): HexState {
   if (!state.swapPending || state.firstMoveIndex === null) return state;
   const board = state.board.slice();
-  board[state.firstMoveIndex] = 1;
-  return {
-    board,
-    current: 0,
-    playerStone: [1, 0],
-    swapPending: false,
-    firstMoveIndex: state.firstMoveIndex,
-  };
+  board[state.firstMoveIndex] = stoneForPlayer(state, 1);
+  return { ...state, board, current: 0, swapPending: false };
 }
 
 export function declineHexSwap(state: HexState): HexState {

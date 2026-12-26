@@ -414,8 +414,9 @@ function checkHex() {
   const first = placeHexStone(state, hexIndex(5, 5));
   assert(first?.next.swapPending === true, "hex swap offered after opening");
   state = applyHexSwap(first!.next);
-  assert(state.playerStone[0] === 1 && state.playerStone[1] === 0, "hex swap flips colors");
+  assert(state.playerStone[0] === 0 && state.playerStone[1] === 1, "hex swap keeps colors");
   assert(state.board[hexIndex(5, 5)] === 1, "hex swapped opening stone is blue");
+  assert(state.current === 0 && !state.swapPending, "hex opener plays next after swap");
 }
 
 function checkFoxHounds() {
