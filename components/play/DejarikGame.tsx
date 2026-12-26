@@ -468,14 +468,14 @@ export function DejarikGame() {
     gameOver && activeState?.winner !== null
       ? isOnline
         ? activeState!.winReason === "stall"
-          ? `${getSeatDisplayName(roomPlayers, activeState!.winner!)} の勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。`
+          ? `${getSeatDisplayName(roomPlayers, activeState!.winner!)} の勝ち（負けた側は残り1体になってから3手以内に相手を取れませんでした）。`
           : `${getSeatDisplayName(roomPlayers, activeState!.winner!)} が相手のクリーチャーをすべて除去しました。`
         : activeState!.winReason === "stall"
           ? matchKind === "cpu" && activeState!.winner === humanSeat
-            ? "あなたの勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。"
+            ? "あなたの勝ち（負けた側は残り1体になってから3手以内に相手を取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
-              ? "CPUの勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。"
-              : `${localSeatLabel(activeState!.winner!)}の勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。`
+              ? "CPUの勝ち（負けた側は残り1体になってから3手以内に相手を取れませんでした）。"
+              : `${localSeatLabel(activeState!.winner!)}の勝ち（負けた側は残り1体になってから3手以内に相手を取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
