@@ -359,14 +359,21 @@ export function FoxHoundsGame() {
         onJoinRoom={online.handleJoin}
         onStartLocal={startLocal}
         extra={(kind) => (
-          <LocalCpuSetupExtra
-            kind={kind}
-            difficulty={cpuDifficulty}
-            onDifficultyChange={setCpuDifficulty}
-            humanSeat={humanSeatPreference}
-            onHumanSeatChange={setHumanSeatPreference}
-            seatLabels={{ first: "猟犬（先手）", second: "ウサギ（後手）" }}
-          />
+          <>
+            <LocalCpuSetupExtra
+              kind={kind}
+              difficulty={cpuDifficulty}
+              onDifficultyChange={setCpuDifficulty}
+              humanSeat={humanSeatPreference}
+              onHumanSeatChange={setHumanSeatPreference}
+              seatLabels={{ first: "猟犬（先手）", second: "ウサギ（後手）" }}
+            />
+            {kind === "cpu" && cpuDifficulty === "hard" && humanSeatPreference !== 0 ? (
+              <p className="text-sm leading-relaxed text-fg-muted">
+                「上級」の猟犬は間違えないので、ウサギでは勝てません。何手逃げられるか挑戦してみましょう。
+              </p>
+            ) : null}
+          </>
         )}
         loading={online.loading}
         initialJoinCode={online.joinCodeFromUrl}
