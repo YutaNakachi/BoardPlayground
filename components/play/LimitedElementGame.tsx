@@ -62,7 +62,7 @@ const GAME_DESCRIPTION_EN =
   "A card duel based on a limited rock paper scissors game from a Japanese gambling manga. Each player has four Rock, four Scissors and four Paper cards plus three stars. Win a hand to take a star from your rival.";
 
 const GAME_DESCRIPTION =
-  "漫画『賭博黙示録カイジ』に登場する限定ジャンケンをもとにしたカード勝負。グー・チョキ・パーを4枚ずつと星3つで戦い、相手の星を奪う。";
+  "漫画『賭博黙示録カイジ』に登場する限定ジャンケンをもとにしたカード勝負です。グー・チョキ・パーを4枚ずつと星を3つ持って始め、勝つたびに相手から星を1つもらいます。";
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -404,7 +404,7 @@ export function LimitedElementGame() {
       <HandoffGate
         eyebrow={en ? `Hand ${state.round}/${state.maxRounds} · stars ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}` : `勝負 ${state.round}/${state.maxRounds} · 星 ${state.players[0]?.stars ?? 0}–${state.players[1]?.stars ?? 0}`}
         title={en ? `${seatLabel(handoffSeat)}’s turn` : `${seatLabel(handoffSeat)}の番です`}
-        description={en ? "Pass the device, then start when you are ready to see your cards. Your rival’s choice stays hidden until the reveal." : "端末を渡したら、手札を見る準備ができてから開始してください。相手の選択は公開まで見えません。"}
+        description={en ? "Pass the device, then start when you are ready to see your cards. Your rival’s choice stays hidden until the reveal." : "端末を受け取ったら「手札を見る」を押してください。相手が選んだカードは、2人とも出すまで見えません。"}
         onContinue={() => setPhase("playing")}
         continueLabel={en ? "See my cards" : "手札を見る"}
       />
@@ -433,7 +433,7 @@ export function LimitedElementGame() {
   if (isGameOver) {
     stats =
       state.mode === "duel"
-        ? (en ? `Final stars ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}` : `最終星 ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}`)
+        ? (en ? `Final stars ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}` : `最終的な星の数 ${state.players[0]?.stars ?? 0} – ${state.players[1]?.stars ?? 0}`)
         : (en ? `Your stars ${state.result?.human?.stars ?? state.players[0]?.stars ?? 0}` : `あなたの星 ${state.result?.human?.stars ?? state.players[0]?.stars ?? 0}`);
     action = en ? "Finished" : "終了";
   } else if (revealing) {

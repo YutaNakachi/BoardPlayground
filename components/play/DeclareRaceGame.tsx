@@ -113,7 +113,7 @@ function isDeclareRaceOnlineState(state: unknown): state is DeclareRaceOnlineSta
   return typeof state === "object" && state !== null && "handCounts" in state && "pendingDeclared" in state;
 }
 
-const SETUP_DESCRIPTION = `1〜6のカードを1枚伏せて「◯マス進む」と宣言します。うそでもかまいません。相手は信じるか疑うかを選び、疑ったらカードを表に。うそがばれたら宣言した人が${RACE_PENALTY}マス戻り、正直だったら疑った人が${RACE_PENALTY}マス戻ります。先に${RACE_GOAL}マス目に着いた方の勝ちです。`;
+const SETUP_DESCRIPTION = `1〜6のカードを1枚伏せて「◯マス進む」と宣言します。うそでもかまいません。相手は信じるか疑うかを選び、疑ったらカードを表にします。うそがばれたら宣言した人が${RACE_PENALTY}マス戻り、正直だったら疑った人が${RACE_PENALTY}マス戻ります。先に${RACE_GOAL}マス目に着いた方の勝ちです。`;
 
 const COLS = 10;
 
@@ -299,7 +299,7 @@ const STAMP: Record<RacePlay["outcome"], { text: string; tone: string }> = {
   lie: { text: "うそ！", tone: "border-red-400 text-red-300" },
 };
 
-/** この巡目に出したカード（相手から見える形）と残り枚数 */
+/** 手札が6枚そろってから出したカード（相手から見える形）と残り枚数 */
 function SeatPanel({
   seat,
   name,
@@ -330,7 +330,7 @@ function SeatPanel({
           <span className="ml-0.5 text-xs font-normal text-fg-muted">マス</span>
         </span>
       </div>
-      <div className="mt-1 flex min-h-7 items-center gap-1" aria-label={`この巡目に出したカード${plays.length}枚、手札の残り${left}枚`}>
+      <div className="mt-1 flex min-h-7 items-center gap-1" aria-label={`手札が6枚そろってから出したカード${plays.length}枚、手札の残り${left}枚`}>
         {plays.map((p) => (
           <span key={p.turn} title={`宣言${p.declared}`}>
             <Card size="sm" value={isRevealed(p) || showAll ? p.card : null} />
@@ -692,7 +692,7 @@ export function DeclareRaceGame() {
               </div>
               <p className={`min-h-4 text-xs ${lying ? "text-red-300" : "text-fg-muted"}`}>
                 {!canSubmit
-                  ? "カードと宣言を選んでください"
+                  ? "カードと進むマス数を選んでください"
                   : lying
                     ? `うその宣言です。疑われると${RACE_PENALTY}マス戻ります`
                     : "正直な宣言です。疑われたら相手が戻ります"}

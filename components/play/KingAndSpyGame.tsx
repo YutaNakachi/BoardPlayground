@@ -57,7 +57,7 @@ import type {
 import type { LocalMatchSetupKind } from "@/components/play/shared/PlayModeLocalMatchTabs";
 
 const GAME_DESCRIPTION =
-  "漫画『賭博黙示録カイジ』のEカードをモチーフにした三すくみのカードゲーム。裏向きで出し、そろってから公開。先に3点差をつけるか、12ラウンド終了時に得点の多い方の勝ち。";
+  "漫画『賭博黙示録カイジ』のEカードをモチーフにした三すくみのカードゲームです。2人が伏せたカードを同時に表にします。先に3点差をつければ勝ちです。12ラウンドで決まらなければ得点を比べます。";
 
 /** 場に出てから、手札の表示を減らすまで */
 const HAND_REMOVE_MS = 450;
@@ -531,7 +531,7 @@ export function KingAndSpyGame() {
         extra={
           <div className="space-y-2">
             <p className="text-center text-xs text-fg-muted">
-              {en ? "Host’s starting side" : "ホストの開始側"}
+              {en ? "Host’s starting side" : "ホストの最初の役"}
             </p>
             {online.isHost ? (
               <div className="flex justify-center gap-2">
@@ -579,7 +579,7 @@ export function KingAndSpyGame() {
         error={online.error}
         extra={() => (
           <div className="space-y-2">
-            <p className="text-center text-xs text-fg-muted">{en ? "Host’s starting side" : "ホストの開始側"}</p>
+            <p className="text-center text-xs text-fg-muted">{en ? "Host’s starting side" : "ホストの最初の役"}</p>
             <div className="flex justify-center gap-2">
               <button
                 type="button"
@@ -628,7 +628,7 @@ export function KingAndSpyGame() {
               </PlaySetupSection>
             )}
             <p className="text-center text-xs text-fg-muted">
-              {kind === "cpu" ? (en ? "You start as" : "あなたの開始側") : (en ? "Player 1 starts as" : "プレイヤー1の開始側")}
+              {kind === "cpu" ? (en ? "You start as" : "あなたの最初の役") : (en ? "Player 1 starts as" : "プレイヤー1の最初の役")}
             </p>
             <div className="flex justify-center gap-2">
               <button
@@ -678,10 +678,10 @@ export function KingAndSpyGame() {
 
   if (isGameOver) {
     stats = en ? `Final score ${scores[0]} – ${scores[1]}` : `最終得点 ${scores[0]} – ${scores[1]}`;
-    action = isDrawEnd ? (en ? "Draw after 12 rounds" : "12ラウンド終了・同点") : (en ? "Match over" : "マッチ終了");
+    action = isDrawEnd ? (en ? "Draw after 12 rounds" : "12ラウンド終了・同点") : (en ? "Match over" : "対戦終了");
     notice = undefined;
   } else {
-    stats = en ? `${scoreView.myRole === "king" ? "King" : "Spy"} · Swap in ${decisivesUntilRoleSwap(scoreView.decisiveCount)}` : `${playerRoleLabel(scoreView.myRole)}側 · 交代まであと${decisivesUntilRoleSwap(scoreView.decisiveCount)}決着`;
+    stats = en ? `${scoreView.myRole === "king" ? "King" : "Spy"} · Swap in ${decisivesUntilRoleSwap(scoreView.decisiveCount)}` : `${playerRoleLabel(scoreView.myRole)}側 · 交代まであと${decisivesUntilRoleSwap(scoreView.decisiveCount)}ラウンド`;
     action = (en ? "Choose a card and confirm" : "手札から1枚選び、確定する");
     if (isFieldAnimating || showcasePending || finalRevealPlaying) {
       action = (en ? "Revealing…" : "公開中");
@@ -689,11 +689,11 @@ export function KingAndSpyGame() {
       activeView.committedReady[0] &&
       activeView.committedReady[1]
     ) {
-      action = (en ? "Both cards are in" : "両者のカードが揃いました");
+      action = (en ? "Both cards are in" : "2人のカードがそろいました");
     } else if (waitingForCpuKing) {
       action = en ? "CPU is choosing…" : "CPUが選んでいます";
     } else if (alreadyCommitted || myCommittedCard || pin) {
-      action = (en ? "Waiting for opponent" : "相手の確定を待っています");
+      action = (en ? "Waiting for opponent" : "相手がカードを選んでいます");
     }
   }
 
@@ -708,7 +708,7 @@ export function KingAndSpyGame() {
     isOnlinePlay && online.isHost ? (
       <div className="space-y-2">
         <p className="text-center text-xs text-fg-muted">
-          {en ? "Host’s side for the rematch" : "再戦時のホストの側"}
+          {en ? "Host’s side for the rematch" : "再戦時のホストの役"}
         </p>
         <div className="flex justify-center gap-2">
           <button

@@ -56,7 +56,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const ART = "/games/coin-smuggling";
 
 const SETUP_DESCRIPTION =
-  "運び屋と検査官を交代しながら8回。運び屋は手持ち20枚から、毎回0〜10枚をこっそりカバンへ。検査官は中身を見ずに、通すか、軽く調べるか（6枚以上だけ見つかる）、徹底的に調べるか（2回まで）を選びます。最後に得点の多い方の勝ちです。";
+  "運び屋と検査官を交代しながら8回勝負します。運び屋は手持ちのコイン20枚から毎回0〜10枚をこっそりカバンに入れます。検査官は中身を見ずに、通すか、軽く調べるか（6枚以上だけ見つかる）、徹底的に調べるか（2回まで）を選びます。最後に得点の多い方の勝ちです。";
 
 const ACTION_LABEL: Record<InspectAction, string> = {
   pass: "通す",
@@ -156,7 +156,7 @@ function HistoryTable({
   if (history.length === 0) return null;
   return (
     <div className="rounded-2xl border border-surface-border bg-surface-raised p-3">
-      <p className="mb-2 text-xs font-bold text-fg-muted">これまでの運び</p>
+      <p className="mb-2 text-xs font-bold text-fg-muted">これまでの結果</p>
       <ol className="space-y-1">
         {history.map((h) => {
           const style = getPlayerTurnStyle(h.runner);
@@ -203,7 +203,7 @@ function PackPicker({
         <span className="font-display text-3xl font-black leading-none tabular-nums text-amber-200">{value}</span>
         <span className="text-sm font-bold text-fg">枚</span>
         <span className={`ml-auto text-xs ${safe ? "text-emerald-200" : "text-red-300"}`}>
-          {safe ? "5枚まで：軽い検査は抜けられる" : "6枚以上：軽い検査でも見つかる"}
+          {safe ? "5枚まで：軽い検査では見つからない" : "6枚以上：軽い検査でも見つかる"}
         </span>
       </div>
       <div className="flex items-center gap-2">
@@ -490,7 +490,7 @@ export function CoinSmugglingGame() {
       {!over && state.step === "reveal" ? (
         <div className={`${BOARD_ACTIONS_CLASS} lg:col-start-2 lg:row-start-2`}>
           <button type="button" onClick={advance} className="btn-primary btn-lg w-full">
-            {state.round + 1 >= SMUGGLE_ROUNDS ? "結果を見る" : "次の運びへ"}
+            {state.round + 1 >= SMUGGLE_ROUNDS ? "結果を見る" : "次の回へ"}
           </button>
         </div>
       ) : null}

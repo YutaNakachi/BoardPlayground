@@ -52,7 +52,7 @@ type Draft = [number | null, number | null, number | null];
 const EMPTY_DRAFT: Draft = [null, null, null];
 
 const SETUP_DESCRIPTION =
-  "2人とも1〜9の札を1枚ずつ持ちます。1戦は3回に分けて、毎回3枚を左・中・右の場に1枚ずつ伏せて置き、2人そろったら同時に表にします。3回置き終えたら場ごとに合計を比べ、2つの場を取った方がその戦の勝ち。3戦して勝ち数の多い方の勝ちです。";
+  "2人とも1〜9の札を1枚ずつ持ちます。1戦につき3回、左・中・右の場に札を1枚ずつ伏せて置きます。2人が置き終えたら同時に表にします。3回置き終えたら場ごとに合計を比べ、2つの場を取った方がその戦の勝ち。3戦の勝ち数を競います。";
 
 /** 場に置いた札（表・裏・空き） */
 function SlotCard({
@@ -478,7 +478,7 @@ export function ThreeFieldsGame() {
   const action = (() => {
     if (state.step === "battle-end" && result) return battleText(result, seatName);
     if (over) return undefined;
-    if (revealPause) return `${state.round}回目を表にした`;
+    if (revealPause) return `${state.round}回目の札を表にしました`;
     if (waitingCpu) return "CPUが置き方を考えています…";
     if (waitingOpponent) return "相手の確定待ち";
     if (actor === null) return undefined;

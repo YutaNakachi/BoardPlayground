@@ -89,8 +89,8 @@ export function LimitedElementBoard({
 
   return (
     <div className="space-y-2">
-      <section className="le-led" aria-label={en ? "Cards left in play" : "公開・残り枚数"}>
-        <span className="le-led-title">{en ? "Cards left" : "公開残数"}</span>
+      <section className="le-led" aria-label={en ? "Cards left in play" : "全員の残り枚数"}>
+        <span className="le-led-title">{en ? "Cards left" : "残り枚数"}</span>
         {ELEMENT_KINDS.map((kind) => (
           <div key={kind} className="le-led-cell">
             <span>{en ? ELEMENT_LABEL_EN[kind] : ELEMENT_LABEL[kind]}</span>
