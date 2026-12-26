@@ -1,75 +1,64 @@
-import { chooseScoredMove } from "@/lib/play/cpu/difficulty";
-import { pickRandom } from "@/lib/play/cpu/random";
+import { chooseBySearch, type CpuLevels, type SearchGame } from "@/lib/play/cpu/search";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   playReversiMove,
   reversiCounts,
   reversiLegalMoves,
-  reversiNextPlayer,
-  REVERSI_CELLS,
-  REVERSI_SIZE,
   type Board,
   type Player,
 } from "@/lib/play/reversi";
 
-const CORNERS = [
-  0,
-  REVERSI_SIZE - 1,
-  REVERSI_CELLS - REVERSI_SIZE,
-  REVERSI_CELLS - 1,
-];
+const LEVELS: CpuLevels = {
+  easy: { depth: 1, ms: 200, blunder: 0.3 },
+  normal: { depth: 3, ms: 300 },
+  hard: { depth: 60, ms: 700 },
+};
 
-function mobility(board: Board, player: Player): number {
-  return reversiLegalMoves(board, player).length;
+/** マスの価値。角は取り返されないので高く、角の隣は相手に角を渡しやすいので低い */
+const SQUARE_VALUE = [
+  [100, -20, 10, 5, 5, 10, -20, 100],
+  [-20, -50, -2, -2, -2, -2, -50, -20],
+  [10, -2, 3, 1, 1, 3, -2, 10],
+  [5, -2, 1, 0, 0, 1, -2, 5],
+  [5, -2, 1, 0, 0, 1, -2, 5],
+  [10, -2, 3, 1, 1, 3, -2, 10],
+  [-20, -50, -2, -2, -2, -2, -50, -20],
+  [100, -20, 10, 5, 5, 10, -20, 100],
+].flat();
+
+type Position = { board: Board; player: Player; moves: number[] };
+
+const byValue = (a: number, b: number) => SQUARE_VALUE[b]! - SQUARE_VALUE[a]!;
+
+function positionFor(board: Board, player: Player): Position {
+  return { board, player, moves: reversiLegalMoves(board, player).sort(byValue) };
 }
 
-function evaluate(board: Board, player: Player): number {
-  const [a, b] = reversiCounts(board);
-  const mine = player === 0 ? a : b;
-  const theirs = player === 0 ? b : a;
-  let score = (mine - theirs) * 8;
-  score += mobility(board, player) * 14;
-  score -= mobility(board, player === 0 ? 1 : 0) * 10;
-  for (const c of CORNERS) {
-    if (board[c] === player) score += 120;
-    else if (board[c] !== null) score -= 90;
-  }
-  return score;
-}
-
-function minimax(
-  board: Board,
-  player: Player,
-  perspective: Player,
-  depth: number
-): number {
-  const next = reversiNextPlayer(board, player);
-  if (depth === 0 || next === null) {
-    return evaluate(board, perspective);
-  }
-  const moves = reversiLegalMoves(board, next);
-  if (moves.length === 0) {
-    return evaluate(board, perspective);
-  }
-
-  if (next === perspective) {
-    let best = -Infinity;
-    for (const move of moves) {
-      const after = playReversiMove(board, move, next);
-      if (!after) continue;
-      best = Math.max(best, minimax(after, next, perspective, depth - 1));
-    }
-    return best;
-  }
-
-  let best = Infinity;
-  for (const move of moves) {
-    const after = playReversiMove(board, move, next);
-    if (!after) continue;
-    best = Math.min(best, minimax(after, next, perspective, depth - 1));
-  }
-  return best;
-}
+const GAME: SearchGame<Position, number> = {
+  player: (position) => position.player,
+  moves: (position) => position.moves,
+  apply: ({ board, player }, move) => {
+    const next = playReversiMove(board, move, player)!;
+    const reply = positionFor(next, player === 0 ? 1 : 0);
+    // 相手が置けなければパスして、もう一度自分の番
+    return reply.moves.length > 0 ? reply : positionFor(next, player);
+  },
+  winner: ({ board }, moves) => {
+    if (moves.length > 0) return null;
+    const [dark, light] = reversiCounts(board);
+    return dark === light ? "draw" : dark > light ? 0 : 1;
+  },
+  evaluate: ({ board, player, moves }, me) => {
+    let score = 0;
+    board.forEach((stone, index) => {
+      if (stone !== null) score += stone === me ? SQUARE_VALUE[index]! : -SQUARE_VALUE[index]!;
+    });
+    // 置ける場所が多いほど、損な手を強いられにくい
+    const theirs = reversiLegalMoves(board, player === 0 ? 1 : 0).length;
+    const mobility = moves.length - theirs;
+    return score + 8 * (player === me ? mobility : -mobility);
+  },
+};
 
 export function chooseReversiMove(
   board: Board,
@@ -78,44 +67,5 @@ export function chooseReversiMove(
   cpuPlayer: Player
 ): number | null {
   if (current !== cpuPlayer) return null;
-  const legal = reversiLegalMoves(board, current);
-  if (legal.length === 0) return null;
-
-  if (difficulty === "hard") {
-    let best: number | null = null;
-    let bestScore = -Infinity;
-    for (const move of legal) {
-      const after = playReversiMove(board, move, current);
-      if (!after) continue;
-      const score = minimax(after, current, cpuPlayer, 6);
-      if (score > bestScore) {
-        bestScore = score;
-        best = move;
-      }
-    }
-    return best;
-  }
-
-  if (difficulty === "normal") {
-    let best: number | null = null;
-    let bestScore = -Infinity;
-    for (const move of legal) {
-      const after = playReversiMove(board, move, current);
-      if (!after) continue;
-      const score = minimax(after, current, cpuPlayer, 4);
-      if (score > bestScore) {
-        bestScore = score;
-        best = move;
-      }
-    }
-    return best;
-  }
-
-  return (
-    chooseScoredMove(difficulty, legal, (move) => {
-      const after = playReversiMove(board, move, current);
-      if (!after) return -1_000_000;
-      return evaluate(after, cpuPlayer);
-    }) ?? pickRandom(legal)
-  );
+  return chooseBySearch(GAME, positionFor(board, current), LEVELS[difficulty]);
 }

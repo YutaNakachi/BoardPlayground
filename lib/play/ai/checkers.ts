@@ -1,53 +1,75 @@
-import { chooseScoredMove } from "@/lib/play/cpu/difficulty";
-import { pickRandom } from "@/lib/play/cpu/random";
+import { chooseBySearch, type CpuLevels, type SearchGame } from "@/lib/play/cpu/search";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
   applyCheckersMove,
   checkersMoves,
-  checkersPieceCount,
   type Board,
   type CheckersMove,
   type Player,
 } from "@/lib/play/checkers";
 
-function evaluate(board: Board, player: Player): number {
-  const mine = checkersPieceCount(board, player);
-  const theirs = checkersPieceCount(board, player === 0 ? 1 : 0);
-  return (mine - theirs) * 100;
-}
+const LEVELS: CpuLevels = {
+  easy: { depth: 1, ms: 200, blunder: 0.3 },
+  normal: { depth: 3, ms: 300 },
+  hard: { depth: 40, ms: 600 },
+};
 
-function search(
-  board: Board,
-  player: Player,
-  perspective: Player,
-  fromLock: number | null,
-  depth: number
-): number {
-  const moves = checkersMoves(board, player, fromLock);
-  if (depth === 0 || moves.length === 0) {
-    return evaluate(board, perspective);
-  }
+type Position = { board: Board; player: Player; lock: number | null };
 
-  if (player === perspective) {
-    let best = -Infinity;
-    for (const move of moves) {
-      const { board: next, continueFrom } = applyCheckersMove(board, move);
-      const nextPlayer = continueFrom !== null ? player : player === 0 ? 1 : 0;
-      const val = search(next, nextPlayer, perspective, continueFrom, depth - 1);
-      best = Math.max(best, val);
+const SIZE = 8;
+
+function evaluateFor(board: Board, me: Player): number {
+  let score = 0;
+  let mine = 0;
+  let theirs = 0;
+  const kings: { player: Player; row: number; col: number }[] = [];
+  board.forEach((piece, index) => {
+    if (!piece) return;
+    const row = Math.floor(index / SIZE);
+    const col = index % SIZE;
+    const advanced = piece.player === 0 ? SIZE - 1 - row : row;
+    // 普通の駒は、キングになれる段に近いほど高い。最下段の駒は相手のキングを防ぐ
+    let value = piece.king ? 160 : 100 + advanced * 3 + (advanced === 0 ? 8 : 0);
+    if (col >= 2 && col <= 5) value += 3;
+    score += piece.player === me ? value : -value;
+    if (piece.player === me) mine += 1;
+    else theirs += 1;
+    kings.push({ player: piece.player, row, col });
+  });
+  // 勝っているほうは、駒を減らし合い、相手に近づくと早く決着する
+  if (mine !== theirs && mine + theirs <= 10) {
+    const leader = mine > theirs ? me : me === 0 ? 1 : 0;
+    let distance = 0;
+    for (const a of kings) {
+      if (a.player !== leader) continue;
+      distance += Math.min(
+        ...kings
+          .filter((b) => b.player !== leader)
+          .map((b) => Math.max(Math.abs(a.row - b.row), Math.abs(a.col - b.col)))
+      );
     }
-    return best;
+    const chase = (12 - (mine + theirs)) * 6 - distance * 2;
+    score += leader === me ? chase : -chase;
   }
-
-  let best = Infinity;
-  for (const move of moves) {
-    const { board: next, continueFrom } = applyCheckersMove(board, move);
-    const nextPlayer = continueFrom !== null ? player : player === 0 ? 1 : 0;
-    const val = search(next, nextPlayer, perspective, continueFrom, depth - 1);
-    best = Math.min(best, val);
-  }
-  return best;
+  return score;
 }
+
+const GAME: SearchGame<Position, CheckersMove> = {
+  player: (position) => position.player,
+  moves: ({ board, player, lock }) => checkersMoves(board, player, lock),
+  apply: ({ board, player }, move) => {
+    const { board: next, continueFrom } = applyCheckersMove(board, move);
+    return {
+      board: next,
+      player: continueFrom !== null ? player : player === 0 ? 1 : 0,
+      lock: continueFrom,
+    };
+  },
+  // 動かせる駒がなくなったほうの負け
+  winner: ({ player }, moves) => (moves.length > 0 ? null : player === 0 ? 1 : 0),
+  evaluate: ({ board }, me) => evaluateFor(board, me),
+  unsettled: (_, moves) => moves[0]?.capture !== undefined,
+};
 
 export function chooseCheckersMove(
   board: Board,
@@ -57,35 +79,5 @@ export function chooseCheckersMove(
   cpuPlayer: Player
 ): CheckersMove | null {
   if (current !== cpuPlayer) return null;
-  const legal = checkersMoves(board, current, fromLock);
-  if (legal.length === 0) return null;
-
-  const captures = legal.filter((m) => m.capture !== undefined);
-  const pool = captures.length > 0 ? captures : legal;
-
-  const depth = difficulty === "hard" ? 6 : difficulty === "normal" ? 4 : 2;
-
-  if (difficulty === "hard" || difficulty === "normal") {
-    let best: CheckersMove | null = null;
-    let bestScore = -Infinity;
-    for (const move of pool) {
-      const { board: next, continueFrom } = applyCheckersMove(board, move);
-      const nextPlayer = continueFrom !== null ? current : current === 0 ? 1 : 0;
-      const score = search(next, nextPlayer, cpuPlayer, continueFrom, depth - 1);
-      if (score > bestScore) {
-        bestScore = score;
-        best = move;
-      }
-    }
-    return best;
-  }
-
-  return (
-    chooseScoredMove(difficulty, pool, (move) => {
-      const { board: next } = applyCheckersMove(board, move);
-      let score = evaluate(next, cpuPlayer);
-      if (move.capture !== undefined) score += 120;
-      return score;
-    }) ?? pickRandom(pool)
-  );
+  return chooseBySearch(GAME, { board, player: current, lock: fromLock }, LEVELS[difficulty]);
 }

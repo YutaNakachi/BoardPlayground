@@ -53,7 +53,11 @@ import {
   useStateRef,
   localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
-import { chooseMorrisMove } from "@/lib/play/ai/nine-mens-morris";
+import {
+  applyMorrisCpuAction,
+  chooseMorrisMove,
+  type MorrisCpuAction,
+} from "@/lib/play/ai/nine-mens-morris";
 import { playerPieceClasses } from "@/lib/player-colors";
 import {
   clickMorris,
@@ -159,9 +163,9 @@ export function NineMensMorrisGame() {
           : "setup";
 
   const applyCpuMorris = useCallback(
-    (snapshot: MorrisState, action: { point: number }) => {
+    (snapshot: MorrisState, action: MorrisCpuAction) => {
       if (phase !== "playing" || snapshot.over) return;
-      setState(clickMorris(snapshot, action.point));
+      setState(applyMorrisCpuAction({ ...snapshot, selected: null }, action));
     },
     [phase]
   );
