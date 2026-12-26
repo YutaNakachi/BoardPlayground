@@ -663,7 +663,7 @@ export function HexGame() {
           action={turnAction}
           notice={
             justSwapped
-              ? (en ? "Swapped: the first stone is now blue" : "スワップで、最初の石が青になりました")
+              ? (en ? "Swapped: stone is now blue" : "スワップで石が青になりました")
               : undefined
           }
         />
