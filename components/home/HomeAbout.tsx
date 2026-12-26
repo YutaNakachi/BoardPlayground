@@ -22,7 +22,7 @@ const FEATURES: readonly Feature[] = [
   },
   {
     title: "CPU対戦",
-    body: "相手がいないときは、CPUが相手の手番を進めてくれます。ルールを覚えたり、手触りを試したりするのにぴったりです。",
+    body: "1人でもCPUを相手に対戦できます。ルールを覚えたり、気になるゲームを試したりするのにぴったりです。",
     link: { href: categoryPath("cpu"), label: "CPUと対戦できるゲーム" },
   },
   {
@@ -37,7 +37,7 @@ export function HomeAbout() {
   return (
     <HomeSection id="home-about-heading" title={`${SITE_NAME}とは`}>
       <p className="max-w-3xl leading-relaxed text-fg-muted">
-        {SITE_NAME}は、ブラウザで無料で遊べるボードゲームの遊び場です。会員登録やインストールは不要で、スマホからでもすぐに始められます。リバーシや五目並べのような昔ながらのクラシックゲームに加えて、ここでしか遊べないオリジナルゲームもそろっています。
+        {SITE_NAME}は、ブラウザでボードゲームを無料で遊べるサイトです。会員登録やインストールは不要で、スマホからでもすぐに始められます。リバーシや五目並べのような昔ながらのクラシックゲームに加えて、ここでしか遊べないオリジナルゲームもそろっています。
       </p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((feature) => (

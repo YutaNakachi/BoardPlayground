@@ -163,7 +163,7 @@ export default async function GameDetailPage({ params }: Props) {
           ) : null}
         </div>
         {aliases.length > 0 ? (
-          <p className="mt-3 text-sm text-fg-muted">別名: {aliases.join("、")}</p>
+          <p className="mt-3 text-sm text-fg-muted">別名：{aliases.join("、")}</p>
         ) : null}
         <p className="mt-4 text-lg leading-relaxed text-fg">
           {rulesIntro ?? game.description}
@@ -196,7 +196,7 @@ export default async function GameDetailPage({ params }: Props) {
           {playLabel}
         </RulesPlayLink>
       ) : (
-        <p className="text-fg-muted">プレイ実装は準備中です。</p>
+        <p className="text-fg-muted">プレイ画面は準備中です。</p>
       )}
 
       {strategyArticle ? (
