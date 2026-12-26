@@ -248,7 +248,7 @@ export function NumberReadGame() {
       {!winners && !waiting && <button type="button" className="btn-primary btn-lg w-full"
         disabled={remote && online.movePending} onClick={() => remote
           ? online.handleMove({ type: "number-read", action: { kind: "advance" } })?.catch(() => undefined) : show(advance(game))}>
-        {result.rows.every(p => p.cpu || !p.life) ? (en ? "Finish CPU rounds" : "CPU戦を最後まで進める")
+        {result.rows.every(p => p.cpu || !p.life) ? (en ? "Finish CPU rounds" : "CPU対戦を最後まで進める")
           : !final && result.rows.filter(p => p.life).length === 2 ? (en ? "Start final" : "決勝へ進む")
           : (en ? "Next round" : "次のラウンドへ")}
       </button>}

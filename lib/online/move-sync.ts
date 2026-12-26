@@ -1,5 +1,5 @@
 export const MOVE_CONFLICT_NOTICE =
-  "手の競合（他の更新とぶつかりました）。盤面を同期します。";
+  "操作中に盤面が更新されました。最新の盤面を読み込みます。";
 
 export function isMoveConflictMessage(
   message: string | null | undefined

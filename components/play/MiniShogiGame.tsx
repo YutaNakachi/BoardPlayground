@@ -83,7 +83,7 @@ const PLAYER_LABELS = ["先手（▲）", "後手（▽）"] as const;
 function resultMessage(status: MiniShogiStatus): string {
   switch (status.kind) {
     case "checkmate":
-      return "王手のまま合法手がなくなりました（詰み）。";
+      return "王手を防ぐ手がありません（詰み）。";
     case "king-captured":
       return "玉を取りました。";
     case "repetition":
