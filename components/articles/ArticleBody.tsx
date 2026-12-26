@@ -15,6 +15,7 @@ import {
   HEX_GRID_STROKE_WIDTH,
   HEX_STONE_COLORS,
 } from "@/lib/play/hex";
+import { FH_BOARD_LINES, FH_NODE_POS, FH_VIEW_BOX } from "@/lib/play/fox-hounds";
 import { boardFrameClass } from "@/components/play/shared/board-ui";
 import { HasamiShogiPiece } from "@/components/play/hasami-shogi/HasamiShogiPiece";
 import { CardBack, CardFace, CardSlot, fanMarginTop } from "@/components/play/shared/PlayingCardView";
@@ -102,6 +103,34 @@ function HexDiagram({ cells, size = 3, topEdge, caption }: Exclude<BoardBlock, {
   );
 }
 
+function HoundsDiagram({ cells, caption }: Exclude<BoardBlock, { look: "mancala" }>) {
+  const { x, y, width, height } = FH_VIEW_BOX;
+  return (
+    <div className={boardFrameClass("space", "w-full max-w-xs shrink-0 p-2 sm:w-72")} role="img" aria-label={caption}>
+      <svg viewBox={`${x} ${y} ${width} ${height}`} className="block h-auto w-full" aria-hidden>
+        {FH_BOARD_LINES.map(([from, to]) => {
+          const [a, b] = [FH_NODE_POS[from], FH_NODE_POS[to]];
+          return <line key={`${from}-${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={2} className="stroke-fg-subtle" />;
+        })}
+        {FH_NODE_POS.map((pos, i) => {
+          const piece = cells[i] === "x" ? "🐕" : cells[i] === "o" ? "🐇" : null;
+          return (
+            <g key={i} transform={`translate(${pos.x} ${pos.y})`} textAnchor="middle" dominantBaseline="central">
+              <circle
+                r={piece ? 10 : 6.5}
+                strokeWidth={1.4}
+                className={`stroke-fg-muted ${cells[i] === "x" ? "fill-board-wood" : cells[i] === "o" ? "fill-emerald-800" : "fill-surface"}`}
+              />
+              {piece && <text fontSize={12} transform={cells[i] === "x" ? "scale(-1, 1)" : undefined}>{piece}</text>}
+              {cells[i] === "*" && <text fontSize={11} className="fill-amber-300">★</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function MiniBoard(block: BoardBlock) {
   const { cells, caption, size = 3, look } = block;
   const grid = { gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` };
@@ -111,6 +140,8 @@ function MiniBoard(block: BoardBlock) {
         <MancalaDiagram {...block} />
       ) : look === "hex" ? (
         <HexDiagram {...block} />
+      ) : look === "hounds" ? (
+        <HoundsDiagram {...block} />
       ) : look === "checkers" ? (
         <div className={boardFrameClass("wood", "shrink-0 p-1.5")} role="img" aria-label={caption}>
           <div className="grid overflow-hidden rounded-md ring-1 ring-black/40" style={grid}>
