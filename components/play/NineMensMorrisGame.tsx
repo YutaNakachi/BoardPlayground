@@ -270,7 +270,7 @@ export function NineMensMorrisGame() {
     return (
       <OnlineSetupPanel
         title={en ? "Nine Men's Morris" : "ナイン・メンズ・モリス"}
-        description={en ? "Place your nine pieces on the points, then slide them to form a row of three. Each row of three removes one opposing piece." : "各9個の駒を点に置き、隣へ動かして3つ並べます。並べたら相手の駒を1つ外します。"}
+        description={en ? "Place your nine pieces on the points, then slide them to form a row of three. Each row of three removes one opposing piece." : "駒を9個ずつ交互に置き、置き終えたら隣の点へ動かします。一直線に3つ並べるたびに相手の駒を1つ外します。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}

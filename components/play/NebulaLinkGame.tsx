@@ -561,7 +561,7 @@ export function NebulaLinkGame() {
     return (
       <OnlineSetupPanel
         title="ネビュラ・リンク"
-        description="21×21の盤面で、様々な形状のブロックを配置し、星核を自分のホーム辺側に閉じ込めたら勝ち。"
+        description="21×21の盤にいろいろな形のブロックを置き、中央の星核を自分のホーム辺側に閉じ込めれば勝ちです。"
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -722,7 +722,7 @@ export function NebulaLinkGame() {
   const handleGridPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isGameOver || !canAct) return;
     if (!activePieceId) {
-      setNotice("先に駒を選んでください。");
+      setNotice("先にブロックを選んでください。");
       return;
     }
     const index = cellIndexFromClient(e.currentTarget, e.clientX, e.clientY, e.pointerType);
@@ -815,7 +815,7 @@ export function NebulaLinkGame() {
             (mustPass
               ? "置ける形がないためパスできます。"
               : activePieceId
-                ? "駒を選び、盤のマスをクリックして置きます（ドラッグでも可）。同じ形をもう一度押すと回転します。"
+                ? "ブロックを選び、置きたいマスを押します。ドラッグでも置けます。同じ形をもう一度押すと回転します。"
                 : rouletteReady
                   ? "ルーレットの形または単マスを選んでください。"
                   : "ルーレットを回すか、単マスを選んでください。")

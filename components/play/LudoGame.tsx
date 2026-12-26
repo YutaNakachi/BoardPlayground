@@ -770,7 +770,7 @@ export function LudoGame() {
                   className={`inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white/40 ${myWaitStyle.piece}`}
                   aria-hidden
                 />
-                あなた: 席 {myWaitSeat + 1}（
+                あなた：席{myWaitSeat + 1}（
                 {formatSeatLabel(online.players, myWaitSeat)}）
               </p>
             ) : null}
@@ -915,7 +915,7 @@ export function LudoGame() {
               />
             ) : undefined
           }
-          details={<p className="text-fg-muted">4つのコマをすべてゴールしました。</p>}
+          details={<p className="text-fg-muted">4つのコマがすべてゴールしました。</p>}
         />
       )}
 
@@ -944,7 +944,7 @@ export function LudoGame() {
                 ? online.moveError
                 : isOnline && !online.isMyTurn
               ? opponentAwaitingDice
-                ? `${formatSeatLabel(online.players, currentSeat)}の番です（ダイス待ち）`
+                ? `${formatSeatLabel(online.players, currentSeat)}の番です（サイコロ待ち）`
                 : "相手の手番です"
               : selfRolling
                 ? "サイコロを振っています"

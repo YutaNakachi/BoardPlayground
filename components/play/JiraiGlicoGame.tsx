@@ -59,7 +59,7 @@ const GAME_DESCRIPTION_EN =
   "A rock paper scissors race up a 46-step stairway, inspired by a Japanese mystery novel. Hide three traps first. The winning hand climbs, and landing on your rival’s trap sends you back down.";
 
 const GAME_DESCRIPTION =
-  "青崎有吾の小説『地雷グリコ』に登場する階段のじゃんけん勝負。先に地雷を伏せて置き、勝った手が進む。相手の地雷に止まると下がる。";
+  "青崎有吾の小説『地雷グリコ』に登場する階段のじゃんけん勝負。先に地雷を隠して置き、じゃんけんに勝った人が出した手に応じて進みます。相手の地雷を踏むと下がります。";
 
 type Phase =
   | "setup"
@@ -442,7 +442,7 @@ export function JiraiGlicoGame() {
       <HandoffGate
         eyebrow={en ? "Hide traps" : "地雷配置"}
         title={en ? `${playerName(activeSeat, isCpuMatch, humanSeat, true)}’s turn` : `${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
-        description={en ? "Pass the device, then start when you are ready to hide your traps. Keep the screen away from your rival." : "端末を渡したら、地雷を置く準備ができてから開始してください。相手に画面を見せないでください。"}
+        description={en ? "Pass the device, then start when you are ready to hide your traps. Keep the screen away from your rival." : "端末を受け取ったら、相手に画面が見えないようにして地雷を置いてください。"}
         onContinue={() => {
           setDraftMines([]);
           setPhase("mine-place");
@@ -457,7 +457,7 @@ export function JiraiGlicoGame() {
       <HandoffGate
         eyebrow={en ? `Round ${state.round}/${MAX_ROUNDS} · step ${state.positions[0]} vs ${state.positions[1]}` : `勝負 ${state.round}/${MAX_ROUNDS} · ${state.positions[0]}段 vs ${state.positions[1]}段`}
         title={en ? `${playerName(activeSeat, isCpuMatch, humanSeat, true)}’s turn` : `${playerName(activeSeat, isCpuMatch, humanSeat)}の番です`}
-        description={en ? "Pass the device, then start when you are ready to pick a hand. Keep the screen away from your rival." : "端末を渡したら、手を選ぶ準備ができてから開始してください。相手に画面を見せないでください。"}
+        description={en ? "Pass the device, then start when you are ready to pick a hand. Keep the screen away from your rival." : "端末を受け取ったら、相手に画面が見えないようにして手を選んでください。"}
         onContinue={startDuelPick}
         continueLabel={en ? "Pick a hand" : "手を選ぶ"}
       />
@@ -475,7 +475,7 @@ export function JiraiGlicoGame() {
   if (phase === "mine-place") {
     action =
       draftMines.length < MINE_COUNT
-        ? (en ? `Choose traps (${draftMines.length}/${MINE_COUNT})` : `地雷を選ぶ（${draftMines.length}/${MINE_COUNT}）`)
+        ? (en ? `Choose traps (${draftMines.length}/${MINE_COUNT})` : `地雷を置く段を選ぶ（${draftMines.length}/${MINE_COUNT}）`)
         : (en ? "Confirm your traps" : "確定してください");
   } else if (phase === "duel-pick") {
     action =

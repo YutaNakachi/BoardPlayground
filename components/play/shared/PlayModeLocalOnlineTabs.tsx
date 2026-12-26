@@ -53,7 +53,7 @@ export function PlayModeLocalOnlineTabs({
               ? (en ? "Online play is currently unavailable" : "オンライン機能は現在利用できません")
               : onlineSupported
                 ? undefined
-                : (en ? "Online play is unavailable for this game" : "このゲームはオンライン未対応です")
+                : (en ? "Online play is unavailable for this game" : "このゲームはオンライン対戦に対応していません")
           }
           onClick={() => {
             if (onlineSupported) onModeChange("online");

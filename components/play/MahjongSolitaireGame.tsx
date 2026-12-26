@@ -140,7 +140,7 @@ export function MahjongSolitaireGame() {
     return (
       <PlaySetupCard
         title={en ? "Mahjong Solitaire" : "麻雀ソリティア"}
-        description={en ? "Match two free tiles at a time to clear the board. Every deal has a solution." : "積まれた牌から、同じ絵柄の「自由な牌」を2枚ずつ取り除きます。すべて取り除けばクリア。配牌は必ず全部取り除ける並びになっています。"}
+        description={en ? "Match two free tiles at a time to clear the board. Every deal has a solution." : "同じ絵柄の牌を2枚ずつ取り除きます。上に牌がなく、左右のどちらかが空いている牌を選べます。すべて取り除けばクリアです。必ず解ける並びで始まります。"}
       >
         <button type="button" onClick={startGame} className="btn-game">
           {en ? "Start game" : "ゲーム開始"}
@@ -236,7 +236,7 @@ export function MahjongSolitaireGame() {
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        {en ? "Tap two matching tiles to remove them. Dimmed tiles are blocked." : "暗くなっていない牌が選べる牌です。同じ絵柄の2枚を続けてタップすると取り除きます。"}
+        {en ? "Tap two matching tiles to remove them. Dimmed tiles are blocked." : "明るく表示された牌を選べます。同じ絵柄の2枚を続けてタップすると取り除きます。"}
       </p>
     </div>
   );

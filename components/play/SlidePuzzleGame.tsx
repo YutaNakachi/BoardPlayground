@@ -75,7 +75,7 @@ export function SlidePuzzleGame() {
     return (
       <PlaySetupCard
         title="スライドパズル"
-        description={`${size}×${size}の盤で、1〜${lastTile}の数字を順に並べます。空きマスに隣接するタイルをタップして動かします。`}
+        description={`${size}×${size}の盤で、1〜${lastTile}の数字を順に並べます。空きマスの上下左右にあるタイルをタップして動かします。`}
       >
         <PlaySetupSection label="盤面サイズ">
           <div className="flex flex-wrap justify-center gap-2">

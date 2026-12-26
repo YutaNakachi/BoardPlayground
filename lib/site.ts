@@ -27,7 +27,7 @@ export const COPYRIGHT_YEAR = 2026;
 export const SITE_NAME = "ボドパッ！";
 export const SITE_NAME_EN = "Board Game Park";
 export const SITE_DESCRIPTION =
-  "オリジナルゲームも多数。登録・インストール不要で、パッ！と遊べるボードゲームの遊び場。";
+  "オリジナルゲームも多数。登録もインストールも不要で、パッ！とボードゲームを楽しめます。";
 export const SITE_TAGLINE = "ボードゲームを、もっと気軽に、もっと楽しく。";
 export const SITE_NAME_EN_HERO = "~ Board Game Park ~";
 export const SITE_TAGLINE_SUB =

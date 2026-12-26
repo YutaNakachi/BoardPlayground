@@ -128,7 +128,7 @@ const SETUP_DESCRIPTION_EN =
   "Draw lines between dots. The player who completes more boxes wins. Completing a box gives you another line.";
 
 const SETUP_DESCRIPTION =
-  "点の辺に線を引き、完成した箱が多い方が勝ちです。箱を取れたらもう1本引けます。";
+  "隣り合う点を線でつなぎ、より多くの箱を完成させた方が勝ちです。箱を取れたらもう1本引けます。";
 
 export function DotsAndBoxesGame() {
   const en = useEnglish();

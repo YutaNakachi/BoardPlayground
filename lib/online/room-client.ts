@@ -305,7 +305,7 @@ export async function sendRoomMove(
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === "TimeoutError";
     throw new RoomMoveError(
-      timedOut ? "通信がタイムアウトしました。盤面を取り直します。" : "通信に失敗しました。盤面を取り直します。",
+      timedOut ? "通信がタイムアウトしました。最新の盤面を読み込みます。" : "通信に失敗しました。最新の盤面を読み込みます。",
       0,
       null,
       null
