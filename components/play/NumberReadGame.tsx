@@ -15,6 +15,7 @@ import {
 } from "@/lib/play/number-read";
 import { usePlayPage } from "./PlayPageContext";
 import { usePlaySetupNavigation } from "./usePlaySetupNavigation";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { PlayModeLocalOnlineTabs } from "./shared/PlayModeLocalOnlineTabs";
 import { PlaySetupCard, PlaySetupSection, setupPillClass } from "./shared/PlaySetupCard";
 import { ResultPanel } from "./shared/ResultPanel";
@@ -189,6 +190,7 @@ export function NumberReadGame() {
   const [handoff, setHandoff] = useState(false);
   const reset = useCallback(() => setGame(null), []);
   usePlaySetupNavigation(online.phase !== "idle" || !local, reset);
+  useScrollToTopOnChange(online.phase === "waiting");
   if (shouldShowOnlineRoomGate(online)) {
     const duel = online.room?.gameOptions.finalOnly;
     return <OnlineRoomGate online={online} onStart={() => online.handleStart()}
