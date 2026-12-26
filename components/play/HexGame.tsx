@@ -42,7 +42,7 @@ import {
   useStateRef,
   localCpuTurnLabel,
 } from "@/hooks/useLocalCpuMatch";
-import { applyHexCpuChoice, chooseHexMove } from "@/lib/play/ai/hex";
+import { applyHexCpuChoice, chooseHexMove, type HexCpuChoice } from "@/lib/play/ai/hex";
 import {
   applyHexSwap,
   declineHexSwap,
@@ -401,12 +401,12 @@ export function HexGame() {
   );
 
   const applyCpuHex = useCallback(
-    (snapshot: LocalHexState, choice: number | "decline-swap") => {
+    (snapshot: LocalHexState, choice: HexCpuChoice) => {
       if (localPhase !== "playing") return;
       const next = applyHexCpuChoice(snapshot, choice);
       if (!next) return;
       setGame(next);
-      if (typeof choice === "number") setLastPlaced(choice);
+      setLastPlaced(typeof choice === "number" ? choice : null);
       const win = hexWinResult(next.board);
       if (win) {
         setWinResult(win);
@@ -590,6 +590,13 @@ export function HexGame() {
     reset
   );
 
+  const justSwapped =
+    !isOnline &&
+    !game.swapPending &&
+    game.firstMoveIndex !== null &&
+    game.board[game.firstMoveIndex] === game.playerStone[1] &&
+    game.board.filter((cell) => cell !== null).length === 1;
+
   const turnAction = cpuThinking
     ? (en ? "CPU thinking…" : "CPUの手番…")
     : isOnline
@@ -654,6 +661,11 @@ export function HexGame() {
                 )
           }
           action={turnAction}
+          notice={
+            justSwapped
+              ? (en ? "Swapped: stone is now blue" : "スワップで石が青になりました")
+              : undefined
+          }
         />
       )}
 
@@ -695,14 +707,14 @@ export function HexGame() {
             onClick={handleSwap}
             className="rounded-full border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/25"
           >
-            {en ? "Swap colors" : "スワップ（先手の石を自分の色にする）"}
+            {en ? "Swap (take the first stone)" : "スワップ（最初の石を自分のものにする）"}
           </button>
           <button
             type="button"
             onClick={handleDeclineSwap}
             className="btn-secondary btn-sm rounded-full"
           >
-            {en ? "Keep colors" : "そのまま打つ"}
+            {en ? "Keep playing" : "そのまま打つ"}
           </button>
         </div>
       )}
