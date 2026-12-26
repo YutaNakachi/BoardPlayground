@@ -19,6 +19,7 @@ import { ElementCard, ElementHandFan } from "@/components/play/limited-element/E
 import "@/components/play/limited-element/limited-element.css";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
 import {
   PlayModeLocalMatchTabs,
@@ -125,6 +126,7 @@ export function LimitedElementGame() {
   }, [setPlayMode]);
 
   usePlaySetupNavigation(onlineActive || phase === "setup", resetToSetup);
+  useScrollToTopOnChange(online.phase === "waiting");
 
   useEffect(() => {
     if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });

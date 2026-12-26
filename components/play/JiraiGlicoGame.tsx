@@ -17,6 +17,7 @@ import { JiraiGlicoMinePicker } from "@/components/play/jirai-glico/JiraiGlicoMi
 import { JiraiGlicoStairs } from "@/components/play/jirai-glico/JiraiGlicoStairs";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { usePlaySetupNavigation } from "@/components/play/usePlaySetupNavigation";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 import { HandoffGate } from "@/components/play/shared/HandoffGate";
 import {
   LocalCpuHumanSeatPicker,
@@ -147,6 +148,7 @@ export function JiraiGlicoGame() {
   }, [clearRevealTimer, setAnimation, setExplodeStep, setPlayMode]);
 
   usePlaySetupNavigation(onlineActive || phase === "setup", backToSetup);
+  useScrollToTopOnChange(online.phase === "waiting");
 
   useEffect(() => {
     if (online.room?.code) setPlayMode({ mode: "online", roomCode: online.room.code });

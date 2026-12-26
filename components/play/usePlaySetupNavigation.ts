@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 import { usePlayPage } from "@/components/play/PlayPageContext";
+import { useScrollToTopOnChange } from "@/hooks/useScrollToTopOnChange";
 
 export function usePlaySetupNavigation(
   isSetupScreen: boolean,
   backToSetup: () => void
 ) {
   const { setSetupNav } = usePlayPage();
+  useScrollToTopOnChange(isSetupScreen);
 
   useEffect(() => {
     setSetupNav((previous) => {
