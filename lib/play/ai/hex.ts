@@ -2,10 +2,11 @@ import { pickRandom } from "@/lib/play/cpu/random";
 import { Deadline, WIN_SCORE, type CpuLevels } from "@/lib/play/cpu/search";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
 import {
+  applyHexSwap,
   declineHexSwap,
   HEX_CELLS,
   HEX_SIZE,
-  hexIndex,
+  hexCoord,
   hexNeighborIndices,
   placeHexStone,
   stoneForPlayer,
@@ -193,19 +194,42 @@ function chooseCell(board: Board, me: Stone, depth: number, ms: number): number 
   return best;
 }
 
+export type HexCpuChoice = number | "swap" | "decline-swap";
+
+/** 盤の中央から見た位置。along が 0 のマスは、両者の辺を結ぶ近道（短い対角線）の上にある */
+function fromCenter(cell: number): { along: number; distance: number } {
+  const middle = Math.floor(HEX_SIZE / 2);
+  const { row, col } = hexCoord(cell);
+  const dr = row - middle;
+  const dc = col - middle;
+  const along = Math.abs(dr + dc);
+  return { along, distance: Math.max(Math.abs(dr), Math.abs(dc), along) };
+}
+
+/** 最初の石を自分のものにする価値があるか。CPU 同士で、取った場合と取らない場合を比べて決めた */
+function worthSwapping(cell: number): boolean {
+  const { along, distance } = fromCenter(cell);
+  return distance <= 3 || along === 0;
+}
+
+/** 先手の1手目。後手に取られても大きな損にならない、中央から少し離れたマス */
+const OPENINGS = Array.from({ length: HEX_CELLS }, (_, cell) => cell).filter((cell) => {
+  const { along, distance } = fromCenter(cell);
+  return distance === 4 && along === 4;
+});
+
 export function chooseHexMove(
   state: HexState,
   difficulty: CpuDifficulty,
   cpuPlayer: Player
-): number | "decline-swap" | null {
+): HexCpuChoice | null {
   if (state.current !== cpuPlayer) return null;
-  if (state.swapPending) return "decline-swap";
+  if (state.swapPending) {
+    return worthSwapping(state.firstMoveIndex!) ? "swap" : "decline-swap";
+  }
 
   const { board } = state;
-  if (board.every((cell) => cell === null)) {
-    const middle = Math.floor(HEX_SIZE / 2);
-    return hexIndex(middle, middle);
-  }
+  if (board.every((cell) => cell === null)) return pickRandom(OPENINGS);
 
   const { depth, ms, blunder } = LEVELS[difficulty];
   const me = stoneForPlayer(state, cpuPlayer);
@@ -217,7 +241,8 @@ export function chooseHexMove(
   return chooseCell(board, me, depth, ms);
 }
 
-export function applyHexCpuChoice(state: HexState, choice: number | "decline-swap"): HexState | null {
+export function applyHexCpuChoice(state: HexState, choice: HexCpuChoice): HexState | null {
+  if (choice === "swap") return applyHexSwap(state);
   if (choice === "decline-swap") {
     return declineHexSwap(state);
   }

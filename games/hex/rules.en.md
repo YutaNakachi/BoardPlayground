@@ -22,8 +22,8 @@ Start with an empty board. Take turns placing one stone of your color on any emp
 
 In a local or CPU game, if Red opens, Blue gets one choice immediately after the first stone.
 
-- **Keep colors** and play the second stone normally.
-- **Swap colors**. The opening stone turns blue and the players exchange colors. The opening player takes the next turn.
+- **Keep playing** and place the second stone normally.
+- **Swap**. The opening stone turns blue and now belongs to Blue. Both players keep their colors and edges, and Red takes the next turn.
 
 The swap option is unavailable online. In local play, **Reset** starts a fresh board with the same settings.
 
