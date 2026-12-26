@@ -76,7 +76,7 @@ type LocalPhase = "setup" | "playing" | "game-over";
 const isEmptyCell = (cell: number | null) => cell === null;
 
 const SETUP_DESCRIPTION =
-  "5×5の将棋です。敵陣の最奥段に入る・出るとき成れます。玉を詰めるか取れば勝ち。同一局面4回で後手勝ち。";
+  "5×5の将棋です。敵陣の最奥段に入る・出るとき成れます。玉を詰めるか取れば勝ちです。同じ局面が4回現れると後手の勝ちです。";
 
 const PLAYER_LABELS = ["先手（▲）", "後手（▽）"] as const;
 
@@ -87,7 +87,7 @@ function resultMessage(status: MiniShogiStatus): string {
     case "king-captured":
       return "玉を取りました。";
     case "repetition":
-      return "同一局面が4回出現したため、後手の勝ちです（千日手）。";
+      return "同じ局面が4回現れたため、後手の勝ちです（千日手）。";
     default:
       return "";
   }

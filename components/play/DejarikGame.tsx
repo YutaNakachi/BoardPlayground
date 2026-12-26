@@ -74,7 +74,7 @@ type LocalPhase = "setup" | "active";
 type MatchKind = "pvp" | "cpu";
 
 const DESCRIPTION =
-  "STAR WARSに登場するデジャリックを、ボドパッ！独自のルールで再現した2人用ゲーム。円形のホロ盤で4タイプのクリーチャーを動かし、相手をすべて除去します。";
+  "STAR WARSに登場するデジャリックを、ボドパッ！独自のルールで再現した2人用ゲーム。円形のホロ盤で4タイプのクリーチャーを動かし、相手のクリーチャーをすべて取れば勝ちです。";
 
 function applyCpuMove(
   state: DejarikState,
@@ -299,7 +299,7 @@ export function DejarikGame() {
         );
         const homes = placementHomeCells(player);
         if (!placementType) {
-          setPlacementHint("先に盤下で置く型を選んでください。");
+          setPlacementHint("先に盤の下で置きたいクリーチャーを選んでください。");
           return;
         }
         if (!homes.includes(cell) || activeState.cells[cell] !== null) {
@@ -468,14 +468,14 @@ export function DejarikGame() {
     gameOver && activeState?.winner !== null
       ? isOnline
         ? activeState!.winReason === "stall"
-          ? `${getSeatDisplayName(roomPlayers, activeState!.winner!)} の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+          ? `${getSeatDisplayName(roomPlayers, activeState!.winner!)} の勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。`
           : `${getSeatDisplayName(roomPlayers, activeState!.winner!)} が相手のクリーチャーをすべて除去しました。`
         : activeState!.winReason === "stall"
           ? matchKind === "cpu" && activeState!.winner === humanSeat
-            ? "あなたの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
+            ? "あなたの勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
-              ? "CPUの勝ち（相手が残り1体のまま3手以内に取れませんでした）。"
-              : `${localSeatLabel(activeState!.winner!)}の勝ち（相手が残り1体のまま3手以内に取れませんでした）。`
+              ? "CPUの勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。"
+              : `${localSeatLabel(activeState!.winner!)}の勝ち（残り1体の相手が3手以内にこちらのクリーチャーを取れませんでした）。`
           : matchKind === "cpu" && activeState!.winner === humanSeat
             ? "あなたが相手のクリーチャーをすべて除去しました。"
             : matchKind === "cpu" && activeState!.winner === cpuSeat
@@ -553,13 +553,13 @@ export function DejarikGame() {
       ? "スカウトをタップするか、光ったマスで続けて操作してください。"
       : actingPieceId === null
         ? "自分のクリーチャーをタップしてください。"
-        : "光った空マスで移動、光った敵マスで攻撃してください。";
+        : "光った空きマスを押すと移動し、光った敵を押すと攻撃します。";
 
   const turnAction = isOnline
     ? !online.isMyTurn
       ? "相手の手番です"
       : placement
-        ? "盤下で型を選び、光ったホーム半円の空きマスをタップしてください。"
+        ? "盤の下で種類を選び、光ったホーム半円の空きマスをタップしてください。"
         : defaultPlayingAction
     : cpuThinking
       ? "CPUの手番…"
@@ -622,7 +622,7 @@ export function DejarikGame() {
           action={
             turnAction ??
             (placement
-              ? "盤下で型を選び、光ったホーム半円の空きマスをタップしてください。"
+              ? "盤の下で種類を選び、光ったホーム半円の空きマスをタップしてください。"
               : defaultPlayingAction)
           }
           notice={
@@ -634,7 +634,7 @@ export function DejarikGame() {
                     : `配置は後手の${localSeatLabel(placementSecond)}からです。`
                   : undefined)
               : scoutEndVisible
-                ? "スカウト：もう1操作できるか、盤下の「手番終了」を押してください。"
+                ? "スカウトで続けるか、盤の下の「手番終了」を押してください。"
                 : undefined
           }
         />

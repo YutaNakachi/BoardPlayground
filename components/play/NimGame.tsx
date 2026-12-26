@@ -268,7 +268,7 @@ export function NimGame() {
     return (
       <OnlineSetupPanel
         title={en ? "Nim" : "ニム"}
-        description={en ? `${playOptions}On your turn, pick one pile and take one or more stones from it. Take the last stone to win.` : `${playOptions}1手で山を1つ選んで石を1個以上取り、最後の石を取った方の勝ちです。`}
+        description={en ? `${playOptions}On your turn, pick one pile and take one or more stones from it. Take the last stone to win.` : `${playOptions}手番ごとに山を1つ選び、石を1個以上取ります。最後の石を取った方の勝ちです。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
