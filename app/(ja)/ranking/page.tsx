@@ -26,7 +26,7 @@ export default async function RankingPage() {
       <BackToHomeLink />
       <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight">プレイ回数ランキング</h1>
       <p className="mt-2 text-sm text-fg-muted">
-        ゲーム開始時にカウントされます（JST 基準）
+        ゲームを始めるたびに1回と数えます（日本時間で集計）
       </p>
 
       <RankingTabs initialRanking={ranking} />

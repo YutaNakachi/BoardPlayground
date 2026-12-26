@@ -40,7 +40,7 @@ export function PlayModeLocalMatchTabs({
           disabled={!cpuSupported}
           aria-disabled={!cpuSupported}
           aria-pressed={effectiveKind === "cpu"}
-          title={cpuSupported ? undefined : (en ? "CPU play is unavailable" : "このゲームはCPU対戦に未対応です")}
+          title={cpuSupported ? undefined : (en ? "CPU play is unavailable" : "このゲームはCPU対戦に対応していません")}
           onClick={() => {
             if (cpuSupported) onKindChange("cpu");
           }}

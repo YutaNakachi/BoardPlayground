@@ -47,7 +47,7 @@ export default async function PlayPage({ params }: Props) {
       {Play ? (
         <OnlineMatchFrame><Play /></OnlineMatchFrame>
       ) : (
-        <p className="text-fg-muted">このゲームのプレイ実装は準備中です。</p>
+        <p className="text-fg-muted">このゲームのプレイ画面は準備中です。</p>
       )}
       {nextGames.length > 0 ? (
         <section aria-labelledby="next-games" className="mt-10 border-t border-surface-border pt-6">

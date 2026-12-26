@@ -94,7 +94,7 @@ const TTT_MODE_OPTIONS: { value: TttMode; label: string; description: string; la
     descriptionEn: "You keep at most three marks on the board. Your fourth mark removes your oldest one. No draws.",
     label: "ローテ",
     description:
-      "自分の駒は盤上に3つまで。4つ目を置くと一番古い駒が消えます。引き分けなし。",
+      "自分のマークは盤上に3つまでです。4つ目を置くと自分の一番古いマークが消えます。引き分けはありません。",
   },
 ];
 
@@ -446,7 +446,7 @@ export function TicTacToeGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? (en ? "The board filled up with no three in a row." : "盤が埋まり、3つ並びはありませんでした。")
+                ? (en ? "The board filled up with no three in a row." : "どちらも3つ並べられないまま盤が埋まりました。")
                 : en
                   ? `${isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner)))} got three in a row.`
                   : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が3つ並べました。`}

@@ -93,7 +93,7 @@ function AbandonControl({ match }: { match: OnlineMatchControl }) {
     return () => clearTimeout(timer);
   }, []);
   if (!ready) {
-    return <p className="text-fg-muted">{en ? "If your opponent is away for 3 minutes, you can end the game." : "相手が3分戻らないときは、勝敗なしで対局を終えられます。"}</p>;
+    return <p className="text-fg-muted">{en ? "If your opponent is away for 3 minutes, you can end the game." : "相手が3分たっても戻らないときは、勝敗なしで対局を終えられます。"}</p>;
   }
   return (
     <button type="button" className="btn-secondary btn-sm min-h-11 px-4" disabled={match.busy} onClick={() => match.endMatch("abandoned")}>

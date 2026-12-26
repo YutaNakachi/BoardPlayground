@@ -64,7 +64,7 @@ const REASONS: Record<BrandubhWinReason, string> = {
 };
 
 const GAME_DESCRIPTION =
-  "王を四隅へ逃がす守り側と、王の捕獲を狙う攻め側に分かれて遊ぶ伝統ゲーム。";
+  "守り側は王を四隅のどこかへ逃がし、攻め側は王を囲んで捕まえる伝統ゲームです。";
 
 export function BrandubhGame() {
   const en = useEnglish();

@@ -250,7 +250,7 @@ export function HasamiShogiGame() {
     return (
       <OnlineSetupPanel
         title={en ? "Hasami Shogi" : "はさみ将棋"}
-        description={en ? "Slide horizontally or vertically. Trap an enemy line between two pieces. Win by taking a five-piece lead." : "駒を縦横に滑らせ、相手の列を両端からはさむ2人用の伝統ゲーム。"}
+        description={en ? "Slide horizontally or vertically. Trap an enemy line between two pieces. Win by taking a five-piece lead." : "駒を縦か横に動かし、相手の駒を両端からはさんで取る2人用の伝統ゲームです。"}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}

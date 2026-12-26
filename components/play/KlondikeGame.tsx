@@ -471,7 +471,7 @@ export function KlondikeGame() {
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        {en ? "Tap a card, then its destination. Tap the selected card again to send it to a foundation." : "カードをタップして選び、置き先をタップ。選んだカードをもう一度タップすると組札へ送ります。"}
+        {en ? "Tap a card, then its destination. Tap the selected card again to send it to a foundation." : "カードを選んでから、置きたい場所をタップします。選んだカードをもう一度タップすると組札へ送ります。"}
       </p>
     </div>
   );

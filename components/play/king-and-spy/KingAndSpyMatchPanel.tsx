@@ -47,7 +47,7 @@ export function KingAndSpyMatchPanel({
           {en ? "Round " : "ラウンド"}{roundNumber}/{maxRounds}
         </p>
         <p className="text-xs text-fg-muted">
-          {en ? `Lead by 3 or win on points after ${maxRounds} rounds` : `先に3点差、または${maxRounds}ラウンドで得点多い方`}
+          {en ? `Lead by 3 or win on points after ${maxRounds} rounds` : `先に3点差をつけるか、${maxRounds}ラウンド終了時に得点が多ければ勝ち`}
         </p>
       </div>
 
@@ -83,9 +83,9 @@ export function KingAndSpyMatchPanel({
             {state.phase !== "game-over" && (
               <p className="mt-1 text-xs text-slate-300">
                 {seat === kingRoleSeat ? (
-                  <span className="text-amber-200">{en ? "King" : "キング担当"}</span>
+                  <span className="text-amber-200">{en ? "King" : "キング側"}</span>
                 ) : (
-                  <span className="text-rose-200">{en ? "Spy" : "スパイ担当"}</span>
+                  <span className="text-rose-200">{en ? "Spy" : "スパイ側"}</span>
                 )}
               </p>
             )}

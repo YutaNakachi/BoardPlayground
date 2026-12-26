@@ -70,9 +70,9 @@ import {
 } from "@/lib/play/given-four/labels";
 
 const UNOFFICIAL =
-  "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
+  "市販のボードゲームを参考にした、ボドパッ！独自の非公式版です。権利者が提供する公式版ではありません。";
 
-const SETUP_DESCRIPTION = `${UNOFFICIAL} 相手から渡された駒を4×4に置き、性質が揃う4並びを作った方が勝ちです。`;
+const SETUP_DESCRIPTION = `${UNOFFICIAL} 相手から渡された駒を4×4の盤に置きます。共通の性質を持つ駒を4つ並べた人の勝ちです。`;
 
 type LocalPhase = "setup" | "playing" | "game-over";
 
@@ -88,7 +88,7 @@ function SquareWinsPicker({
   return (
     <PlaySetupSection
       label="上級ルール"
-      hint="オンにすると、隣り合う2×2の正方形4マスも勝ちになります。"
+      hint="オンにすると、共通の性質を持つ駒が2×2の正方形に並んでも勝ちです。"
     >
       {readOnly ? (
         <p className="text-center text-sm font-medium text-white">
@@ -475,7 +475,7 @@ export function GivenFourGame() {
               </p>
             ) : (
               <p className="text-fg-muted">
-                盤が埋まりましたが、性質共有の4並びはありません。
+                盤が埋まりましたが、共通の性質を持つ駒は4つ並びませんでした。
               </p>
             )
           }

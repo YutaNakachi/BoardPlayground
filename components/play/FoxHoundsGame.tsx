@@ -71,7 +71,7 @@ const isEmptyNode = (piece: number | null) => piece === null;
 const PLAYER_LABELS = ["猟犬", "ウサギ"] as const;
 
 const GAME_DESCRIPTION =
-  "11点の専用盤で、猟犬3匹がウサギ1匹を囲い、ウサギは左端の列を目指します。猟犬が先手です。";
+  "11個の点を線でつないだ盤で、猟犬3匹がウサギ1匹を囲い、ウサギは左端の列を目指します。猟犬が先手です。";
 
 export function FoxHoundsGame() {
   const { recordLocalPlay, setPlayMode } = usePlayPage();

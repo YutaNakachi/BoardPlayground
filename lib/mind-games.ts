@@ -13,8 +13,8 @@ const scenes = [
   {
     slug: "number-read",
     theme: "数字を読む",
-    question: "相手は「小さい札」と宣言。信じる？",
-    scene: "決勝で相手が伏せたのは、10〜30の小さい札か、70〜90の大きい札。相手にはまだ一度だけ嘘をつくチャンスがあります。宣言を信じる場合と疑う場合で、狙う数字はどれだけ変わるでしょう？　予想シミュレーターで比べてみよう。",
+    question: "相手は「小札」と宣言。信じる？",
+    scene: "決勝で相手が伏せたのは、10〜30の小札か、70〜90の大札。相手にはまだ一度だけ嘘をつくチャンスがあります。宣言を信じる場合と疑う場合で、狙う数字はどれだけ変わるでしょう？　予想シミュレーターで比べてみよう。",
     themeEn: "Read the numbers",
     questionEn: "Your rival says “low card.” Do you believe it?",
     sceneEn: "In the final, your rival hid either a low card (10–30) or a high card (70–90), and they can still lie once. How far does your best number move if you trust the claim, or if you doubt it? Compare both with the prediction simulator.",

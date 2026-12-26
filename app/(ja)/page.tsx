@@ -18,7 +18,7 @@ import { SITE_NAME } from "@/lib/site";
 import { homePaths, localizedAlternates } from "@/lib/i18n";
 
 const HOME_DESCRIPTION =
-  "無料・登録不要でブラウザからすぐ遊べるボードゲームの遊び場。リバーシや五目並べなどのクラシックゲームとオリジナルゲームを、友だちとのオンライン対戦やCPU対戦で。スマホでも遊べます。";
+  "登録不要で、ブラウザからすぐにボードゲームを無料で遊べます。リバーシや五目並べなどのクラシックゲームとオリジナルゲームを、友だちとのオンライン対戦やCPU対戦で。スマホでも遊べます。";
 
 /** ビルド時に作る。日付とプレイ数で変わる部分は、表示後にブラウザ側で最新にする（docs/cloudflare.md） */
 export const dynamic = "force-static";

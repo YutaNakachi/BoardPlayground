@@ -61,7 +61,7 @@ import {
 type LocalPhase = "setup" | "playing" | "game-over";
 
 const SETUP_DESCRIPTION =
-  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自ルールで再現した非公式プレイ版です。縁まで満たした杯に小・中・大のチップを入れ、溢れさせた方の負け。1手番は最大3枚、終えるときはボタンを押します。";
+  "漫画『ジョジョの奇妙な冒険』第3部に登場する杯の勝負を、ボドパッ！独自のルールで遊べる非公式版です。縁まで満たした杯に小・中・大のチップを入れ、水を溢れさせた方が負けです。1手番に入れられるのは最大3枚です。入れ終えたら「手番を終える」を押します。";
 
 const SETUP_DESCRIPTION_EN =
   "A manga-inspired cup gamble with our own rules. Drop small, medium or large chips into a brim-full cup. Whoever makes it overflow loses. Drop up to three chips a turn, then press the button to pass.";

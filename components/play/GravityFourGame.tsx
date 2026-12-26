@@ -347,7 +347,7 @@ export function GravityFourGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? (en ? "The board filled up with no four in a row." : "盤が埋まり、4つ並びはありませんでした。")
+                ? (en ? "The board filled up with no four in a row." : "どちらも4つ並べられないまま盤が埋まりました。")
                 : en
                   ? `${(isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner))))} lined up four.`
                   : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が4つ以上並べました。`}

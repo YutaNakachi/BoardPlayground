@@ -213,7 +213,7 @@ export function ShogiGame() {
           variant="inline"
           winners={winners}
           onReplay={() => setPhase("setup")}
-          details={<p className="text-fg-muted">王手のまま合法手がなくなりました。</p>}
+          details={<p className="text-fg-muted">王手を防ぐ手がありません。</p>}
         />
       )}
 

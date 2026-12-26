@@ -155,7 +155,7 @@ function RoundSummary({ result, label }: { result: Result; label: typeof nameOf 
             {result.final ? `${p.wins} ${en ? "W" : "勝"}` : `♥ ${p.life}　★ ${p.stars}`}
           </span>
           <p className="w-full text-xs text-fg-muted">
-            {en ? "Total distance" : "累積の差"} {(p.distance / 15).toFixed(2)}
+            {en ? "Total distance" : "的との差の合計"} {(p.distance / 15).toFixed(2)}
           </p>
           {p.card && <p className="w-full text-xs text-fg-muted">
             {p.card.high ? (en ? "High" : "大札") : (en ? "Low" : "小札")} → {p.card.value}
@@ -164,7 +164,7 @@ function RoundSummary({ result, label }: { result: Result; label: typeof nameOf 
           {(p.lost || p.closest) && <p className="w-full text-xs font-semibold">
             {p.closest && <span className="text-amber-200">{result.final
               ? result.rows.every(s => s.closest) ? (en ? "Tie" : "引き分け") : (en ? "Round win" : "この回の勝者")
-              : (en ? "Closest +1 ★" : "的に最接近 ★＋1")}</span>}
+              : (en ? "Closest +1 ★" : "的に一番近い ★＋1")}</span>}
             {p.lost && <span className="text-accent"> −1 ♥ {p.life === 0 && (en ? "Out" : "脱落")}</span>}
           </p>}
         </div>
@@ -248,7 +248,7 @@ export function NumberReadGame() {
       {!winners && !waiting && <button type="button" className="btn-primary btn-lg w-full"
         disabled={remote && online.movePending} onClick={() => remote
           ? online.handleMove({ type: "number-read", action: { kind: "advance" } })?.catch(() => undefined) : show(advance(game))}>
-        {result.rows.every(p => p.cpu || !p.life) ? (en ? "Finish CPU rounds" : "CPU戦を最後まで進める")
+        {result.rows.every(p => p.cpu || !p.life) ? (en ? "Finish CPU rounds" : "CPU対戦を最後まで進める")
           : !final && result.rows.filter(p => p.life).length === 2 ? (en ? "Start final" : "決勝へ進む")
           : (en ? "Next round" : "次のラウンドへ")}
       </button>}
@@ -280,7 +280,7 @@ export function NumberReadGame() {
     <div className={`${panel} mx-auto max-w-md space-y-5 py-12 text-center`}>
       <div className="text-sm text-fg-muted">{title}</div>
       <div className="font-display text-4xl font-bold text-accent">{label(seat)}</div>
-      <p>{en ? "Pass the device. Keep your screen private." : "次の人に端末を渡し、画面を隠してください。"}</p>
+      <p>{en ? "Pass the device. Keep your screen private." : "他の人に画面が見えないように、次の人に端末を渡してください。"}</p>
       <button className="btn-primary btn-lg" onClick={() => setHandoff(false)}>
         {en ? "I’m ready" : "受け取った"}
       </button>

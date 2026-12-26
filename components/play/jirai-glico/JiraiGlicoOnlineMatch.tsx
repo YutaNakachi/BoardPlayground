@@ -55,7 +55,7 @@ export function JiraiGlicoOnlineMatch({ online, state, seat }: Props) {
   const bannerSeat = choosing || showcase ? seat : opponent;
   const action = showcase ? (en ? "Revealing…" : "公開中…") : confirmed
     ? (en ? "Waiting for your rival" : "相手の選択待ち")
-    : placing ? (en ? `Choose traps (${draft.length}/${MINE_COUNT})` : `地雷を選ぶ（${draft.length}/${MINE_COUNT}）`) : (en ? "Pick a hand" : "手を選ぶ");
+    : placing ? (en ? `Choose traps (${draft.length}/${MINE_COUNT})` : `地雷を置く段を選ぶ（${draft.length}/${MINE_COUNT}）`) : (en ? "Pick a hand" : "手を選ぶ");
   const eventNotice = displayEvent
     ? displayEvent.winner === null ? (en ? "Tie" : "あいこ")
       : explodeStep !== null ? (en ? `Trap! Back to step ${displayEvent.finalStep}` : `地雷！${displayEvent.finalStep}段へ後退`)

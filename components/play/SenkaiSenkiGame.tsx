@@ -87,7 +87,7 @@ import { playSfx } from "@/hooks/useSfx";
 type LocalPhase = "setup" | "playing" | "game-over";
 
 const SETUP_DESCRIPTION =
-  "砲塔の向きと役割が異なる戦車で、相手の指揮車を撃破する2人用ゲーム。軽戦車・重戦車は射撃、特攻車は体当たり、指揮車は8方向に動けます。";
+  "砲塔の向きと役割が異なる戦車で、相手の指揮車を撃破する2人用ゲーム。軽戦車と重戦車は射撃ができ、特攻車は体当たりができます。指揮車は8方向に動けます。";
 
 function visualFacing(facing: Facing, boardFlipped: boolean): Facing {
   if (!boardFlipped) return facing;

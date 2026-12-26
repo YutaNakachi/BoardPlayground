@@ -77,7 +77,7 @@ const P2_PITS = [12, 11, 10, 9, 8, 7];
 const SOW_STEP_MS = 280;
 
 const SETUP_DESCRIPTION =
-  "自分の穴の石を反時計回りにまきます。最後がゴールならもう一度、自分側の空き穴なら向かいの石も取れます。";
+  "自分の穴の石を反時計回りにまきます。最後の石が自分のゴールに入ると、もう一度まけます。自分の空き穴に入り、真向かいにも石があれば、両方の石を取れます。";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

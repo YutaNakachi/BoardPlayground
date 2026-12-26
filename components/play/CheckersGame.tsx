@@ -428,7 +428,7 @@ export function CheckersGame() {
           }
           details={
             <p className="text-fg-muted">
-              {en ? "The opponent has no pieces or no legal moves left." : "相手の駒がなくなったか、相手が動ける手がありませんでした。"}
+              {en ? "The opponent has no pieces or no legal moves left." : "相手の駒がすべてなくなったか、相手がどの駒も動かせなくなりました。"}
             </p>
           }
         />
@@ -447,9 +447,9 @@ export function CheckersGame() {
             : isOnline && !online.isMyTurn
               ? (en ? "Waiting for opponent" : "相手の手番です")
               : activeLockFrom != null
-                ? (en ? "Keep jumping" : "ジャンプ継続")
+                ? (en ? "Keep jumping" : "続けてジャンプ")
                 : mustCapture
-                  ? (en ? "Capture required" : "ジャンプ必須")
+                  ? (en ? "Capture required" : "必ずジャンプ")
                   : undefined
         }
         notice={en && activeNotice ? "Continue jumping with the same piece." : activeNotice ?? undefined}

@@ -265,7 +265,7 @@ export function GomokuGame() {
     return (
       <OnlineSetupPanel
         title={en ? "Gomoku" : "五目並べ"}
-        description={en ? `${playOptions}On a 13 × 13 board, be the first to line up five or more stones across, down or diagonally. No moves are forbidden.` : `${playOptions}13×13の盤で、縦・横・斜めに先に石を5つ以上並べた方の勝ちです。禁じ手はありません。`}
+        description={en ? `${playOptions}On a 13 × 13 board, be the first to line up five or more stones across, down or diagonally. No moves are forbidden.` : `${playOptions}13×13の盤で、縦・横・斜めのどれかに石を5つ以上並べた方の勝ちです。禁じ手はありません。`}
         mode={mode}
         onModeChange={setMode}
         onlineSupported={onlineEnabled}
@@ -328,7 +328,7 @@ export function GomokuGame() {
           details={
             <p className="text-fg-muted">
               {activeWinner === "draw"
-                ? (en ? "The board filled up with no five in a row." : "盤が埋まり、5つ並びはありませんでした。")
+                ? (en ? "The board filled up with no five in a row." : "どちらも5つ並べられないまま盤が埋まりました。")
                 : en
                   ? `${(isOnline ? getSeatDisplayName(roomPlayers, Number(activeWinner)) : englishLabel(playSeatLabel(false, roomPlayers, Number(activeWinner))))} got five in a row.`
                   : `${getSeatDisplayName(roomPlayers, Number(activeWinner))} が5つ並べました。`}

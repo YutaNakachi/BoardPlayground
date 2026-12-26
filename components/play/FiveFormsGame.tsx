@@ -74,8 +74,8 @@ import {
 
 const LABELS = ["先手", "後手"] as const;
 const UNOFFICIAL =
-  "市販のボードゲームを参考にした、ボドパッ！独自の非公式プレイ版です。公式商品・権利者とは関係ありません。";
-const SETUP_DESCRIPTION = `${UNOFFICIAL} 5×5の盤で師範と弟子を動かし、型札の通りに進めて相手の師範を取るか門へ入れます。`;
+  "市販のボードゲームを参考にした、ボドパッ！独自の非公式版です。権利者が提供する公式版ではありません。";
+const SETUP_DESCRIPTION = `${UNOFFICIAL} 5×5の盤で、型札のとおりに師範と弟子を動かします。相手の師範を取るか、自分の師範が相手の門に入れば勝ちです。`;
 const REASONS = {
   capture: "師範の捕獲で決着しました。",
   temple: "師範が敵陣の門に到達しました。",
@@ -376,7 +376,7 @@ export function FiveFormsGame() {
           mode === "local"
             ? (kind) =>
                 kind === "pvp" ? (
-                  <PlaySetupSection label="今局の先手">
+                  <PlaySetupSection label="今回の先手">
                     <p className="text-sm font-semibold text-fg">
                       先手（下側）から開始
                     </p>

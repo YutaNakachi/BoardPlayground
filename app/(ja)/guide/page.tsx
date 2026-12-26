@@ -23,9 +23,9 @@ const ORIGIN_KEYS: GameOrigin[] = ["original", "classic", "tribute", "fiction"];
 const ORIGIN_GUIDE_DESCRIPTION: Record<GameOrigin, string> = {
   original: "当サイトで企画・公開している独自ルールのゲームです。",
   classic:
-    "長い年月を経て広く知られた、伝統的なボードゲームです。当サイトではルールの説明と、ブラウザで遊べる画面を提供しています。",
+    "昔から広く親しまれているボードゲームです。ルールを読んで、そのままブラウザで遊べます。",
   tribute:
-    "身近な市販ボードゲームの体験に近いルールを、当サイト独自に再現した非公式プレイ版です。公式商品・権利者提供ではありません。",
+    "市販のボードゲームに近いルールで遊べる、当サイト独自の非公式版です。権利者が提供する公式版ではありません。",
   fiction:
     "漫画・小説・アニメ・映画などに登場するゲームと、それをもとにしたボドパッ！版です。作中で描かれていないルールを補ったり、遊び方をアレンジしたりしています。",
 };
@@ -36,7 +36,7 @@ export default function GuidePage() {
       <BackToHomeLink />
       <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">このサイトについて</h1>
       <p className="mt-4 text-lg leading-relaxed text-slate-300">
-        {SITE_NAME}は、ブラウザですぐ遊べるボードゲームの遊び場です。アカウント登録やアプリのインストールは不要で、無料で利用できます。
+        {SITE_NAME}は、ブラウザでボードゲームをすぐに遊べるサイトです。アカウント登録やアプリのインストールは不要で、無料で利用できます。
       </p>
 
       <section className="mt-10 space-y-3">
@@ -49,8 +49,8 @@ export default function GuidePage() {
           <li>
             一覧に<strong className="font-medium text-slate-200">CPU対戦可</strong>とあるゲームでは、プレイ準備で
             <strong className="font-medium text-slate-200">CPU対戦</strong>
-            を選べます。CPUが相手の手番を進めるので、1人でも雰囲気を味わえます。本格的な対戦向けではなく、ルールや手触りを試す
-            <strong className="font-medium text-slate-200">おまけ程度</strong>
+            を選べます。CPUが対戦相手になるので、1人でも遊べます。ルールを覚えたり、気になるゲームを試したりするための
+            <strong className="font-medium text-slate-200">おまけ</strong>
             の機能です。
           </li>
           <li>対応ゲームでは、プレイ画面で<strong className="font-medium text-slate-200">オンライン</strong>を選び、部屋コードで離れた相手と対戦できます（サイトのオンライン機能が有効な場合）。</li>

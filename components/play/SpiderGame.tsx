@@ -158,7 +158,7 @@ export function SpiderGame() {
     return (
       <PlaySetupCard
         title={en ? "Spider Solitaire" : "スパイダー"}
-        description={en ? "Play with spades only. Build eight runs from king to ace. Each complete run clears automatically." : "スペード1種類で遊ぶ10列のソリティア。KからAまで降順に13枚揃えた列は自動で取り除かれます。8組すべて取り除けばクリアです。"}
+        description={en ? "Play with spades only. Build eight runs from king to ace. Each complete run clears automatically." : "スペード1種類で遊ぶ10列のソリティア。KからAまで順に13枚そろうと、その13枚が自動で取り除かれます。8組すべて取り除けばクリアです。"}
       >
         <button type="button" onClick={startGame} className="btn-game">
           {en ? "Start game" : "ゲーム開始"}
@@ -174,7 +174,7 @@ export function SpiderGame() {
 
   let notice: string | undefined;
   if (stuck) notice = (en ? "No moves left. Try Undo or New deal." : "動かせるカードがありません。「1手戻す」か「配り直す」で続けられます");
-  else if (hasEmpty && dealsLeft > 0) notice = (en ? "Fill empty columns before dealing." : "空いている列があると配布できません");
+  else if (hasEmpty && dealsLeft > 0) notice = (en ? "Fill empty columns before dealing." : "空いている列があると山札を配れません");
 
   return (
     <div className={PLAY_STACK_CLASS}>
@@ -307,7 +307,7 @@ export function SpiderGame() {
           disabled={!canDeal}
           className="btn-primary btn-md min-h-11 disabled:opacity-40"
         >
-          {en ? `Deal (${dealsLeft} left)` : `配布する（残り${dealsLeft}回）`}
+          {en ? `Deal (${dealsLeft} left)` : `山札を配る（残り${dealsLeft}回）`}
         </button>
         <button
           type="button"
@@ -322,7 +322,7 @@ export function SpiderGame() {
         </button>
       </div>
       <p className="text-center text-xs text-fg-subtle">
-        {en ? "Tap a card, then a column to move it. Tap the stock at the top right to deal." : "動かしたいカードをタップして選び、置き先の列をタップ。右上の山札をタップしても配布できます。"}
+        {en ? "Tap a card, then a column to move it. Tap the stock at the top right to deal." : "動かしたいカードを選んでから、置きたい列をタップします。右上の山札をタップしてもカードを配れます。"}
       </p>
     </div>
   );

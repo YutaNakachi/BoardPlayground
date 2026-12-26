@@ -20,7 +20,7 @@ const RECOMMENDATION_GROUPS = [
     label: "短時間で",
     choices: [
       { slug: "fox-hounds", reason: "ウサギは逃げ切り、猟犬は3匹で囲います。" },
-      { slug: "tic-tac-toe", reason: "縦・横・斜めに先に3つ並べる定番です。" },
+      { slug: "tic-tac-toe", reason: "縦・横・斜めのどれかに3つ並べる定番ゲームです。" },
     ],
   },
 ];

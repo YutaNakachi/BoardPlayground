@@ -121,7 +121,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         <p className="text-sm text-slate-400">
           {waitingForPlayers
             ? (en ? "Waiting for players…" : "参加者の入室を待っています…")
-            : (en ? "Waiting for the host…" : "ホストの開始を待っています…")}
+            : (en ? "Waiting for the host…" : "ホストがゲームを始めるのを待っています…")}
         </p>
       ) : null}
       {online.error ? <p role="alert" className="text-sm text-red-300">{en ? englishRoomError(online.error) : online.error}</p> : null}
