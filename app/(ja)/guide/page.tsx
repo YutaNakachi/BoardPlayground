@@ -25,7 +25,7 @@ const ORIGIN_GUIDE_DESCRIPTION: Record<GameOrigin, string> = {
   classic:
     "長い年月を経て広く知られた、伝統的なボードゲームです。当サイトではルールの説明と、ブラウザで遊べる画面を提供しています。",
   tribute:
-    "身近な市販ボードゲームの体験に近いルールを、当サイト独自に再現した非公式プレイ版です。公式商品・権利者提供ではありません。",
+    "市販のボードゲームに近いルールで遊べる、当サイト独自の非公式版です。権利者が提供する公式版ではありません。",
   fiction:
     "漫画・小説・アニメ・映画などに登場するゲームと、それをもとにしたボドパッ！版です。作中で描かれていないルールを補ったり、遊び方をアレンジしたりしています。",
 };
@@ -36,7 +36,7 @@ export default function GuidePage() {
       <BackToHomeLink />
       <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight">このサイトについて</h1>
       <p className="mt-4 text-lg leading-relaxed text-slate-300">
-        {SITE_NAME}は、ブラウザですぐ遊べるボードゲームの遊び場です。アカウント登録やアプリのインストールは不要で、無料で利用できます。
+        {SITE_NAME}は、ブラウザでボードゲームをすぐに遊べるサイトです。アカウント登録やアプリのインストールは不要で、無料で利用できます。
       </p>
 
       <section className="mt-10 space-y-3">
