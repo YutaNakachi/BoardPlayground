@@ -14,6 +14,8 @@ import {
 import { releaseBodyScrollLock } from "@/lib/body-scroll-lock";
 import { useRecordPlay } from "@/hooks/useRecordPlay";
 import type { PlayMode } from "@/lib/online/types";
+import type { CpuDifficulty } from "@/lib/play/cpu/types";
+import { gameStart } from "@/lib/ga4";
 
 export type PlayModeInfo = {
   mode: PlayMode;
@@ -28,6 +30,7 @@ type SetupNav = {
 };
 
 type PlayPageContextValue = {
+  difficultyRef?: { current: CpuDifficulty | undefined };
   gameSlug: string;
   recordLocalPlay: () => void;
   recordOnlinePlay: () => void;
@@ -49,6 +52,9 @@ export function PlayPageProvider({
   children: React.ReactNode;
 }) {
   const recordPlay = useRecordPlay(gameSlug);
+  const difficultyRef = useRef<CpuDifficulty | undefined>(undefined);
+  const [starts, setStarts] = useState(0);
+  const recorded = useRef(0);
   const [playMode, setPlayMode] = useState<PlayModeInfo>({ mode: "local" });
   const [setupNav, setSetupNav] = useState<SetupNav>({
     isSetupScreen: true,
@@ -67,7 +73,19 @@ export function PlayPageProvider({
     exitHandlersRef.current.forEach((handler) => handler());
   }, []);
 
-  const recordLocalPlay = useCallback(() => recordPlay("local"), [recordPlay]);
+  const recordLocalPlay = useCallback(() => {
+    recordPlay("local");
+    setStarts(n => n + 1);
+  }, [recordPlay]);
+  // 対戦方法は開始ボタンを押したあとに確定するゲームがある。
+  useEffect(() => {
+    if (recorded.current === starts) return;
+    const id = window.setTimeout(() => {
+      recorded.current = starts;
+      gameStart(gameSlug, playMode.mode, difficultyRef.current);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [starts, gameSlug, playMode.mode]);
   const recordOnlinePlay = useCallback(() => recordPlay("online"), [recordPlay]);
 
   useEffect(() => {
@@ -77,6 +95,7 @@ export function PlayPageProvider({
 
   const value = useMemo(
     () => ({
+      difficultyRef,
       gameSlug,
       recordLocalPlay,
       recordOnlinePlay,

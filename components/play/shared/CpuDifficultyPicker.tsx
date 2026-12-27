@@ -1,6 +1,8 @@
 "use client";
 
 import { englishLabel } from "@/lib/i18n/play";
+import { useEffect } from "react";
+import { usePlayPage } from "../PlayPageContext";
 import { useEnglish } from "@/hooks/useEnglish";
 import { setupPillClass } from "@/components/play/shared/PlaySetupCard";
 import type { CpuDifficulty } from "@/lib/play/cpu/types";
@@ -19,6 +21,10 @@ type Props = {
 };
 
 export function CpuDifficultyPicker({ value, onChange }: Props) {
+  const { difficultyRef } = usePlayPage();
+  useEffect(() => {
+    if (difficultyRef) difficultyRef.current = value;
+  }, [difficultyRef, value]);
   const en = useEnglish();
   return (
     <div className="flex justify-center gap-2">

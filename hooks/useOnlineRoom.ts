@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { gameStart, gameEnd, roomEvent } from "@/lib/ga4";
 import { useAttentionTitle } from "./useAttentionTitle";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
 import { attentionTitle, onlineAttention } from "@/lib/online/attention";
@@ -108,6 +109,14 @@ export function useOnlineRoom(gameSlug: string) {
   const [currentPlayer, setCurrentPlayer] = useState<number | null>(null);
   const [myPlayerId, setMyPlayerId] = useState("");
   const [mySeat, setMySeat] = useState(-1);
+  const lastPhase = useRef<OnlinePhase>("idle");
+  useEffect(() => {
+    if (mySeat >= 0 && !isSpectating && lastPhase.current !== phase) {
+      if (phase === "playing") gameStart(gameSlug, "online");
+      if (phase === "finished") gameEnd(gameSlug);
+    }
+    lastPhase.current = phase;
+  }, [gameSlug, phase, mySeat, isSpectating]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [readyUpdating, setReadyUpdating] = useState(false);
@@ -487,6 +496,7 @@ export function useOnlineRoom(gameSlug: string) {
         if (follow === "stay-on-form") {
           throw new Error("この部屋のゲームに参加できません");
         }
+        roomEvent("room_join", result.gameSlug);
         savePendingJoin(result.code, trimmedName, {
           roomId: result.roomId,
           playerId: result.playerId,
@@ -602,6 +612,7 @@ export function useOnlineRoom(gameSlug: string) {
       setError(null);
       try {
         const result = await createRoom(gameSlug, displayName, gameOptions);
+        roomEvent("room_create", gameSlug);
         const data = await fetchRoom(result.roomId, result.playerToken);
         setupRoom(
           result.roomId,

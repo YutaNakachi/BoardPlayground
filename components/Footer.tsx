@@ -1,4 +1,5 @@
 import Link from "@/components/AppLink";
+import { AnalyticsConsent } from "./AnalyticsConsent";
 import { SiteBrand } from "@/components/SiteBrand";
 import { SITE_CONTAINER_CLASS } from "@/lib/site-layout";
 import {
@@ -27,6 +28,7 @@ export function Footer() {
               ))}
             </ul>
           </nav>
+          <AnalyticsConsent />
           <p className="text-xs text-fg-subtle">
             © {COPYRIGHT_YEAR} {SITE_NAME}
           </p>

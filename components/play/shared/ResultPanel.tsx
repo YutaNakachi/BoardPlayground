@@ -9,6 +9,7 @@ import { formatLocalWinnersLabel } from "@/lib/local-seat-label";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import { formatResultWinnersLabel } from "@/lib/play/result-winners";
 import { playSfx, resolveOutcomeSfx } from "@/lib/sfx";
+import { gameEnd } from "@/lib/ga4";
 
 type Props = {
   winners: number[];
@@ -64,7 +65,8 @@ export function ResultPanel({
   sfx = true,
 }: Props) {
   const en = useEnglish();
-  const { playMode } = usePlayPage();
+  const { playMode, gameSlug } = usePlayPage();
+  useEffect(() => { gameEnd(gameSlug); }, [gameSlug]);
   useOutcomeSfx({
     enabled: sfx,
     winners,
