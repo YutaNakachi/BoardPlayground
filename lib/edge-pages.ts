@@ -42,7 +42,9 @@ export function staticPageKind(request: Pick<Request, "method" | "headers">): Pa
 export function staticPageHeaders(kind: PageKind): Record<string, string> {
   return {
     "content-type": kind === "rsc" ? "text/x-component" : "text/html; charset=utf-8",
-    "cache-control": "s-maxage=31536000, stale-while-revalidate=2592000",
+    // 古いページが更新後に削除された CSS / JS を参照しないようにする。
+    // ビルド別に保存した内部アセットと、ハッシュ付きの静的ファイルには影響しない。
+    "cache-control": "no-store",
     vary: "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url",
     "x-nextjs-prerender": "1",
     "x-nextjs-stale-time": STALE_TIME,

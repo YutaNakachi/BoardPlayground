@@ -13,16 +13,16 @@ export function SiteBrand({ variant }: Props) {
         <Image
           src={BRAND_ASSETS.symbol}
           alt=""
-          width={512}
-          height={512}
+          width={32}
+          height={32}
           className="h-8 w-8 shrink-0 rounded-lg sm:h-9 sm:w-9"
           aria-hidden
         />
         <Image
           src={BRAND_ASSETS.wordmarkLight}
           alt={SITE_NAME}
-          width={1015}
-          height={218}
+          width={84}
+          height={18}
           className="h-[1.125rem] w-auto max-w-[5.75rem] object-contain object-left min-[400px]:max-w-[8.5rem] sm:h-5 sm:max-w-[10.5rem]"
         />
       </span>
@@ -34,8 +34,8 @@ export function SiteBrand({ variant }: Props) {
       <Image
         src={BRAND_ASSETS.wordmarkLight}
         alt={SITE_NAME}
-        width={1015}
-        height={218}
+        width={112}
+        height={24}
         className="h-6 w-auto max-w-[11rem] mix-blend-lighten"
       />
       <p className="text-sm text-fg-muted">{SITE_NAME_EN}</p>

@@ -22,6 +22,8 @@ const known = buildKnownRoutes({
 if (!known.paths.includes("/")) throw new Error("トップページが一覧にありません");
 
 const buildId = readFileSync(".next/BUILD_ID", "utf8").trim();
+// Next の JS 自体が届かない場合にも動くよう、最初の外部ファイルより前に置く。
+const recovery = readFileSync("cloudflare/asset-recovery.js", "utf8");
 const pages = Object.keys(prerender.routes).filter((path) => {
   const file = `.next/server/app${nextPageFile(path)}`;
   if (!["html", "rsc", "meta"].every((ext) => existsSync(`${file}.${ext}`))) return false;
@@ -29,7 +31,14 @@ const pages = Object.keys(prerender.routes).filter((path) => {
   for (const kind of ["html", "rsc"] as const) {
     const dest = `.open-next/assets${pageAssetPath(buildId, path, kind)}`;
     mkdirSync(dirname(dest), { recursive: true });
-    copyFileSync(`${file}.${kind}`, dest);
+    if (kind === "html") {
+      const html = readFileSync(`${file}.html`, "utf8");
+      const start = /<head>(?:<meta charset="utf-8"\s*\/?>)?/i;
+      if (!start.test(html)) throw new Error(`${path} に head がありません`);
+      writeFileSync(dest, html.replace(start, (tag) => `${tag}<script>${recovery}</script>`));
+    } else {
+      copyFileSync(`${file}.rsc`, dest);
+    }
   }
   return true;
 });

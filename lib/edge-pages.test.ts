@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { canServeStatically, isShareable, pageAssetPath, sharedApiKey, staticPageKind } from "@/lib/edge-pages";
+import { canServeStatically, isShareable, pageAssetPath, sharedApiKey, staticPageHeaders, staticPageKind } from "@/lib/edge-pages";
 
 const req = (path: string, init?: RequestInit) => new Request(`https://example.com${path}`, init);
 
 assert.equal(staticPageKind(req("/")), "html");
+assert.equal(staticPageHeaders("html")["cache-control"], "no-store");
+assert.equal(staticPageHeaders("rsc")["cache-control"], "no-store");
 assert.equal(staticPageKind(req("/", { method: "HEAD" })), "html");
 assert.equal(staticPageKind(req("/", { headers: { RSC: "1" } })), "rsc");
 assert.equal(staticPageKind(req("/", { method: "POST" })), null);
