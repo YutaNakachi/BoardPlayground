@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import Image from "next/image";
 import { LanguageLink } from "@/components/LanguageLink";
 import { SiteDocument } from "@/components/SiteDocument";
@@ -30,6 +31,7 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
       <footer className="border-t border-surface-border bg-surface">
         <div className={`${SITE_CONTAINER_CLASS} flex items-center justify-between py-5 text-sm text-fg-muted`}>
           {locales.en.name}
+          <AnalyticsConsent en />
           <LanguageLink to="ja" />
         </div>
       </footer>
