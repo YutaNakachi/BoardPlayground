@@ -1,4 +1,5 @@
 import Link from "@/components/AppLink";
+import { NimPractice } from "./NimPractice";
 import { Fragment, type ReactNode } from "react";
 import { GameCardArt } from "@/components/game-art/GameCardArt";
 import { CpuBadge } from "@/components/ui/Badge";
@@ -321,6 +322,8 @@ export function PlayPrompt({ slug, text, label, query }: { slug: string; text: s
 
 function Block({ block }: { block: ArticleBlock }) {
   switch (block.type) {
+    case "nimPractice":
+      return <NimPractice />;
     case "p":
       return <p className="leading-8 text-fg">{rich(block.text)}</p>;
     case "h3":
