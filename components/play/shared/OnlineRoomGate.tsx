@@ -70,6 +70,12 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           {room.code}
         </p>
       </div>
+      {!waitingForPlayers && !online.isSpectating && (
+        <p className="text-sm text-fg-muted">
+          {en ? "Room full. The invite link is for returning players."
+            : "満員です。招待リンクは参加済みの方の再入室に使えます。"}
+        </p>
+      )}
       {!online.isSpectating ? <RoomInviteLink gameSlug={gameSlug} code={room.code} /> : null}
       {online.isHost && canWatchGame(gameSlug) ? (
         <RoomInviteLink gameSlug={gameSlug} code={room.code} spectator />
@@ -125,6 +131,11 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         </p>
       ) : null}
       {online.error ? <p role="alert" className="text-sm text-red-300">{en ? englishRoomError(online.error) : online.error}</p> : null}
+      {online.isSpectating && (
+        <a className="btn-secondary btn-md min-h-11" href={(en ? "/en" : "") + "/play/" + gameSlug}>
+          {en ? "Stop watching" : "観戦を終了する"}
+        </a>
+      )}
       {room.roundId && online.mySeat >= 0 ? (
         <button type="button" onClick={online.handleLeave} disabled={online.leaving || online.loading} className="btn-secondary btn-sm">
           {online.leaving ? (en ? "Leaving…" : "退出中…") : (en ? "Leave room" : "部屋を退出")}

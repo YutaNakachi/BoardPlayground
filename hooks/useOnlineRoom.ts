@@ -9,7 +9,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { gameStart, gameEnd, roomEvent } from "@/lib/ga4";
+import { readRoomTokenByCode } from "@/lib/online/room-token-store";
+import { gameStart, gameEnd, roomEvent, inviteSuccess } from "@/lib/ga4";
 import { useAttentionTitle } from "./useAttentionTitle";
 import { useOnlineRoomConnection } from "./useOnlineRoomConnection";
 import { attentionTitle, onlineAttention } from "@/lib/online/attention";
@@ -21,8 +22,6 @@ import {
   clearPendingJoin,
   pendingJoinMatchesUrlCode,
   readPendingJoin,
-  readLastDisplayName,
-  saveLastDisplayName,
   savePendingJoin,
 } from "@/lib/online/join-room-pending";
 import { mergeGameOptions } from "@/lib/online/game-options";
@@ -386,7 +385,6 @@ export function useOnlineRoom(gameSlug: string) {
           playerId,
           seatIndex,
         });
-        if (me?.displayName) saveLastDisplayName(me.displayName);
       }
       setVersion(0);
       versionRef.current = 0;
@@ -439,6 +437,7 @@ export function useOnlineRoom(gameSlug: string) {
         }
         setError(null);
         setupRoom(match.roomId, "", null, -1, data.room, data.gameState);
+        inviteSuccess("watch", gameSlug);
       } catch (e) {
         if (!controller.signal.aborted) {
           setError(e instanceof Error ? e.message : "観戦する部屋を開けませんでした");
@@ -472,7 +471,7 @@ export function useOnlineRoom(gameSlug: string) {
   }, [clearRealtime, gameSlug, isSpectating, router]);
 
   const completeJoinWithCode = useCallback(
-    async (code: string, displayName: string) => {
+    async (code: string, displayName: string, resumeOnly = false) => {
       const normalizedCode = normalizeRoomCodeInput(code);
       pendingUrlJoinRef.current = normalizedCode || code;
       setAutoJoinFailureCode(null);
@@ -480,10 +479,10 @@ export function useOnlineRoom(gameSlug: string) {
       setError(null);
       try {
         const trimmedName = displayName.trim();
-        if (!trimmedName) {
+        if (!resumeOnly && !trimmedName) {
           throw new Error("プレイヤー名を入力してください");
         }
-        const result = await joinRoom(code, trimmedName);
+        const result = await joinRoom(code, trimmedName, resumeOnly);
         if (!result.gameSlug || !isOnlineGame(result.gameSlug)) {
           throw new Error("この部屋のゲームに参加できません");
         }
@@ -497,12 +496,12 @@ export function useOnlineRoom(gameSlug: string) {
           throw new Error("この部屋のゲームに参加できません");
         }
         roomEvent("room_join", result.gameSlug);
-        savePendingJoin(result.code, trimmedName, {
+        const seatName = result.players.find(p => p.seatIndex === result.seatIndex)?.displayName || trimmedName;
+        savePendingJoin(result.code, seatName, {
           roomId: result.roomId,
           playerId: result.playerId,
           seatIndex: result.seatIndex,
         });
-        saveLastDisplayName(trimmedName);
         if (follow === "redirect") {
           reset();
           router.replace(
@@ -560,7 +559,8 @@ export function useOnlineRoom(gameSlug: string) {
       roomCode: joinCodeFromUrl,
       phase,
       hasRoom: room != null,
-      displayName: pending?.displayName ?? readLastDisplayName(),
+      displayName: pending?.displayName ?? null,
+      hasToken: !!joinCodeFromUrl && !!readRoomTokenByCode(joinCodeFromUrl),
     });
   }, [autoJoinGaveUp, error, room, phase, joinCodeFromUrl, watchCode, mySeat, storageReady]);
 
@@ -568,23 +568,23 @@ export function useOnlineRoom(gameSlug: string) {
     if (autoJoinGaveUp || error) return;
     if (pendingUrlJoinRef.current === joinCodeFromUrl) return;
     const pending = pendingJoinMatchesUrlCode(joinCodeFromUrl);
-    const displayName = pending?.displayName ?? readLastDisplayName() ?? null;
+    const displayName = pending?.displayName ?? null;
     if (
       !shouldResumeFromRoomUrl({
         roomCode: joinCodeFromUrl,
         phase,
         hasRoom: room != null,
         displayName,
+        hasToken: !!joinCodeFromUrl && !!readRoomTokenByCode(joinCodeFromUrl),
       }) ||
-      !joinCodeFromUrl ||
-      !displayName
+      !joinCodeFromUrl
     ) {
       return;
     }
 
     pendingUrlJoinRef.current = joinCodeFromUrl;
     queueMicrotask(() => {
-      void completeJoinWithCode(joinCodeFromUrl, displayName);
+      void completeJoinWithCode(joinCodeFromUrl, displayName ?? "", true);
     });
   }, [
     autoJoinGaveUp,
@@ -613,6 +613,7 @@ export function useOnlineRoom(gameSlug: string) {
       try {
         const result = await createRoom(gameSlug, displayName, gameOptions);
         roomEvent("room_create", gameSlug);
+        inviteSuccess("create", gameSlug);
         const data = await fetchRoom(result.roomId, result.playerToken);
         setupRoom(
           result.roomId,
@@ -622,7 +623,6 @@ export function useOnlineRoom(gameSlug: string) {
           data.room,
           data.gameState
         );
-        saveLastDisplayName(displayName.trim());
       } catch (e) {
         setError(e instanceof Error ? e.message : "エラーが発生しました");
       } finally {

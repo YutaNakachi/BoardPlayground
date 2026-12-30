@@ -14,7 +14,7 @@ import {
   isUniqueViolation,
   ONLINE_HARDENING_MIGRATION_HINT,
 } from "@/lib/online/room-schema";
-import { nextFreeSeatIndex } from "@/lib/online/player-count";
+import { newSeat } from "@/lib/online/join-availability";
 import { isRoomExpired, roomExpiredResponse } from "@/lib/online/room-member";
 import {
   buildRoomView,
@@ -36,6 +36,8 @@ export async function POST(request: Request) {
   if (limited) return limited;
 
   let body: {
+    preview?: boolean;
+    resumeOnly?: boolean;
     code?: string;
     displayName?: string;
     playerId?: string;
@@ -46,8 +48,10 @@ export async function POST(request: Request) {
     return apiError(API_ERROR.INVALID_JSON, 400);
   }
 
+  if (!body || typeof body !== "object") return apiError(API_ERROR.INVALID_JSON, 400);
   const { code, displayName, playerId } = body;
-  if (!code || !displayName || !playerId) {
+  const preview = body.preview === true;
+  if (typeof code !== "string" || !/^[a-z0-9]{6}$/i.test(code.trim()) || !playerId) {
     return apiError(API_ERROR.MISSING_FIELDS, 400);
   }
   if (!isValidPlayerId(playerId)) {
@@ -117,6 +121,16 @@ export async function POST(request: Request) {
 
     // 1) 同じブラウザの再入室: トークンで席を特定する
     const byToken = findRowByToken(rows, presentedToken);
+    const byPlayerId = rows.find((p) => p.player_id === playerId);
+    const availability = newSeat(room.status, rows.map((p) => p.seat_index), room.max_players ?? 2);
+    // 確認だけなら席を確保せず、旧席の引き継ぎや期限延長もしない。
+    if (preview) {
+      const canReturn = byToken || (byPlayerId && !byPlayerId.token_hash);
+      return NextResponse.json(
+        { gameSlug: room.game_slug, reason: canReturn ? null : availability.reason },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
     if (byToken) {
       seatIndex = byToken.seat_index;
       playerToken = presentedToken;
@@ -124,7 +138,6 @@ export async function POST(request: Request) {
     }
 
     // 2) playerId は一致するがトークンが無い・違う
-    const byPlayerId = rows.find((p) => p.player_id === playerId);
     if (byPlayerId) {
       if (byPlayerId.token_hash) {
         return NextResponse.json(
@@ -156,18 +169,18 @@ export async function POST(request: Request) {
       break;
     }
 
+    if (body.resumeOnly) return apiError("この部屋の席を復元できませんでした", 403);
+
+    if (typeof displayName !== "string" || !displayName.trim()) {
+      return apiError(API_ERROR.MISSING_FIELDS, 400);
+    }
     // 3) 新規参加
-    if (room.status !== "waiting") {
-      return NextResponse.json({ error: "ゲームは既に開始されています" }, { status: 409 });
+    if (availability.reason) {
+      const reason = availability.reason;
+      const error = reason === "full" ? API_ERROR.ROOM_FULL : API_ERROR.GAME_ALREADY_STARTED;
+      return NextResponse.json({ error, reason, gameSlug: room.game_slug }, { status: 409 });
     }
-    const maxPlayers = room.max_players ?? 2;
-    const freeSeat = nextFreeSeatIndex(
-      rows.map((p) => p.seat_index),
-      maxPlayers
-    );
-    if (rows.length >= maxPlayers || freeSeat === null) {
-      return NextResponse.json({ error: "部屋が満員です" }, { status: 409 });
-    }
+    const freeSeat = availability.seat;
     const fresh = generatePlayerToken();
     const { error } = await db.from("room_players").insert({
       room_id: room.id,

@@ -83,6 +83,28 @@ export function trackPage() {
   lastFinished = "";
 }
 
+export function inviteEvent(
+  name: "invite_blocked" | "room_join_rejected" | "invite_watch" | "invite_create",
+  game_slug: string,
+  reason: import("./online/join-availability").JoinBlock
+) {
+  if (enabled) tag("event", name, { game_slug, reason });
+}
+
+// 案内から進んだときだけ、観戦接続・部屋作成の成功を一度記録する。
+export function inviteSuccess(action: "watch" | "create", gameSlug: string) {
+  const marker = "#invite-" + action + "-";
+  if (!location.hash.startsWith(marker)) return;
+  const reason = location.hash.slice(marker.length);
+  if (reason !== "playing" && reason !== "full" && reason !== "finished") return;
+  try {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  } catch {
+    // 履歴を操作できないアプリ内ブラウザでも対局を続ける。
+  }
+  inviteEvent(action === "watch" ? "invite_watch" : "invite_create", gameSlug, reason);
+}
+
 export function roomEvent(name: "room_create" | "room_join", game_slug: string) {
   if (enabled) tag("event", name, { game_slug });
 }

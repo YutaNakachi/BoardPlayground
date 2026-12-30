@@ -1,3 +1,5 @@
+import { inviteEvent } from "../ga4";
+import type { JoinPreview } from "./join-availability";
 import type { ForfeitKind } from "./forfeit";
 import type { MovePayload } from "./moves";
 import { MOVE_CONFLICT_NOTICE } from "./move-sync";
@@ -105,9 +107,24 @@ export async function createRoom(
   return data;
 }
 
+export async function previewJoin(code: string, signal: AbortSignal): Promise<JoinPreview | "missing" | "expired"> {
+  const res = await fetch("/api/rooms/join", {
+    ...noStore,
+    method: "POST",
+    signal,
+    headers: jsonHeaders(readRoomTokenByCode(code)),
+    body: JSON.stringify({ code, playerId: getOrCreatePlayerId(), preview: true }),
+  });
+  if (res.status === 404) return "missing";
+  if (res.status === 410) return "expired";
+  if (!res.ok) throw new Error("Room preview unavailable");
+  return res.json();
+}
+
 export async function joinRoom(
   code: string,
-  displayName: string
+  displayName: string,
+  resumeOnly = false
 ): Promise<JoinRoomResponse> {
   const playerId = getOrCreatePlayerId();
   // 同じブラウザで参加済みなら、保存済みトークンで同じ席へ戻る
@@ -116,10 +133,13 @@ export async function joinRoom(
     ...noStore,
     method: "POST",
     headers: jsonHeaders(savedToken),
-    body: JSON.stringify({ code, displayName, playerId }),
+    body: JSON.stringify({ code, displayName: resumeOnly ? undefined : displayName, playerId, resumeOnly }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    if (res.status === 409 && err.gameSlug && err.reason) {
+      inviteEvent("room_join_rejected", err.gameSlug, err.reason);
+    }
     throw new Error(err.error ?? "部屋への参加に失敗しました");
   }
   const data = (await res.json()) as JoinRoomResponse;

@@ -1,5 +1,6 @@
 "use client";
 
+import { InviteGuidance, useInvitePreview } from "@/components/play/shared/InviteGuidance";
 import { joinRoomFlow } from "@/lib/online/join-room-flow";
 import { RoomCodeInput } from "@/components/play/shared/RoomCodeInput";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,8 @@ export function JoinRoomModal({
   const [joinCode, setJoinCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const invite = useInvitePreview(open ? joinCode : "", error);
+  const showGuidance = invite.checking || !!invite.errorCode || !!invite.preview?.reason;
   const isBusy = loading || connectingToSlug !== null;
   const mounted = useSyncExternalStore(
     subscribeNoop,
@@ -101,27 +104,31 @@ export function JoinRoomModal({
               <RoomCodeInput
                 id="global-join-code"
                 value={joinCode}
-                onChange={setJoinCode}
+                onChange={(code) => { setJoinCode(code); setError(null); }}
                 required
               />
             </label>
-            <label className="block text-sm" htmlFor="global-join-name">
-              <span className="text-slate-400">プレイヤー名</span>
-              <input
-                id="global-join-name"
-                type="text"
-                maxLength={20}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-base text-white"
-                placeholder="プレイヤー1"
-                autoComplete="nickname"
-                enterKeyHint="done"
-              />
-            </label>
+            {showGuidance ? (
+              <InviteGuidance code={joinCode} state={invite} />
+            ) : (
+              <label className="block text-sm" htmlFor="global-join-name">
+                <span className="text-slate-400">プレイヤー名</span>
+                <input
+                  id="global-join-name"
+                  type="text"
+                  maxLength={20}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-base text-white"
+                  placeholder="プレイヤー1"
+                  autoComplete="nickname"
+                  enterKeyHint="done"
+                />
+              </label>
+            )}
           </fieldset>
 
-          {error ? (
+          {error && !showGuidance ? (
             <p className="mt-4 text-sm text-red-400" role="alert">{error}</p>
           ) : null}
 
@@ -134,7 +141,7 @@ export function JoinRoomModal({
             >
               キャンセル
             </button>
-            <button
+            {!showGuidance && <button
               type="button"
               onClick={() => void submit()}
               disabled={isBusy || joinCode.length < 6 || !displayName.trim()}
@@ -145,7 +152,7 @@ export function JoinRoomModal({
                 : loading
                   ? "入室中…"
                   : "部屋に入る"}
-            </button>
+            </button>}
           </div>
         </div>
       </div>
