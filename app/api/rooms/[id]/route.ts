@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
+import { canAbandon } from "@/lib/online/forfeit";
 import type { GameState } from "@/lib/online/moves";
 import { projectGameStateForSeat } from "@/lib/online/project-state";
-import { readPlayerTokenHeader } from "@/lib/online/player-token";
+import { hashPlayerToken, readPlayerTokenHeader } from "@/lib/online/player-token";
 import { isRoomExpired, roomExpiredResponse } from "@/lib/online/room-member";
 import {
   buildRoomView,
@@ -88,18 +89,15 @@ export async function GET(request: Request, { params }: Params) {
   }
 
   // 状態は必ず rooms の後に読む（先に読むと、終局・開始後の status と古い盤面が組になる）
+  const token = readPlayerTokenHeader(request);
   const [playersResult, stateResult] = await Promise.all([
     readQuery<RoomPlayerRow[] | null>(() =>
-      db
-        .from("room_players")
-        .select("player_id, seat_index, display_name, token_hash")
-        .eq("room_id", id)
-        .order("seat_index")
+      db.rpc("room_roster", { p_room_id: id, p_token_hash: token ? hashPlayerToken(token) : null })
     ),
     readQuery(() =>
       db
         .from("room_state")
-        .select("state, version, current_player")
+        .select("state, version, current_player, updated_at")
         .eq("room_id", id)
         .maybeSingle()
     ),
@@ -109,7 +107,7 @@ export async function GET(request: Request, { params }: Params) {
     return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
   }
   // 呼び出し元は x-player-token で特定する（playerId のクエリは信用しない）
-  const me = findRowByToken(playersResult.data, readPlayerTokenHeader(request));
+  const me = findRowByToken(playersResult.data, token);
   const mySeat = me ? me.seat_index : null;
   const roster = rosterFromQuery(
     playersResult.data,
@@ -170,6 +168,8 @@ export async function GET(request: Request, { params }: Params) {
     room: buildRoomView(room, roster, playersResult.data, mySeat),
     gameState: stateRow
       ? {
+          canAbandon: mySeat != null && room.status === "playing" && canAbandon(stateRow.updated_at) &&
+            roster.some(p => !p.isMe && p.presence === "absent"),
           state: projectedState ?? stateRow.state,
           version: stateRow.version,
           currentPlayer: stateRow.current_player,

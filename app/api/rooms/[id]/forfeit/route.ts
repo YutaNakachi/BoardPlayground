@@ -4,7 +4,7 @@ import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { canAbandon, isForfeitKind, supportsForfeit, withForfeit } from "@/lib/online/forfeit";
 import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
-import { commitRoomMove } from "@/lib/online/room-commit";
+import { hashPlayerToken, readPlayerTokenHeader } from "@/lib/online/player-token";
 import { authenticateRoomMember } from "@/lib/online/room-member";
 import { loadRoomSecrets } from "@/lib/online/room-secrets";
 import { isOnlineSecretGame } from "@/lib/online/secret-games";
@@ -28,6 +28,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const { id } = await params;
+  const token = readPlayerTokenHeader(request);
+  if (!token) return fail("部屋の参加情報がありません", 401);
   const member = await authenticateRoomMember(db, id, request);
   if (member instanceof Response) return member;
 
@@ -58,21 +60,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return fail("最後の手から3分たつまでお待ちください", 409);
     }
 
-    const committed = await commitRoomMove(db, {
-      roomId: id,
-      expectedVersion: row.version,
-      state: withForfeit(state, body.kind, member.seatIndex),
-      currentPlayer: null,
-      finished: true,
-      // 版をそろえたまま残し、終了後の盤面に自分の手札を出せるようにする
-      secrets: secrets ? { mode: "save", payload: secrets.payload } : undefined,
+    const { data, error } = await db.rpc("room_end_match", {
+      p_room_id: id,
+      p_round_id: body.roundId,
+      p_token_hash: hashPlayerToken(token),
+      p_abandoned: body.kind === "abandoned",
+      p_expected_version: row.version,
+      p_state: withForfeit(state, body.kind, member.seatIndex),
+      p_secrets: secrets?.payload ?? null,
     });
-    if (committed.ok) return NextResponse.json({ ok: true });
-    if (committed.reason === "not-playing") return fail("対局は終了しています", 409);
-    if (committed.reason === "error") {
-      console.error("[rooms/forfeit]", committed.message);
-      return fail("対局を終えられませんでした", 500);
-    }
+    if (error) return fail("対局を終えられませんでした", 500);
+    if (data === -2) return fail("不在と対局の停止がともに3分以上続いたときだけ終了できます", 409);
+    if (data === -1) return fail("対局は終了しています", 409);
+    if (data > 0) return NextResponse.json({ ok: true });
   }
   return fail("通信が混み合っています。もう一度お試しください", 409);
 }

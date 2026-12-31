@@ -15,6 +15,7 @@ export type OnlineMatchControl = {
   maxPlayers: number;
   /** 接続が確認できない席の一覧。空文字なら途中終了を提示しない。 */
   opponentAway: string;
+  canAbandon: boolean;
   /** 手の送信中・終了の送信中 */
   busy: boolean;
   error: string | null;

@@ -1,4 +1,4 @@
-import { savePendingJoin } from "@/lib/online/join-room-pending";
+import { prepareRoomHandoff, savePendingJoin } from "@/lib/online/join-room-pending";
 import { joinRoom } from "@/lib/online/room-client";
 import { isOnlineGame } from "@/lib/online/types";
 import { roomEvent } from "@/lib/ga4";
@@ -28,7 +28,8 @@ export async function joinRoomFlow(
     throw new Error("この部屋のゲームに参加できません");
   }
 
-  roomEvent("room_join", gameSlug);
+  roomEvent(result.resumed ? "room_resume" : "room_join", gameSlug);
+  prepareRoomHandoff(result);
   savePendingJoin(result.code, trimmedName, {
     roomId: result.roomId,
     playerId: result.playerId,

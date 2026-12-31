@@ -6,6 +6,7 @@ export type RoomStatus = "waiting" | "playing" | "finished";
 export type RoomPlayer = {
   seatIndex: number;
   displayName: string;
+  presence?: "online" | "away" | "absent";
   /** 呼び出し元（x-player-token の持ち主）の席なら true */
   isMe?: boolean;
 };
@@ -27,6 +28,7 @@ export type RoomInfo = {
 };
 
 export type RoomGameState = {
+  canAbandon?: boolean;
   state: unknown;
   version: number;
   currentPlayer: number | null;

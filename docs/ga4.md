@@ -12,7 +12,9 @@
 | game_start | ローカル開始時、または観戦者を除く参加者の対戦画面がプレイ中になったとき |
 | game_end | 結果パネルの表示またはオンライン終了。同じ開始に対して最大1回 |
 | game_replay | 終了後、同じページで同じゲームを再び開始したとき。game_start にも含む |
-| room_create / room_join | 部屋作成・参加に成功したとき |
+| room_create / room_join | 部屋作成・新しい席の確保に成功したとき。参加後の画面遷移では重ねて数えない |
+| room_resume / room_resume_failed | 既存の席への復帰成功・自動復帰リクエストの失敗 |
+| room_disconnect / room_reconnect | 参加者のブラウザがオフラインになったときと、その後オンラインに戻ったとき。タブ終了やサーバーの疎通は含まない |
 | invite_blocked | 参加前の確認で満員・対局中・終了を案内したとき（再確認を含む） |
 | room_join_rejected | 参加時の再判定で満員・対局中・終了だったとき |
 | invite_watch / invite_create | 案内から観戦に接続したとき、または新しい部屋を作成できたとき |

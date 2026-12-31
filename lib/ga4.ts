@@ -105,7 +105,7 @@ export function inviteSuccess(action: "watch" | "create", gameSlug: string) {
   inviteEvent(action === "watch" ? "invite_watch" : "invite_create", gameSlug, reason);
 }
 
-export function roomEvent(name: "room_create" | "room_join", game_slug: string) {
+export function roomEvent(name: "room_create" | "room_join" | "room_resume" | "room_resume_failed" | "room_disconnect" | "room_reconnect", game_slug: string) {
   if (enabled) tag("event", name, { game_slug });
 }
 

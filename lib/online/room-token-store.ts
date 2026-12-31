@@ -20,12 +20,33 @@ export type RoomTokenEntry = {
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
+// 保存を拒否する環境でも、同じページ内の遷移では席を引き継ぐ。
+let temporary: string | null = null;
+const browserStore: StorageLike = {
+  getItem(key) {
+    if (temporary !== null) return temporary;
+    return localStorage.getItem(key);
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      if (localStorage.getItem(key) === value) {
+        temporary = null;
+        return;
+      }
+    } catch {
+      // 容量超過・ストレージ無効
+    }
+    temporary = value;
+  },
+};
+
+export function isTemporarySeat(roomId: string): boolean {
+  return temporary !== null && !!readRoomTokenByRoomId(roomId, browserStore);
+}
+
 function defaultStorage(): StorageLike | null {
-  try {
-    return typeof localStorage !== "undefined" ? localStorage : null;
-  } catch {
-    return null;
-  }
+  return typeof window === "undefined" ? null : browserStore;
 }
 
 function isEntry(value: unknown): value is RoomTokenEntry {

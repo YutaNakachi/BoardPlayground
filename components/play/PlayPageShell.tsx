@@ -1,7 +1,7 @@
 "use client";
 
 import { useEnglish } from "@/hooks/useEnglish";
-import { Suspense, useState } from "react";
+import { Fragment, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageContainer } from "@/components/PageContainer";
 import { PlayCatalogLink } from "@/components/play/PlayCatalogLink";
@@ -142,7 +142,7 @@ function PlayPageShellInner({ game, rules, children }: Props) {
         </div>
       </div>
 
-      <Suspense fallback={null}>{children}</Suspense>
+      <Suspense fallback={null}><RoomBoundary>{children}</RoomBoundary></Suspense>
 
       <GameRulesOverlay
         rules={rules}
@@ -151,6 +151,19 @@ function PlayPageShellInner({ game, rules, children }: Props) {
       />
     </PageContainer>
   );
+}
+
+// 同一ゲームで部屋だけが変わっても、旧盤面・購読・入力中の手を持ち越さない。
+// 作成直後にURLへコードを付けるだけのときは、確保済みの席を保持する。
+function RoomBoundary({ children }: Pick<Props, "children">) {
+  const params = useSearchParams();
+  const watch = params.get("watch");
+  const key = watch !== null ? "watch:" + watch : params.get("room");
+  const [route, setRoute] = useState({ key, generation: 0 });
+  if (key !== route.key) {
+    setRoute({ key, generation: route.generation + (key !== null && (route.key !== null || watch !== null) ? 1 : 0) });
+  }
+  return <Fragment key={route.generation}>{children}</Fragment>;
 }
 
 export function PlayPageShell({ game, rules, children }: Props) {

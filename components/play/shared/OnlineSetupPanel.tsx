@@ -80,12 +80,13 @@ export function OnlineSetupPanel({
   const [displayName, setDisplayName] = useState("");
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const params = useSearchParams();
+  const [localOverride, setLocalOverride] = useState<string>();
   const [openCreate, setOpenCreate] = useState(params.get("createRoom") === "1");
   const [joinName, setJoinName] = useState("");
   const [action, setAction] = useState<"create" | "join">(initialJoinCode ? "join" : "create");
 
   const urlJoinPrefill =
-    Boolean(initialJoinCode) && action !== "create";
+    Boolean(initialJoinCode) && localOverride !== initialJoinCode && action !== "create";
   const shownAction = urlJoinPrefill ? "join" : action;
   const shownJoinCode = joinCode ?? initialJoinCode ?? "";
   const displayMode = urlJoinPrefill || openCreate ? "online" : mode;
@@ -114,7 +115,7 @@ export function OnlineSetupPanel({
     <PlaySetupCard title={title} description={description}>
       <PlayModeLocalOnlineTabs
         mode={displayMode === "online" ? "online" : "local"}
-        onModeChange={(next) => { setOpenCreate(false); onModeChange(next); }}
+        onModeChange={(next) => { setOpenCreate(false); setLocalOverride(next === "local" ? initialJoinCode ?? undefined : undefined); onModeChange(next); }}
         onlineSupported={resolvedOnlineSupported}
         onlineCapable={onlineCapable}
         onlineStatusLoading={backendLoading}

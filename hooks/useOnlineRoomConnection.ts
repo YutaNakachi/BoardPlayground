@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { roomEvent } from "@/lib/ga4";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { pollIntervalMs, refreshUntilVersion } from "@/lib/online/poll-interval";
 import { createCoalescedRunner } from "@/lib/online/refresh-coalescer";
@@ -214,6 +215,26 @@ export function useOnlineRoomConnection({
 
   // Realtime の取りこぼしに備えた定期確認。間隔は poll-interval.ts
   const roomId = room?.id;
+  const slug = room?.gameSlug;
+  // 一時的な購読の張り直しは数えず、本人のブラウザの回線変化だけを記録する。
+  useEffect(() => {
+    if (!roomId || !slug || mySeat < 0) return;
+    let disconnected = false;
+    const lost = () => {
+      if (!disconnected) roomEvent("room_disconnect", slug);
+      disconnected = true;
+    };
+    const restored = () => {
+      if (disconnected) roomEvent("room_reconnect", slug);
+      disconnected = false;
+    };
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", restored);
+    return () => {
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", restored);
+    };
+  }, [roomId, slug, mySeat]);
   useEffect(() => {
     if (!roomId && !roomRef.current) clearRealtime();
   }, [roomId, roomRef, clearRealtime]);
@@ -236,7 +257,11 @@ export function useOnlineRoomConnection({
     };
   }, [phase, roomId, realtimeReady, hidden, refreshRoom]);
 
-  const opponentAway = awaySeatKey(
+  const serverAway = phase === "playing" && online && mySeat >= 0
+    ? room?.players.filter(p => p.seatIndex !== mySeat && (p.presence === "away" || p.presence === "absent"))
+        .map(p => p.seatIndex).join()
+    : "";
+  const opponentAway = serverAway || awaySeatKey(
     room?.players.map((p) => p.seatIndex) ?? [],
     presence?.roomId === roomId ? presence?.seats : undefined,
     mySeat,

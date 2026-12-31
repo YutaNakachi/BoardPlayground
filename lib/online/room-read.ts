@@ -1,3 +1,4 @@
+import type { RoomPlayer } from "./types";
 import { playerTokenMatches } from "./player-token";
 
 export type RoomPlayerRow = {
@@ -5,6 +6,7 @@ export type RoomPlayerRow = {
   seat_index: number;
   display_name: string;
   token_hash?: string | null;
+  presence?: RoomPlayer["presence"];
 };
 
 /** クライアントへ返す席情報。他人の playerId やトークンは含めない。 */
@@ -12,6 +14,7 @@ export type RoomPlayerView = {
   seatIndex: number;
   displayName: string;
   isMe: boolean;
+  presence?: RoomPlayer["presence"];
 };
 
 /**
@@ -27,6 +30,7 @@ export function rosterFromQuery(
   return (rows ?? []).map((p) => ({
     seatIndex: p.seat_index,
     displayName: p.display_name,
+    ...(p.presence ? { presence: p.presence } : {}),
     isMe: mySeat != null && p.seat_index === mySeat,
   }));
 }
