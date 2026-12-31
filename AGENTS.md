@@ -145,6 +145,18 @@ Cursor ルール: `.cursor/rules/game-addition.mdc`
 - 余白はヘッダー・フッター・本文とも `lib/site-layout.ts` の `SITE_GUTTER_CLASS` / `SITE_CONTAINER_CLASS`
 - モバイル（375px）でもプレイ可能なレイアウト
 
+## GitHub の PR 作成
+
+- このリポジトリの PR は、有効アカウントにかかわらず `YutaNakachi` として作成する。`gh auth switch` は使わない。
+- PR 作成専用の PowerShell プロセスで以下を実行する。トークンは画面やログに出さず、ファイルや永続環境変数にも保存しない。認証に失敗したら別アカウントでは続行しない。
+
+```powershell
+$env:GH_TOKEN = gh auth token --user YutaNakachi --hostname github.com
+if ($LASTEXITCODE -ne 0 -or !$env:GH_TOKEN) { throw "YutaNakachi の認証が必要です" }
+if ((gh api user --jq .login) -ne "YutaNakachi") { throw "PR 作成者を確認できません" }
+gh pr create --repo YutaNakachi/BoardPlayground
+```
+
 ## デプロイ（Cloudflare Workers）
 
 - 本番 https://bodopa.com は **Cloudflare Workers**（2026-12-25 に Vercel から移行）。`main` への push で Workers Builds が自動でデプロイする。設定・上限・戻し方は `docs/cloudflare.md`。
