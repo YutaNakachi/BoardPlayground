@@ -64,7 +64,7 @@ function conflictGameState(body: unknown): {
   };
 }
 
-type CreateRoomResponse = {
+export type CreateRoomResponse = {
   roomId: string;
   code: string;
   playerId: string;
@@ -154,7 +154,7 @@ export class RoomReadError extends Error {
   }
 }
 
-export async function fetchRoom(
+async function readRoomOnce(
   roomId: string,
   playerToken?: string | null
 ): Promise<{
@@ -163,6 +163,7 @@ export async function fetchRoom(
 }> {
   const res = await fetch(`/api/rooms/${roomId}`, {
     ...noStore,
+    signal: AbortSignal.timeout(12000),
     headers: playerToken ? { [PLAYER_TOKEN_HEADER]: playerToken } : undefined,
   });
   if (!res.ok) {
@@ -170,6 +171,20 @@ export async function fetchRoom(
     throw new RoomReadError(err.error ?? "部屋情報の取得に失敗しました", res.status);
   }
   return res.json();
+}
+
+/** 部屋と盤面の読み取りの間に開始・退出が確定した場合、古い局IDと次の盤面を組み合わせない。 */
+export async function fetchRoom(roomId: string, playerToken?: string | null) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const data = await readRoomOnce(roomId, playerToken);
+    const { room, gameState } = data;
+    if (room.status === "waiting" && !gameState) return data;
+    if (room.status === "playing" && gameState) return data;
+    if (room.status === "finished" && (gameState?.state as { phase?: string } | undefined)?.phase === "game-over") {
+      return data;
+    }
+  }
+  throw new RoomReadError("対局状態を同期中です", 503);
 }
 
 export async function findRoomToWatch(
@@ -265,11 +280,10 @@ export async function leaveRoom(roomId: string, playerToken: string, knownRoundI
 export async function forfeitRoomMatch(
   roomId: string,
   playerToken: string,
-  knownRoundId: string,
+  roundId: string,
   kind: ForfeitKind
 ): Promise<void> {
-  // 開始直後は手元の識別子が前の対局のままのことがある
-  const roundId = await latestRoundId(roomId, playerToken, knownRoundId);
+  // 投了・途中終了は本人が見ていた局だけを対象にする。次局のIDに差し替えない。
   const res = await fetch(`/api/rooms/${roomId}/forfeit`, {
     ...noStore,
     method: "POST",
@@ -309,7 +323,8 @@ export async function sendRoomMove(
   roomId: string,
   playerToken: string,
   move: MovePayload,
-  expectedVersion: number
+  expectedVersion: number,
+  roundId?: string
 ): Promise<RoomGameState> {
   let res: Response;
   try {
@@ -317,7 +332,7 @@ export async function sendRoomMove(
       ...noStore,
       method: "POST",
       headers: jsonHeaders(playerToken),
-      body: JSON.stringify({ move, expectedVersion }),
+      body: JSON.stringify({ move, expectedVersion, roundId }),
       // 応答が返らないと「送信中」のまま次の手を打てなくなるため、上限を設ける。
       // サーバーで保存済みだった場合は、呼び出し側の取り直しで新しい版として反映される。
       signal: AbortSignal.timeout(MOVE_TIMEOUT_MS),

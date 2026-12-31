@@ -81,7 +81,7 @@ export async function POST(request: Request, { params }: Params) {
   // 席はトークンから決める（クライアントが送る playerId・席番号は信用しない）
   const [limited, { data: room }, member, { data: stateRow }] = await Promise.all([
     limiting,
-    db.from("rooms").select("id, game_slug, status, game_options, expires_at").eq("id", id).maybeSingle(),
+    db.from("rooms").select("id, game_slug, status, game_options, expires_at, round_id").eq("id", id).maybeSingle(),
     authenticateRoomMember(db, id, request),
     db.from("room_state").select("state, version, current_player").eq("room_id", id).maybeSingle(),
   ]);
@@ -100,6 +100,9 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   if (member instanceof Response) return member;
+  if (parsed.roundId !== undefined && parsed.roundId !== room.round_id) {
+    return NextResponse.json({ error: "対局が変わりました。最新の盤面を確認してください。" }, { status: 409 });
+  }
   const player = { seat_index: member.seatIndex };
 
   if (!stateRow) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireOnlineBackend } from "@/lib/api/require-online";
 import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
-import { canAbandon, isForfeitKind, withForfeit } from "@/lib/online/forfeit";
+import { canAbandon, isForfeitKind, supportsForfeit, withForfeit } from "@/lib/online/forfeit";
 import type { GameState } from "@/lib/online/moves";
 import { isRoundId } from "@/lib/online/rematch-ready";
 import { commitRoomMove } from "@/lib/online/room-commit";
@@ -14,7 +14,7 @@ const ATTEMPTS = 4;
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-/** 投了・相手が戻らないときの終了（2人の対局だけ） */
+/** 投了（2人の対局だけ）・参加者が戻らないときの終了 */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const backend = await requireOnlineBackend();
   if (backend instanceof Response) return backend;
@@ -40,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!room || room.status !== "playing" || room.round_id !== body.roundId) {
       return fail("対局は終了しています", 409);
     }
-    if (room.max_players !== 2) return fail("2人の対局だけで使えます", 400);
+    if (!supportsForfeit(body.kind, room.max_players)) return fail("投了は2人の対局だけで使えます", 400);
 
     const secretGame = isOnlineSecretGame(room.game_slug);
     const [{ data: row }, secrets] = await Promise.all([

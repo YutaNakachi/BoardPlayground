@@ -192,6 +192,9 @@ export async function POST(request: Request) {
     if (error) {
       // 同時参加で席が埋まった: 名簿を取り直して次の席を試す
       if (isUniqueViolation(error)) continue;
+      if (error.code === "P0001" && error.message === "room_changed") {
+        return apiError("部屋の状態が変わりました。空席を確認してください。", 409);
+      }
       console.error("[rooms/join] insert", error.message);
       if (isMissingHardeningMigration(error)) {
         return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });

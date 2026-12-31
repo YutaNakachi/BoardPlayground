@@ -15,7 +15,7 @@ function mockServer(rooms: Reply[], posts: Reply[]) {
     return new Response(JSON.stringify(reply.body), { status: reply.status });
   }) as typeof fetch;
 }
-const room = (roundId: string): Reply => ({ status: 200, body: { room: { roundId }, gameState: null } });
+const room = (roundId: string): Reply => ({ status: 200, body: { room: { roundId, status: "waiting" }, gameState: null } });
 const ok: Reply = { status: 200, body: { ok: true } };
 const changed: Reply = { status: 409, body: { error: "部屋の状況が変わりました" } };
 
@@ -39,10 +39,10 @@ async function main() {
   await leaveRoom("r", "t", "old");
   assert.deepEqual(sent, ["old"]);
 
-  // 投了は、いまの識別子で送り、断られても自動ではやり直さない
+  // 投了は、操作した時点の対局の識別子で送り、断られても自動ではやり直さない
   mockServer([room("new")], [changed]);
   await assert.rejects(forfeitRoomMatch("r", "t", "old", "resign"));
-  assert.deepEqual(sent, ["new"]);
+  assert.deepEqual(sent, ["old"]);
 }
 
 main().catch((e) => {

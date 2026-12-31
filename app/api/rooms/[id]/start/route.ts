@@ -157,7 +157,7 @@ export async function POST(request: Request, { params }: Params) {
   }
   const gameOptions = mergeGameOptions(room.game_slug, room.game_options, optionPatch);
 
-  if (gameOptions === null) {
+  if (gameOptions === null || ("playerCount" in gameOptions && gameOptions.playerCount !== maxPlayers)) {
     return NextResponse.json({ error: "対戦設定が正しくありません" }, { status: 400 });
   }
 

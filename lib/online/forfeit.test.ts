@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ABANDON_AFTER_MS, canAbandon, readForfeit, stateBeforeForfeit, withForfeit } from "./forfeit";
+import { ABANDON_AFTER_MS, canAbandon, supportsForfeit, readForfeit, stateBeforeForfeit, withForfeit } from "./forfeit";
 import { applyMove, createInitialState, turnSeatForState } from "./moves";
 import { initialJiraiSecrets } from "./move-adapters/jirai-glico";
 import { initialLimitedElementOnline } from "./move-adapters/limited-element";
@@ -38,7 +38,18 @@ const elementView = projectGameStateForSeat("limited-element", withForfeit(eleme
 assert.equal(readForfeit(elementView)?.kind, "resign");
 assert.equal(elementView.phase, "game-over");
 
+for (const count of [2, 3, 4, 5]) {
+  assert.equal(supportsForfeit("abandoned", count), true);
+  assert.equal(supportsForfeit("resign", count), count === 2);
+}
+const multi = createInitialState("nebula-link", { firstPlayer: 0 }, 3);
+const abandoned = withForfeit(multi, "abandoned", 2);
+assert.equal(readForfeit(abandoned)?.seat, 2);
+assert.equal(turnSeatForState("nebula-link", abandoned), null);
+assert.deepEqual(stateBeforeForfeit(abandoned, readForfeit(abandoned)!), multi);
+
 const now = Date.parse("2026-12-25T12:00:00Z");
+assert.equal(canAbandon(new Date(now - ABANDON_AFTER_MS + 1).toISOString(), now), false);
 assert.equal(canAbandon(new Date(now - ABANDON_AFTER_MS).toISOString(), now), true);
 assert.equal(canAbandon(new Date(now - ABANDON_AFTER_MS / 2).toISOString(), now), false);
 assert.equal(canAbandon("", now), false);

@@ -7,13 +7,18 @@ export function isValidPlayerId(value: string): boolean {
   return UUID_RE.test(value);
 }
 
+let temporaryId: string | undefined;
+
 export function getOrCreatePlayerId(): string {
   if (typeof window === "undefined") return "";
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored && isValidPlayerId(stored)) {
-    return stored;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored && isValidPlayerId(stored)) return stored;
+    const id = temporaryId ?? crypto.randomUUID();
+    localStorage.setItem(STORAGE_KEY, id);
+    return id;
+  } catch {
+    // 保存を拒否するアプリ内ブラウザでも、ページを閉じるまでは同じIDを使う。
+    return temporaryId ??= crypto.randomUUID();
   }
-  const id = crypto.randomUUID();
-  localStorage.setItem(STORAGE_KEY, id);
-  return id;
 }

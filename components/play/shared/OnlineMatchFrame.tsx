@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { useEnglish } from "@/hooks/useEnglish";
 import { englishRoomError } from "@/lib/i18n/play";
-import { ABANDON_AFTER_MS } from "@/lib/online/forfeit";
+import { ABANDON_AFTER_MS, supportsForfeit } from "@/lib/online/forfeit";
 import {
   getOnlineMatchControl,
   getServerOnlineMatchControl,
@@ -49,7 +49,7 @@ function EndedMatch({ match, ended }: { match: OnlineMatchControl; ended: NonNul
           <p className="text-fg-muted">
             {resigned
               ? en ? `${name} resigned.` : `${name} が投了しました。`
-              : en ? "A player did not come back, so the game ended with no winner." : "相手が戻らなかったため、勝敗なしで対局を終えました。"}
+              : en ? "A player did not come back, so the game ended with no winner." : "参加者が戻らなかったため、勝敗なしで対局を終えました。"}
           </p>
         }
         {...replay}
@@ -61,10 +61,12 @@ function EndedMatch({ match, ended }: { match: OnlineMatchControl; ended: NonNul
 function EndMatchControls({ match }: { match: OnlineMatchControl }) {
   const en = useEnglish();
   const [confirming, setConfirming] = useState(false);
+  const canResign = supportsForfeit("resign", match.maxPlayers);
+  if (!canResign && !match.opponentAway && !match.error) return null;
   return (
     <div className="mx-auto mt-4 flex max-w-xl flex-col items-center gap-2 text-center text-sm">
-      {match.opponentAway ? <AbandonControl key={match.version} match={match} /> : null}
-      {confirming ? (
+      {match.opponentAway ? <AbandonControl key={`${match.version}:${match.opponentAway}`} match={match} /> : null}
+      {!canResign ? null : confirming ? (
         <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={en ? "Confirm resignation" : "投了の確認"}>
           <p className="basis-full text-fg">{en ? "Resign? Your opponent will win." : "投了しますか？相手の勝ちになります。"}</p>
           <button type="button" className="btn-primary btn-sm min-h-11 px-4" disabled={match.busy} onClick={() => match.endMatch("resign")}>
@@ -84,7 +86,7 @@ function EndMatchControls({ match }: { match: OnlineMatchControl }) {
   );
 }
 
-/** 相手がいない間だけ置かれ、手が進むと数え直す（key に version を使う） */
+/** 同じ席の不在と局面の停止が両方続いた時間を数える。最終更新日時は API でも検査する。 */
 function AbandonControl({ match }: { match: OnlineMatchControl }) {
   const en = useEnglish();
   const [ready, setReady] = useState(false);
@@ -93,7 +95,7 @@ function AbandonControl({ match }: { match: OnlineMatchControl }) {
     return () => clearTimeout(timer);
   }, []);
   if (!ready) {
-    return <p className="text-fg-muted">{en ? "If your opponent is away for 3 minutes, you can end the game." : "相手が3分たっても戻らないときは、勝敗なしで対局を終えられます。"}</p>;
+    return <p className="text-fg-muted">{en ? "If a player stays disconnected and no one moves for 3 minutes, you can end the game without a winner." : "参加者が戻らず、手も進まないまま3分たつと、勝敗なしで対局を終えられます。"}</p>;
   }
   return (
     <button type="button" className="btn-secondary btn-sm min-h-11 px-4" disabled={match.busy} onClick={() => match.endMatch("abandoned")}>
