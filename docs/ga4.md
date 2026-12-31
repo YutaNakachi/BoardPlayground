@@ -13,6 +13,11 @@
 | game_end | 結果パネルの表示またはオンライン終了。同じ開始に対して最大1回 |
 | game_replay | 終了後、同じページで同じゲームを再び開始したとき。game_start にも含む |
 | room_create / room_join | 部屋作成・参加に成功したとき |
+| invite_blocked | 参加前の確認で満員・対局中・終了を案内したとき（再確認を含む） |
+| room_join_rejected | 参加時の再判定で満員・対局中・終了だったとき |
+| invite_watch / invite_create | 案内から観戦に接続したとき、または新しい部屋を作成できたとき |
+
+招待関連の追加パラメーターは game_slug と reason（full・playing・finished）のみ。事前確認と参加拒否は同じ人に両方発生し得るため、合計を人数として扱わない。
 
 イベント単位のカスタム定義はゲーム識別名 (game_slug)、対戦方法 (play_mode)、CPU難易度 (cpu_difficulty)、プレイ画面への流入元 (entry_type)。local は同じ端末でのプレイで、1人用も含む。難易度は選択画面で取得できる場合のみ。流入元は直前のページを article、rules、other に分類する。
 

@@ -23,18 +23,19 @@ export function followUpAfterJoin(params: {
   return "enter-room";
 }
 
-/** ?room= があり、名前が分かっていて、まだ部屋状態が無いときだけ自動復帰する。 */
+/** ?room= があり、同じ部屋の参加履歴があり、まだ部屋状態が無いときだけ自動復帰する。 */
 export function shouldResumeFromRoomUrl(params: {
   roomCode: string | null;
   phase: string;
   hasRoom: boolean;
   displayName: string | null;
+  hasToken?: boolean;
 }): boolean {
   return Boolean(
     params.roomCode &&
       params.roomCode.length >= 6 &&
       params.phase === "idle" &&
       !params.hasRoom &&
-      params.displayName
+      (params.hasToken || params.displayName)
   );
 }

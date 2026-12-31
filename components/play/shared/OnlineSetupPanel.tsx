@@ -1,5 +1,7 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { InviteGuidance, useInvitePreview } from "./InviteGuidance";
 import { englishRoomError } from "@/lib/i18n/play";
 import { useEnglish } from "@/hooks/useEnglish";
 import type { ReactNode } from "react";
@@ -76,17 +78,20 @@ export function OnlineSetupPanel({
   const [localMatchKind, setLocalMatchKind] =
     useState<LocalMatchSetupKind>("pvp");
   const [displayName, setDisplayName] = useState("");
-  const [joinCode, setJoinCode] = useState("");
+  const [joinCode, setJoinCode] = useState<string | null>(null);
+  const params = useSearchParams();
+  const [openCreate, setOpenCreate] = useState(params.get("createRoom") === "1");
   const [joinName, setJoinName] = useState("");
   const [action, setAction] = useState<"create" | "join">(initialJoinCode ? "join" : "create");
 
   const urlJoinPrefill =
     Boolean(initialJoinCode) && action !== "create";
   const shownAction = urlJoinPrefill ? "join" : action;
-  const shownJoinCode = urlJoinPrefill
-    ? joinCode || initialJoinCode || ""
-    : joinCode;
-  const displayMode = urlJoinPrefill ? "online" : mode;
+  const shownJoinCode = joinCode ?? initialJoinCode ?? "";
+  const displayMode = urlJoinPrefill || openCreate ? "online" : mode;
+  const joining = displayMode === "online" && resolvedOnlineSupported && shownAction === "join";
+  const invite = useInvitePreview(joining ? shownJoinCode : "", error);
+  const showGuidance = invite.checking || !!invite.errorCode || !!invite.preview?.reason;
 
   const hasOnlineExtraSplit = createExtra !== undefined || joinExtra !== undefined;
   const extraForOnline =
@@ -109,7 +114,7 @@ export function OnlineSetupPanel({
     <PlaySetupCard title={title} description={description}>
       <PlayModeLocalOnlineTabs
         mode={displayMode === "online" ? "online" : "local"}
-        onModeChange={onModeChange}
+        onModeChange={(next) => { setOpenCreate(false); onModeChange(next); }}
         onlineSupported={resolvedOnlineSupported}
         onlineCapable={onlineCapable}
         onlineStatusLoading={backendLoading}
@@ -145,7 +150,7 @@ export function OnlineSetupPanel({
           <div className="flex justify-center gap-2">
             <button
               type="button"
-              onClick={() => setAction("create")}
+              onClick={() => { onModeChange("online"); setAction("create"); }}
               className={setupPillClass(shownAction === "create")}
             >
               {en ? "Create room" : "部屋を作る"}
@@ -190,7 +195,7 @@ export function OnlineSetupPanel({
               className="mx-auto max-w-sm space-y-4 text-left"
               onSubmit={(e) => {
                 e.preventDefault();
-                onJoinRoom(shownJoinCode, joinName);
+                if (!showGuidance) onJoinRoom(shownJoinCode, joinName);
               }}
             >
               <label className="block text-sm" htmlFor="online-room-code">
@@ -202,29 +207,35 @@ export function OnlineSetupPanel({
                   required
                 />
               </label>
-              <label className="block text-sm" htmlFor="online-join-name">
-                <span className="text-slate-400">{en ? "Player name" : "プレイヤー名"}</span>
-                <input
-                  id="online-join-name"
-                  type="text"
-                  value={joinName}
-                  onChange={(e) => setJoinName(e.target.value)}
-                  maxLength={20}
-                  required
-                  autoComplete="nickname"
-                  enterKeyHint="done"
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-base text-white"
-                />
-              </label>
-              <button type="submit" disabled={loading} className="btn-game w-full">
-                {loading ? (en ? "Joining…" : "入室中…") : (en ? "Join room" : "部屋に入る")}
-              </button>
+              {showGuidance ? (
+                <InviteGuidance code={shownJoinCode} state={invite} en={en} />
+              ) : (
+                <>
+                  <label className="block text-sm" htmlFor="online-join-name">
+                    <span className="text-slate-400">{en ? "Player name" : "プレイヤー名"}</span>
+                    <input
+                      id="online-join-name"
+                      type="text"
+                      value={joinName}
+                      onChange={(e) => setJoinName(e.target.value)}
+                      maxLength={20}
+                      required
+                      autoComplete="nickname"
+                      enterKeyHint="done"
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-base text-white"
+                    />
+                  </label>
+                  <button type="submit" disabled={loading} className="btn-game w-full">
+                    {loading ? (en ? "Joining…" : "入室中…") : (en ? "Join room" : "部屋に入る")}
+                  </button>
+                </>
+              )}
             </form>
           )}
         </PlaySetupStack>
       )}
 
-      {error ? <p className="text-sm text-red-300">{en ? englishRoomError(error) : error}</p> : null}
+      {error && !showGuidance ? <p className="text-sm text-red-300">{en ? englishRoomError(error) : error}</p> : null}
     </PlaySetupCard>
   );
 }

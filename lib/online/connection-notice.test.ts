@@ -1,4 +1,5 @@
 import {
+  awaySeatKey,
   disconnectedSeats,
   getOnlineConnectionNotice,
   joinNotices,
@@ -11,6 +12,12 @@ function assert(cond: boolean, message: string) {
   if (!cond) throw new Error(message);
 }
 
+assert(awaySeatKey([0, 1, 2], [0, 2], 0, true) === "1", "3人のうち1人が不在");
+assert(awaySeatKey([0, 1, 2], [0, 1], 0, true) === "2", "不在の席の交代で時間を数え直す");
+assert(awaySeatKey([0, 1, 2], [0], 0, false) === "", "自分の回線断");
+assert(awaySeatKey([0, 1, 2], [2], 0, true) === "", "自分の在席が未確認");
+assert(awaySeatKey([0, 1, 2], [0], -1, true) === "", "観戦者");
+assert(awaySeatKey([0, 1, 2], [0, 1, 2], 0, true) === "", "復帰");
 assert(disconnectedSeats([0, 1], [0, 1], 0).length === 0, "全員いる");
 assert(disconnectedSeats([0, 1], [0], 0).join() === "1", "相手がいない");
 assert(disconnectedSeats([0, 1], [1], 0).length === 0, "自分は数えない");

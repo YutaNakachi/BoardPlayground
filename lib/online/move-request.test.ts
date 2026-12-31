@@ -14,7 +14,9 @@ import { parseMoveRequest } from "./move-request";
 import { applyMove, createInitialState, turnSeatForState, type MovePayload } from "./moves";
 import type { OnlineGameSlug } from "./types";
 
+assert.equal(parseMoveRequest({ move: { type: "ludo-roll" }, roundId: "old" })?.roundId, "old");
 for (const body of [
+  { move: { type: "ludo-roll" }, roundId: 5 },
   null, [], "", 0, {},
   { move: { type: "limited-element-commit", kind: "invalid" } },
   { move: { type: "limited-element-commit" } },

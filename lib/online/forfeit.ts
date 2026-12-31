@@ -15,8 +15,10 @@ export type Forfeit = {
 
 /** 相手の接続が切れ、手も進まないまま、この時間が過ぎたら対局を終えられる */
 export const ABANDON_AFTER_MS = 3 * 60_000;
-/** 端末とサーバーの時計・通信のずれを見込む分 */
-const ABANDON_TOLERANCE_MS = 5_000;
+
+export function supportsForfeit(kind: ForfeitKind, maxPlayers: number): boolean {
+  return maxPlayers === 2 || (kind === "abandoned" && maxPlayers > 2);
+}
 
 export function isForfeitKind(value: unknown): value is ForfeitKind {
   return value === "resign" || value === "abandoned";
@@ -24,7 +26,7 @@ export function isForfeitKind(value: unknown): value is ForfeitKind {
 
 export function canAbandon(lastMoveAt: string, now = Date.now()): boolean {
   const last = new Date(lastMoveAt).getTime();
-  return Number.isFinite(last) && now - last >= ABANDON_AFTER_MS - ABANDON_TOLERANCE_MS;
+  return Number.isFinite(last) && now - last >= ABANDON_AFTER_MS;
 }
 
 export function withForfeit(state: GameState, kind: ForfeitKind, seat: number): GameState {

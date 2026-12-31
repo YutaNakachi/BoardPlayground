@@ -15,22 +15,22 @@
 
 | 項目 | 現状 |
 |------|------|
-| 対応ゲーム | `ONLINE_GAME_SLUGS`（`lib/online/types.ts`）。手札秘匿は `king-and-spy`（`room_secrets`） |
-| 人数 | 2 人、または一部ゲームでホスト指定の 2〜4 人（`rooms.max_players`） |
+| 対応ゲーム | `ONLINE_GAME_SLUGS`（`lib/online/types.ts`）。手札秘匿の対象は `lib/online/secret-games.ts` の `ONLINE_SECRET_GAME_SLUGS` |
+| 人数 | 2 人、または一部ゲームでホスト指定の 2〜4 人、`number-read` は最大5人（`rooms.max_players`）。待機中のホストは着席中の席を保てる範囲で変更可能。人数変更を含むコードの公開前に `016_room_resize.sql` を適用する |
 | 部屋の寿命 | 24 時間。参加・開始・着手のたびに **24 時間後まで延長**。期限切れは全 API で 410 |
 | 掃除 | `cleanup_expired_rooms()`（010）を pg_cron で毎時17分に実行（014）。期限切れから1時間経った部屋と古いレート制限の記録を削除 |
 | ゲーム | 部屋作成時に **slug 固定** |
-| 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime `postgres_changes`（`room_state`）は検証して適用、ブロードキャストは**再取得の合図だけ**。定期確認は取りこぼしの保険（`lib/online/poll-interval.ts`。接続中 5 秒、別タブ・放置時 30 秒）。タブ復帰・回線復帰で再取得。別のタブを見ている間に手番・全員参加・終局があれば、タブの題名で知らせる |
+| 同期 | 正本は API（`GET /api/rooms/[id]`）。Realtime の通知とブロードキャストは再取得の合図に使う。対局IDが変わったら版番号を初期化し、以前の局の応答は破棄する。定期確認は取りこぼしの保険（`lib/online/poll-interval.ts`。接続中 5 秒、別タブ・放置時 30 秒）。タブ復帰・回線復帰で再取得。別のタブを見ている間に手番・全員参加・終局があれば、タブの題名で知らせる |
 | 認証 | 作成・参加時に**プレイヤートークン**を発行（本人にだけ返す。DB は SHA-256 のみ）。move / start / options は `x-player-token` で席を特定。GET は他人の `playerId` を返さず `hostSeat` / `mySeat` / `isMe` を返す |
 | DB 権限 | `rooms` / `room_players` は anon から読めない（010）。`room_state` だけ Realtime 用に anon SELECT |
 | 書き込み | 着手・開始は RPC（`room_commit_move` / `room_start_game`）で状態・手札・ステータスを 1 トランザクション。開始は「待機中・終局後のみ」の条件付き更新で二重開始なし |
 | レート制限 | create / join / move / start / options を IP ハッシュ単位で制限（`api_rate_limit_hit`） |
 | 再接続 | トークンを `localStorage`（`bp_room_tokens`、部屋単位・3 日）に保存。`?room=CODE` を開くと同じ席へ戻る（別タブ・リロード可）。**別ブラウザ・別端末からは同じ席に戻れない** |
-| 在席 | Realtime Presence。相手が 5 秒以上いないと TurnBanner に「相手の接続が切れています」 |
-| 招待 | 待機画面に招待リンク（`/play/{slug}?room=CODE`）のコピー・共有 |
+| 在席 | 端末がオンラインで購読が有効なときに、Realtime Presence で自分の在席を確認する。ほかの参加者が5秒以上いなければ接続を確認できない旨を表示する。 |
+| 招待 | 待機画面に招待リンク（`/play/{slug}?room=CODE`）のコピー・共有。[招待と復帰の仕様・検証項目](online-invite-review.md) |
 | 観戦 | 公開盤面のゲームでホストが待機画面から観戦リンク（`/play/{slug}?watch=CODE`）を共有できる。観戦者は席を取らず、着手や設定変更は参加者に限る |
 | 終了後 | 参加者全員が「準備OK」を押すと、ホストが同じ部屋・同じゲームで再戦を開始できる（011）。開始前は準備を取り消せる。別ゲームへの切り替えは未対応 |
-| 投了・途中終了 | 2人の対局だけ（`POST /api/rooms/[id]/forfeit`）。投了は相手の勝ち。相手の接続が切れ、最後の手から3分たつと、残った人が勝敗なしで終えられる。盤面に `forfeit` の印を付けて終局にし、結果は全ゲーム共通の `OnlineMatchFrame` が出す（マイグレーション不要） |
+| 投了・途中終了 | 投了は2人戦限定。2〜5人戦で同じ参加者の不在と盤面の停止が3分続くと、残った参加者が勝敗なしで終了できる。画面で在席、APIで最終更新からの経過時間と対局IDを確認する。 |
 | 退出 | 待機中・終局後に退出できる（012）。ホスト退出時は参加の早いプレイヤーに引き継ぎ、全員退出すると部屋を閉じる |
 
 関連コード: `hooks/useOnlineRoom.ts`, `app/api/rooms/`, `lib/online/`, `supabase/migrations/002_rooms.sql`, `supabase/migrations/010_online_hardening.sql`

@@ -1,3 +1,5 @@
+import { inviteEvent } from "../ga4";
+import type { JoinPreview } from "./join-availability";
 import type { ForfeitKind } from "./forfeit";
 import type { MovePayload } from "./moves";
 import { MOVE_CONFLICT_NOTICE } from "./move-sync";
@@ -62,7 +64,7 @@ function conflictGameState(body: unknown): {
   };
 }
 
-type CreateRoomResponse = {
+export type CreateRoomResponse = {
   roomId: string;
   code: string;
   playerId: string;
@@ -105,9 +107,24 @@ export async function createRoom(
   return data;
 }
 
+export async function previewJoin(code: string, signal: AbortSignal): Promise<JoinPreview | "missing" | "expired"> {
+  const res = await fetch("/api/rooms/join", {
+    ...noStore,
+    method: "POST",
+    signal,
+    headers: jsonHeaders(readRoomTokenByCode(code)),
+    body: JSON.stringify({ code, playerId: getOrCreatePlayerId(), preview: true }),
+  });
+  if (res.status === 404) return "missing";
+  if (res.status === 410) return "expired";
+  if (!res.ok) throw new Error("Room preview unavailable");
+  return res.json();
+}
+
 export async function joinRoom(
   code: string,
-  displayName: string
+  displayName: string,
+  resumeOnly = false
 ): Promise<JoinRoomResponse> {
   const playerId = getOrCreatePlayerId();
   // 同じブラウザで参加済みなら、保存済みトークンで同じ席へ戻る
@@ -116,10 +133,13 @@ export async function joinRoom(
     ...noStore,
     method: "POST",
     headers: jsonHeaders(savedToken),
-    body: JSON.stringify({ code, displayName, playerId }),
+    body: JSON.stringify({ code, displayName: resumeOnly ? undefined : displayName, playerId, resumeOnly }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    if (res.status === 409 && err.gameSlug && err.reason) {
+      inviteEvent("room_join_rejected", err.gameSlug, err.reason);
+    }
     throw new Error(err.error ?? "部屋への参加に失敗しました");
   }
   const data = (await res.json()) as JoinRoomResponse;
@@ -134,7 +154,7 @@ export class RoomReadError extends Error {
   }
 }
 
-export async function fetchRoom(
+async function readRoomOnce(
   roomId: string,
   playerToken?: string | null
 ): Promise<{
@@ -143,6 +163,7 @@ export async function fetchRoom(
 }> {
   const res = await fetch(`/api/rooms/${roomId}`, {
     ...noStore,
+    signal: AbortSignal.timeout(12000),
     headers: playerToken ? { [PLAYER_TOKEN_HEADER]: playerToken } : undefined,
   });
   if (!res.ok) {
@@ -150,6 +171,20 @@ export async function fetchRoom(
     throw new RoomReadError(err.error ?? "部屋情報の取得に失敗しました", res.status);
   }
   return res.json();
+}
+
+/** 部屋と盤面の読み取りの間に開始・退出が確定した場合、古い局IDと次の盤面を組み合わせない。 */
+export async function fetchRoom(roomId: string, playerToken?: string | null) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const data = await readRoomOnce(roomId, playerToken);
+    const { room, gameState } = data;
+    if (room.status === "waiting" && !gameState) return data;
+    if (room.status === "playing" && gameState) return data;
+    if (room.status === "finished" && (gameState?.state as { phase?: string } | undefined)?.phase === "game-over") {
+      return data;
+    }
+  }
+  throw new RoomReadError("対局状態を同期中です", 503);
 }
 
 export async function findRoomToWatch(
@@ -245,11 +280,10 @@ export async function leaveRoom(roomId: string, playerToken: string, knownRoundI
 export async function forfeitRoomMatch(
   roomId: string,
   playerToken: string,
-  knownRoundId: string,
+  roundId: string,
   kind: ForfeitKind
 ): Promise<void> {
-  // 開始直後は手元の識別子が前の対局のままのことがある
-  const roundId = await latestRoundId(roomId, playerToken, knownRoundId);
+  // 投了・途中終了は本人が見ていた局だけを対象にする。次局のIDに差し替えない。
   const res = await fetch(`/api/rooms/${roomId}/forfeit`, {
     ...noStore,
     method: "POST",
@@ -289,7 +323,8 @@ export async function sendRoomMove(
   roomId: string,
   playerToken: string,
   move: MovePayload,
-  expectedVersion: number
+  expectedVersion: number,
+  roundId?: string
 ): Promise<RoomGameState> {
   let res: Response;
   try {
@@ -297,7 +332,7 @@ export async function sendRoomMove(
       ...noStore,
       method: "POST",
       headers: jsonHeaders(playerToken),
-      body: JSON.stringify({ move, expectedVersion }),
+      body: JSON.stringify({ move, expectedVersion, roundId }),
       // 応答が返らないと「送信中」のまま次の手を打てなくなるため、上限を設ける。
       // サーバーで保存済みだった場合は、呼び出し側の取り直しで新しい版として反映される。
       signal: AbortSignal.timeout(MOVE_TIMEOUT_MS),

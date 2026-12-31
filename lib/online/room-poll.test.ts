@@ -1,4 +1,4 @@
-import { acceptPolledSnapshot, mergePolledRoom } from "./room-poll";
+import { roundTransition, acceptPolledSnapshot, mergePolledRoom } from "./room-poll";
 
 function assert(cond: unknown, message: string) {
   if (!cond) throw new Error(message);
@@ -10,6 +10,12 @@ assert(
   "次の取得が飛んだあとに戻った完了も、未適用なら反映する"
 );
 assert(!acceptPolledSnapshot(1, 2), "新しい名簿を適用したあとの古い完了は捨てる");
+
+const retired = new Set(["first"]);
+assert(roundTransition("second", "second", retired) === "same", "同じ局の版は比較する");
+assert(roundTransition("second", "first", retired) === "stale", "遅れて届いた前局は無視");
+assert(roundTransition("second", "third", retired) === "changed", "次局や待機への移行で版を初期化");
+assert(roundTransition("second", undefined, retired) === "stale", "識別子の欠落で現在の局を消さない");
 
 const previous = {
   players: [{ seatIndex: 0, displayName: "ホストA" }],

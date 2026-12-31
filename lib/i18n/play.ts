@@ -27,6 +27,8 @@ export function englishLabel(label: string) {
 }
 
 export function englishRoomError(message: string) {
+  if (/席がなくなりました/.test(message)) return "Your seat is no longer available. Please rejoin.";
+  if (/部屋の状態が変わりました/.test(message)) return "Room updated. Check the available seats.";
   if (/プレイヤー名|名前/.test(message)) return "Enter a valid player name.";
   if (/満員|定員/.test(message)) return "This room is full.";
   if (/コード|部屋が見つかりません/.test(message)) return "Room not found. Check the code.";
