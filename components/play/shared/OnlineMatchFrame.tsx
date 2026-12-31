@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { ResultPanel } from "@/components/play/shared/ResultPanel";
 import { useEnglish } from "@/hooks/useEnglish";
 import { englishRoomError } from "@/lib/i18n/play";
-import { ABANDON_AFTER_MS, supportsForfeit } from "@/lib/online/forfeit";
+import { supportsForfeit } from "@/lib/online/forfeit";
 import {
   getOnlineMatchControl,
   getServerOnlineMatchControl,
@@ -89,12 +89,7 @@ function EndMatchControls({ match }: { match: OnlineMatchControl }) {
 /** 同じ席の不在と局面の停止が両方続いた時間を数える。最終更新日時は API でも検査する。 */
 function AbandonControl({ match }: { match: OnlineMatchControl }) {
   const en = useEnglish();
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), ABANDON_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  if (!ready) {
+  if (!match.canAbandon) {
     return <p className="text-fg-muted">{en ? "If a player stays disconnected and no one moves for 3 minutes, you can end the game without a winner." : "参加者が戻らず、手も進まないまま3分たつと、勝敗なしで対局を終えられます。"}</p>;
   }
   return (

@@ -1,4 +1,5 @@
 import {
+  isTemporarySeat,
   pruneRoomTokenEntries,
   readRoomTokenByCode,
   readRoomTokenByRoomId,
@@ -69,5 +70,14 @@ const broken = {
 };
 assert(readRoomTokenByRoomId("r1", broken, now) === null, "壊れた保存値でも落ちない");
 assert(readRoomTokenByRoomId("r1", null, now) === null, "storage なしでも落ちない");
+
+// 同じタブ内で localStorage の読み書きが両方禁止されている場合。
+Object.defineProperty(globalThis, "window", { value: {} });
+Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("blocked"); } });
+saveRoomToken({ roomId: "tab", code: "ABC234", token: "temporary" });
+assert(isTemporarySeat("tab"), "一時保存の警告を表示");
+assert(readRoomTokenByCode("ABC234") === "temporary", "画面移動中も保持");
+removeRoomToken("tab", "temporary");
+assert(!isTemporarySeat("tab") && !readRoomTokenByCode("ABC234"), "一時保存した席も退出時に消去");
 
 console.log("room-token-store.test.ts: ok");

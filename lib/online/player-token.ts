@@ -42,3 +42,10 @@ export function readPlayerTokenHeader(request: Request): string | null {
   const raw = request.headers.get(PLAYER_TOKEN_HEADER)?.trim();
   return isWellFormedPlayerToken(raw) ? raw : null;
 }
+
+/** 作成・参加の応答が失われても、同じ秘密を持つ端末にだけ同じ席の証明を返す。 */
+export function attemptPlayerToken(request: Request, scope: string): string | null {
+  const secret = request.headers.get("x-room-attempt");
+  if (!isWellFormedPlayerToken(secret)) return null;
+  return createHash("sha256").update(scope + ":" + secret).digest("base64url");
+}

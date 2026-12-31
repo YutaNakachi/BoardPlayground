@@ -6,18 +6,12 @@ import { getRegisteredGameBySlug } from "@/lib/games";
 import { isValidPlayerId } from "@/lib/online/player-id";
 import { ROOM_PASSPHRASE_PLACEHOLDER } from "@/lib/online/room-auth";
 import {
-  hasNonDefaultGameOptions,
   resolveMaxPlayers,
   validateGameOptions,
 } from "@/lib/online/game-options";
 import { gameAllowsVariablePlayerCount } from "@/lib/online/player-count";
-import { generatePlayerToken, hashPlayerToken } from "@/lib/online/player-token";
-import {
-  isMissingGameOptionsColumn,
-  isMissingHardeningMigration,
-  isUniqueViolation,
-  ONLINE_HARDENING_MIGRATION_HINT,
-} from "@/lib/online/room-schema";
+import { attemptPlayerToken, generatePlayerToken, hashPlayerToken } from "@/lib/online/player-token";
+import { isUniqueViolation } from "@/lib/online/room-schema";
 import { generateRoomCode } from "@/lib/online/room-code";
 import { isOnlineGame, type OnlineGameSlug } from "@/lib/online/types";
 
@@ -44,7 +38,7 @@ export async function POST(request: Request) {
   }
 
   const { gameSlug, displayName, playerId, gameOptions } = body;
-  if (!gameSlug || !displayName || !playerId) {
+  if (!gameSlug || typeof displayName !== "string" || !displayName.trim() || !playerId) {
     return apiError(API_ERROR.MISSING_FIELDS, 400);
   }
   if (!isValidPlayerId(playerId)) {
@@ -74,96 +68,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const baseRoomInsert = {
-    game_slug: gameSlug,
-    passphrase_hash: ROOM_PASSPHRASE_PLACEHOLDER,
-    status: "waiting",
-    host_player_id: playerId,
-    max_players: maxPlayers,
-  };
-
-  const insertRoom = async (code: string) => {
-    const withOptions = await db
-      .from("rooms")
-      .insert({ ...baseRoomInsert, code, game_options: validatedOptions })
-      .select("id, code")
-      .single();
-    if (!withOptions.error || !isMissingGameOptionsColumn(withOptions.error)) {
-      return { result: withOptions, optionsUnsupported: false };
-    }
-    if (hasNonDefaultGameOptions(gameSlug as OnlineGameSlug, validatedOptions)) {
-      return { result: withOptions, optionsUnsupported: true };
-    }
-    const base = await db
-      .from("rooms")
-      .insert({ ...baseRoomInsert, code })
-      .select("id, code")
-      .single();
-    return { result: base, optionsUnsupported: false };
-  };
-
-  // 部屋コードは暗号学的乱数。一意制約に当たったら作り直す（事前 SELECT は競合に弱いので使わない）
-  let roomInsert: Awaited<ReturnType<typeof insertRoom>>["result"] | null = null;
+  const playerToken = attemptPlayerToken(request, "create:" + gameSlug) ?? generatePlayerToken();
   for (let attempt = 0; attempt < ROOM_CODE_ATTEMPTS; attempt++) {
-    const { result, optionsUnsupported } = await insertRoom(generateRoomCode());
-    if (optionsUnsupported) {
-      return NextResponse.json(
-        {
-          error:
-            "モード選択を保存できません。データベースのマイグレーション（game_options）が未適用の可能性があります。",
-        },
-        { status: 503 }
-      );
+    const { data, error } = await db.rpc("room_create_once", {
+      p_code: generateRoomCode(),
+      p_game_slug: gameSlug,
+      p_options: validatedOptions,
+      p_size: maxPlayers,
+      p_host: playerId,
+      p_name: displayName.slice(0, 20),
+      p_token_hash: hashPlayerToken(playerToken),
+      p_placeholder: ROOM_PASSPHRASE_PLACEHOLDER,
+    });
+    if (isUniqueViolation(error)) continue;
+    if (error) {
+      console.error("[rooms/create]", error.code);
+      return apiError(API_ERROR.CREATE_ROOM_FAILED, 503);
     }
-    roomInsert = result;
-    if (!isUniqueViolation(result.error)) break;
-  }
-
-  if (!roomInsert || isUniqueViolation(roomInsert.error)) {
-    console.error("[rooms/create] room code collisions");
+    if (!data) return apiError("前の部屋の席がなくなりました。もう一度作成してください", 409);
     return NextResponse.json(
-      { error: "部屋コードを用意できませんでした。もう一度お試しください" },
-      { status: 503 }
+      { ...data, playerToken, seatIndex: 0 },
+      { headers: { "Cache-Control": "no-store" } }
     );
   }
-
-  const { data: room, error: roomError } = roomInsert;
-
-  if (roomError || !room) {
-    console.error("[rooms/create]", roomError?.message);
-    if (isMissingGameOptionsColumn(roomError)) {
-      return apiError(API_ERROR.DB_UNAVAILABLE, 503);
-    }
-    return apiError(API_ERROR.CREATE_ROOM_FAILED, 500);
-  }
-
-  // 操作の認証用トークン。平文はこの応答でだけ返し、DB にはハッシュを保存する。
-  const playerToken = generatePlayerToken();
-  const { error: playerError } = await db.from("room_players").insert({
-    room_id: room.id,
-    player_id: playerId,
-    seat_index: 0,
-    display_name: displayName.slice(0, 20),
-    token_hash: hashPlayerToken(playerToken),
-  });
-
-  if (playerError) {
-    console.error("[rooms/create] player", playerError.message);
-    await db.from("rooms").delete().eq("id", room.id);
-    if (isMissingHardeningMigration(playerError)) {
-      return NextResponse.json({ error: ONLINE_HARDENING_MIGRATION_HINT }, { status: 503 });
-    }
-    return apiError(API_ERROR.JOIN_ROOM_FAILED, 500);
-  }
-
-  return NextResponse.json(
-    {
-      roomId: room.id,
-      code: room.code,
-      playerId,
-      playerToken,
-      seatIndex: 0,
-    },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  return apiError("部屋コードを用意できませんでした。もう一度お試しください", 503);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { englishRoomError } from "@/lib/i18n/play";
+import { isTemporarySeat } from "@/lib/online/room-token-store";
 import { useEnglish } from "@/hooks/useEnglish";
 import { useState, type ReactNode } from "react";
 import { selectableClass } from "@/lib/chip-styles";
@@ -29,6 +30,7 @@ type OnlineRoom = Pick<
   | "mySeat"
   | "error"
   | "leaving"
+  | "handleManageSeat"
   | "handleLeave"
   | "handleUpdateGameOptions"
   | "isSpectating"
@@ -49,6 +51,8 @@ export function shouldShowOnlineRoomGate(
 
 export function OnlineRoomGate({ online, onStart, canStart = online.canStart, extra }: Props) {
   const en = useEnglish();
+  const [managing, setManaging] = useState(false);
+  const [seatFailed, setSeatFailed] = useState(false);
   const [resizing, setResizing] = useState(false);
   const { gameSlug } = usePlayPage();
   if (online.recoveryCode) {
@@ -79,10 +83,14 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
 
   const targetCount = online.maxPlayers;
   const sizes = online.isHost ? roomSizeChoices(room.gameSlug, room.gameOptions) : [];
-  const busy = online.loading || online.leaving || resizing;
+  const away = online.players.some(p => p.presence === "away" || p.presence === "absent");
+  const busy = managing || online.loading || online.leaving || resizing;
   const remaining = Math.max(0, targetCount - online.players.length);
   const waitingForPlayers = remaining > 0;
-  const description = online.isSpectating
+  const description = away
+    ? (en ? "After 3 minutes offline, a seat can be released by the host or another player can take over as host."
+      : "通信が3分途切れると、ホストは不在の方の席を空けられます。ホストが不在なら、参加者がホストを引き継げます。")
+    : online.isSpectating
     ? (en ? "The board will appear when the game starts." : "対局が始まると盤面が表示されます")
     : waitingForPlayers
       ? (en ? "Send the room code or invite link to your opponent." : "部屋コードか招待リンクを対戦相手に送ってください")
@@ -91,7 +99,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         : (en ? "Wait for the host to start." : "ホストが開始するまでお待ちください");
   return (
     <PlaySetupCard
-      title={waitingForPlayers ? (en ? "Waiting for an opponent" : "対戦相手を待っています") : (en ? "Everyone is here" : "全員そろいました")}
+      title={away ? (en ? "Waiting for reconnection" : "再接続を待っています") : waitingForPlayers ? (en ? "Waiting for an opponent" : "対戦相手を待っています") : (en ? "Everyone is here" : "全員そろいました")}
       description={description}
     >
       <div className="rounded-2xl border border-dashed border-accent/50 bg-surface-base/70 px-6 py-3 shadow-inner">
@@ -100,6 +108,12 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           {room.code}
         </p>
       </div>
+      {!online.isSpectating && isTemporarySeat(room.id) && (
+        <p role="status" className="text-sm text-fg-muted">
+          {en ? "This browser cannot save your seat. Closing or reloading this page may prevent you from returning."
+            : "このブラウザでは参加情報を保存できません。画面を閉じたり再読み込みしたりすると席に戻れない場合があります。"}
+        </p>
+      )}
       {!waitingForPlayers && !online.isSpectating && (
         <p className="text-sm text-fg-muted">
           {en ? "Room full. The invite link is for returning players."
@@ -149,17 +163,44 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         {online.players.map((p) => (
           <li
             key={p.seatIndex}
-            className="flex items-center gap-3 rounded-xl bg-surface-overlay/70 px-3 py-2 text-left ring-1 ring-surface-border animate-rise-in motion-reduce:animate-none"
+            className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-overlay/70 px-3 py-2 text-left ring-1 ring-surface-border animate-rise-in motion-reduce:animate-none"
           >
             <PlayerAvatar playerIndex={p.seatIndex} label={p.displayName} size="sm" />
             <span className="min-w-0 flex-1 truncate">
               {p.displayName}
             </span>
+            {p.presence && (
+              <span className="text-xs text-fg-muted">
+                {p.presence === "online" ? (en ? "Online" : "接続中")
+                  : p.presence === "away" ? (en ? "Reconnecting" : "再接続待ち") : (en ? "Offline" : "不在")}
+              </span>
+            )}
             {p.seatIndex === room.hostSeat ? (
               <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent ring-1 ring-accent/30">
                 {en ? "Host" : "ホスト"}
               </span>
             ) : null}
+            {p.presence === "absent" && !online.isSpectating && online.mySeat >= 0 &&
+              p.seatIndex !== online.mySeat && (online.isHost || p.seatIndex === room.hostSeat) && (
+              <button type="button" className="btn-secondary btn-sm min-h-11 w-full" disabled={busy}
+                onClick={async () => {
+                  const prompt = online.isHost
+                    ? (en ? `Release ${p.displayName}’s seat? They will have to join again.`
+                      : `${p.displayName}さんの席を空けますか？ 戻るには再参加が必要です。`)
+                    : (en ? "Take over as host? The previous host keeps their seat."
+                      : "ホストを引き継ぎますか？ 元のホストの席は残ります。");
+                  if (!window.confirm(prompt)) return;
+                  setManaging(true);
+                  setSeatFailed(false);
+                  try {
+                    setSeatFailed(!await online.handleManageSeat(online.isHost ? "release" : "takeover", p.seatIndex));
+                  } finally {
+                    setManaging(false);
+                  }
+                }}>
+                {online.isHost ? (en ? "Release seat" : "席を空ける") : (en ? "Take over as host" : "ホストを引き継ぐ")}
+              </button>
+            )}
           </li>
         ))}
         {Array.from({ length: remaining }, (_, i) => (
@@ -178,10 +219,16 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
           ? `人数：${targetCount}人（あと${remaining}人）`
           : `人数：${targetCount}人`}
       </p>
+      {seatFailed && <p role="alert" className="text-sm text-fg">
+        {en ? "Could not update the room. Check who is connected." : "変更できませんでした。参加者の接続状況を確認してください。"}
+      </p>}
       {online.isHost && canStart ? (
         <button
           type="button"
-          onClick={onStart}
+          onClick={() => {
+            if (!away || window.confirm(en ? "A player is offline. Start anyway?"
+              : "接続が途切れている参加者がいます。対局が進まなくなる可能性がありますが、開始しますか？")) onStart();
+          }}
           disabled={busy}
           className="btn-game"
         >

@@ -4,6 +4,7 @@ import { requireOnlineBackend } from "@/lib/api/require-online";
 import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { isValidPlayerId } from "@/lib/online/player-id";
 import {
+  attemptPlayerToken,
   generatePlayerToken,
   hashPlayerToken,
   readPlayerTokenHeader,
@@ -105,6 +106,9 @@ export async function POST(request: Request) {
       .order("seat_index");
 
   const presentedToken = readPlayerTokenHeader(request);
+  const attemptToken = attemptPlayerToken(request, "join:" + room.id);
+  let resumed = false;
+  let seatPlayerId = playerId;
   let seatIndex = -1;
   let playerToken: string | null = null;
 
@@ -120,7 +124,8 @@ export async function POST(request: Request) {
     const rows = (existingPlayers ?? []) as RoomPlayerRow[];
 
     // 1) 同じブラウザの再入室: トークンで席を特定する
-    const byToken = findRowByToken(rows, presentedToken);
+    const previous = findRowByToken(rows, presentedToken);
+    const byToken = previous ?? findRowByToken(rows, attemptToken);
     const byPlayerId = rows.find((p) => p.player_id === playerId);
     const availability = newSeat(room.status, rows.map((p) => p.seat_index), room.max_players ?? 2);
     // 確認だけなら席を確保せず、旧席の引き継ぎや期限延長もしない。
@@ -133,7 +138,9 @@ export async function POST(request: Request) {
     }
     if (byToken) {
       seatIndex = byToken.seat_index;
-      playerToken = presentedToken;
+      seatPlayerId = byToken.player_id;
+      resumed = !!previous;
+      playerToken = previous ? presentedToken : attemptToken;
       break;
     }
 
@@ -149,7 +156,7 @@ export async function POST(request: Request) {
         );
       }
       // マイグレーション前に参加した席（token_hash なし）は、一度だけトークンを発行して引き継ぐ
-      const fresh = generatePlayerToken();
+      const fresh = attemptToken ?? generatePlayerToken();
       const { data: claimed, error: claimError } = await db
         .from("room_players")
         .update({ token_hash: hashPlayerToken(fresh) })
@@ -164,6 +171,7 @@ export async function POST(request: Request) {
       if (!claimed || claimed.length === 0) {
         continue;
       }
+      resumed = true;
       seatIndex = byPlayerId.seat_index;
       playerToken = fresh;
       break;
@@ -181,7 +189,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error, reason, gameSlug: room.game_slug }, { status: 409 });
     }
     const freeSeat = availability.seat;
-    const fresh = generatePlayerToken();
+    const fresh = attemptToken ?? generatePlayerToken();
     const { error } = await db.from("room_players").insert({
       room_id: room.id,
       player_id: playerId,
@@ -229,7 +237,8 @@ export async function POST(request: Request) {
     {
       roomId: room.id,
       code: room.code,
-      playerId,
+      playerId: seatPlayerId,
+      resumed,
       playerToken,
       seatIndex,
       status: room.status,

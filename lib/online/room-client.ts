@@ -1,3 +1,4 @@
+import { joinAttemptKey, pendingJoinHeaders, postSeat } from "./room-attempt";
 import { inviteEvent } from "../ga4";
 import type { JoinPreview } from "./join-availability";
 import type { ForfeitKind } from "./forfeit";
@@ -74,6 +75,7 @@ export type CreateRoomResponse = {
 };
 
 export type JoinRoomResponse = {
+  resumed: boolean;
   roomId: string;
   code: string;
   playerId: string;
@@ -92,19 +94,19 @@ export async function createRoom(
   gameOptions?: Record<string, unknown>
 ): Promise<CreateRoomResponse> {
   const playerId = getOrCreatePlayerId();
-  const res = await fetch("/api/rooms/create", {
+  return postSeat<CreateRoomResponse>("bp_create_attempt_" + gameSlug, "/api/rooms/create", {
     ...noStore,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: jsonHeaders(),
     body: JSON.stringify({ gameSlug, displayName, playerId, gameOptions }),
-  });
-  if (!res.ok) {
+  }, saveSeat, async res => {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error ?? "部屋の作成に失敗しました");
-  }
-  const data = (await res.json()) as CreateRoomResponse;
+    return new Error(err.error ?? "部屋の作成に失敗しました");
+  });
+}
+
+function saveSeat(data: CreateRoomResponse) {
   saveRoomToken({ roomId: data.roomId, code: data.code, token: data.playerToken });
-  return data;
 }
 
 export async function previewJoin(code: string, signal: AbortSignal): Promise<JoinPreview | "missing" | "expired"> {
@@ -112,7 +114,7 @@ export async function previewJoin(code: string, signal: AbortSignal): Promise<Jo
     ...noStore,
     method: "POST",
     signal,
-    headers: jsonHeaders(readRoomTokenByCode(code)),
+    headers: { ...jsonHeaders(readRoomTokenByCode(code)), ...pendingJoinHeaders(code) },
     body: JSON.stringify({ code, playerId: getOrCreatePlayerId(), preview: true }),
   });
   if (res.status === 404) return "missing";
@@ -129,22 +131,18 @@ export async function joinRoom(
   const playerId = getOrCreatePlayerId();
   // 同じブラウザで参加済みなら、保存済みトークンで同じ席へ戻る
   const savedToken = readRoomTokenByCode(code);
-  const res = await fetch("/api/rooms/join", {
+  return postSeat<JoinRoomResponse>(joinAttemptKey(code), "/api/rooms/join", {
     ...noStore,
     method: "POST",
     headers: jsonHeaders(savedToken),
     body: JSON.stringify({ code, displayName: resumeOnly ? undefined : displayName, playerId, resumeOnly }),
-  });
-  if (!res.ok) {
+  }, saveSeat, async res => {
     const err = await res.json().catch(() => ({}));
     if (res.status === 409 && err.gameSlug && err.reason) {
       inviteEvent("room_join_rejected", err.gameSlug, err.reason);
     }
-    throw new Error(err.error ?? "部屋への参加に失敗しました");
-  }
-  const data = (await res.json()) as JoinRoomResponse;
-  saveRoomToken({ roomId: data.roomId, code: data.code, token: data.playerToken });
-  return data;
+    return new Error(err.error ?? "部屋への参加に失敗しました");
+  });
 }
 
 export class RoomReadError extends Error {

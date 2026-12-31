@@ -1,3 +1,4 @@
+import type { JoinRoomResponse } from "./room-client";
 import { normalizeRoomCodeInput } from "@/lib/online/room-code";
 
 const STORAGE_KEY = "bp_pending_join";
@@ -13,6 +14,18 @@ export type PendingJoin = {
   displayName: string;
   session?: PendingJoinSession;
 };
+
+// 画面遷移で同じ参加リクエストを送り直さない。秘密は永続履歴に追加しない。
+let handoff: JoinRoomResponse | undefined;
+export function prepareRoomHandoff(seat: JoinRoomResponse) {
+  handoff = seat;
+}
+export function takeRoomHandoff(code: string, slug: string) {
+  if (!handoff || handoff.code !== code || handoff.gameSlug !== slug) return;
+  const seat = handoff;
+  handoff = undefined;
+  return seat;
+}
 
 export function savePendingJoin(
   code: string,
@@ -44,6 +57,7 @@ export function readPendingJoin(): PendingJoin | null {
 }
 
 export function clearPendingJoin(): void {
+  handoff = undefined;
   try {
     sessionStorage.removeItem(STORAGE_KEY);
   } catch {
