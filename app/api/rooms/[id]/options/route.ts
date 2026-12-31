@@ -3,6 +3,7 @@ import { API_ERROR, apiError } from "@/lib/api/errors";
 import { requireOnlineBackend } from "@/lib/api/require-online";
 import { enforceRoomRateLimit } from "@/lib/online/api-rate-limit";
 import { mergeGameOptions } from "@/lib/online/game-options";
+import { roomSizeChoices } from "@/lib/online/room-resize";
 import { isMissingGameOptionsColumn } from "@/lib/online/room-schema";
 import { isOnlineGame } from "@/lib/online/types";
 import {
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
   const roomSelectWithOptions = await db
     .from("rooms")
-    .select("id, game_slug, status, host_player_id, game_options, max_players, expires_at")
+    .select("id, game_slug, status, host_player_id, game_options, max_players, expires_at, round_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -93,8 +94,28 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   const merged = mergeGameOptions(room.game_slug, room.game_options, gameOptions);
-  if (merged === null || (room.game_slug === "number-read" && "playerCount" in merged && merged.playerCount !== room.max_players)) {
+  if (merged === null) {
     return apiError("対戦設定が正しくありません", 400);
+  }
+
+  if ("playerCount" in merged && merged.playerCount !== room.max_players) {
+    if (room.status !== "waiting" || !roomSizeChoices(room.game_slug, room.game_options).includes(merged.playerCount)) {
+      return apiError("人数を変更できるのは待機中だけです", 409);
+    }
+    const { data, error } = await db.rpc("room_resize", {
+      p_room_id: id,
+      p_host: member.playerId,
+      p_round: room.round_id,
+      p_previous: room.game_options,
+      p_options: merged,
+      p_size: merged.playerCount,
+    });
+    if (error) {
+      console.error("[rooms/options] resize", error.code);
+      return apiError("人数の変更に失敗しました", 503);
+    }
+    if (data !== true) return apiError("部屋の状況が変わりました。人数と空席を確認してください", 409);
+    return NextResponse.json({ ok: true, gameOptions: merged });
   }
 
   const { data: updated, error } = await db
@@ -103,6 +124,8 @@ export async function PATCH(request: Request, { params }: Params) {
     .eq("id", id)
     .eq("host_player_id", member.playerId)
     .eq("status", room.status)
+    .eq("max_players", room.max_players)
+    .eq("round_id", room.round_id)
     .select("id")
     .maybeSingle();
 

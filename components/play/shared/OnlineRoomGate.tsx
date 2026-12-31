@@ -2,7 +2,9 @@
 
 import { englishRoomError } from "@/lib/i18n/play";
 import { useEnglish } from "@/hooks/useEnglish";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { selectableClass } from "@/lib/chip-styles";
+import { resizePatch, roomSizeChoices, seatsFit } from "@/lib/online/room-resize";
 import { usePlayPage } from "@/components/play/PlayPageContext";
 import { PendingJoinConnecting } from "@/components/play/shared/PendingJoinConnecting";
 import { PlayerAvatar } from "@/components/play/shared/PlayerAvatar";
@@ -13,6 +15,9 @@ import { canWatchGame } from "@/lib/online/room-invite";
 
 type OnlineRoom = Pick<
   ReturnType<typeof useOnlineRoom>,
+  | "recoveryCode"
+  | "retryConnection"
+  | "reset"
   | "completingPendingJoin"
   | "phase"
   | "room"
@@ -25,6 +30,7 @@ type OnlineRoom = Pick<
   | "error"
   | "leaving"
   | "handleLeave"
+  | "handleUpdateGameOptions"
   | "isSpectating"
 >;
 
@@ -36,20 +42,44 @@ type Props = {
 };
 
 export function shouldShowOnlineRoomGate(
-  online: Pick<OnlineRoom, "completingPendingJoin" | "phase" | "room">
+  online: Pick<OnlineRoom, "recoveryCode" | "completingPendingJoin" | "phase" | "room">
 ) {
-  return online.completingPendingJoin || (online.phase === "waiting" && online.room !== null);
+  return !!online.recoveryCode || online.completingPendingJoin || (online.phase === "waiting" && online.room !== null);
 }
 
 export function OnlineRoomGate({ online, onStart, canStart = online.canStart, extra }: Props) {
   const en = useEnglish();
+  const [resizing, setResizing] = useState(false);
   const { gameSlug } = usePlayPage();
+  if (online.recoveryCode) {
+    return (
+      <PlaySetupCard
+        title={en ? "Your seat is saved" : "席を確保しました"}
+        description={en ? "The room could not be loaded. Check your connection and try again."
+          : "部屋の読み込みに失敗しました。通信環境を確認して再接続してください。"}
+      >
+        <p className="text-fg" role="status">
+          {en ? "Room code" : "部屋コード"} <strong>{online.recoveryCode}</strong>
+        </p>
+        <button type="button" className="btn-primary btn-md min-h-11" disabled={online.loading}
+          onClick={() => void online.retryConnection()}>
+          {online.loading ? (en ? "Connecting…" : "接続中…") : (en ? "Reconnect" : "この部屋に再接続する")}
+        </button>
+        <button type="button" className="btn-secondary btn-md min-h-11" disabled={online.loading}
+          onClick={online.reset}>
+          {en ? "Back to setup (keep seat)" : "席を残して準備画面に戻る"}
+        </button>
+      </PlaySetupCard>
+    );
+  }
   if (online.completingPendingJoin) return <PendingJoinConnecting spectator={online.isSpectating} />;
 
   const { room } = online;
   if (!room || online.phase !== "waiting") return null;
 
   const targetCount = online.maxPlayers;
+  const sizes = online.isHost ? roomSizeChoices(room.gameSlug, room.gameOptions) : [];
+  const busy = online.loading || online.leaving || resizing;
   const remaining = Math.max(0, targetCount - online.players.length);
   const waitingForPlayers = remaining > 0;
   const description = online.isSpectating
@@ -79,6 +109,40 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
       {!online.isSpectating ? <RoomInviteLink gameSlug={gameSlug} code={room.code} /> : null}
       {online.isHost && canWatchGame(gameSlug) ? (
         <RoomInviteLink gameSlug={gameSlug} code={room.code} spectator />
+      ) : null}
+      {sizes.length > 0 ? (
+        <fieldset disabled={busy} className="space-y-2 text-center">
+          <legend className="mx-auto text-sm font-bold text-fg">
+            {en ? "Players in this room" : "対戦人数"}
+          </legend>
+          <div className="flex flex-wrap justify-center gap-2">
+            {sizes.map(size => (
+              <button key={size} type="button" aria-pressed={size === targetCount}
+                className={`min-h-11 min-w-11 rounded-full px-3 disabled:opacity-50 ${selectableClass(size === targetCount)}`}
+                disabled={!seatsFit(online.players, size)}
+                onClick={async () => {
+                  if (size === targetCount) return;
+                  setResizing(true);
+                  try {
+                    await online.handleUpdateGameOptions(resizePatch(room.gameOptions, size));
+                  } finally {
+                    setResizing(false);
+                  }
+                }}>
+                {en ? size : `${size}人`}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-fg-muted" role="status">
+            {resizing ? (en ? "Saving…" : "変更中…")
+              : (en ? "You can change the size without changing the invite link." : "人数を変えても、同じ招待リンクを使えます。")}
+          </p>
+          {sizes.some(size => !seatsFit(online.players, size)) ? (
+            <p className="text-xs text-fg-muted">
+              {en ? "Occupied seats cannot be removed." : "参加者がいる席は減らせません。"}
+            </p>
+          ) : null}
+        </fieldset>
       ) : null}
       {extra}
       <ul className="flex w-full max-w-sm flex-col gap-2 text-sm text-fg">
@@ -118,7 +182,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         <button
           type="button"
           onClick={onStart}
-          disabled={online.loading || online.leaving}
+          disabled={busy}
           className="btn-game"
         >
           {online.loading ? (en ? "Starting…" : "開始中…") : (en ? "Start game" : "ゲーム開始")}
@@ -137,7 +201,7 @@ export function OnlineRoomGate({ online, onStart, canStart = online.canStart, ex
         </a>
       )}
       {room.roundId && online.mySeat >= 0 ? (
-        <button type="button" onClick={online.handleLeave} disabled={online.leaving || online.loading} className="btn-secondary btn-sm">
+        <button type="button" onClick={online.handleLeave} disabled={busy} className="btn-secondary btn-sm">
           {online.leaving ? (en ? "Leaving…" : "退出中…") : (en ? "Leave room" : "部屋を退出")}
         </button>
       ) : null}

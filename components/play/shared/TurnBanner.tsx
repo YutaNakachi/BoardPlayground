@@ -14,6 +14,7 @@ import {
 } from "@/lib/online/match-control";
 import { getPlayerTurnStyle } from "@/lib/player-colors";
 import {
+  SELF_OFFLINE_NOTICE,
   getOnlineConnectionNotice,
   getServerOnlineConnectionNotice,
   joinNotices,
@@ -62,7 +63,9 @@ export function TurnBanner({
     getOnlineConnectionNotice,
     getServerOnlineConnectionNotice
   );
-  const notice = joinNotices(noticeProp, en && connectionNotice ? "Opponent disconnected" : connectionNotice);
+  const notice = joinNotices(noticeProp, en && connectionNotice
+    ? connectionNotice === SELF_OFFLINE_NOTICE ? "Offline. The board will refresh on reconnect." : "Another player may be disconnected"
+    : connectionNotice);
   const style = getPlayerTurnStyle(playerIndex);
   const hasSubtitle = Boolean(stats || action || notice);
   const isCpuTurn = playerLabel === "CPU";

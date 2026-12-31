@@ -10,6 +10,16 @@ export function acceptPolledSnapshot(
   return completedSeq > lastAppliedSeq;
 }
 
+/** 局が変われば版番号は比較できない。退出で盤面を削除した次局は1から始まる。 */
+export function roundTransition(
+  current: string | undefined,
+  incoming: string | undefined,
+  retired: ReadonlySet<string>
+) {
+  if (!current || current === incoming) return "same";
+  return !incoming || retired.has(incoming) ? "stale" : "changed";
+}
+
 type RoomFields<P, O> = {
   players: P;
   gameOptions: O;

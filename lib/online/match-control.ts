@@ -3,7 +3,7 @@ import type { ReplayRoom } from "./result-replay";
 import type { RoomPlayer } from "./types";
 
 /**
- * 2人のオンライン対局を途中で終えるための操作と結果。
+ * オンライン対局を途中で終えるための操作と結果。
  * useOnlineRoom が書き、OnlineMatchFrame がゲーム画面の外側に表示する。
  * ゲームごとの画面を触らずに全ゲームで使えるよう、小さな外部ストアにしている。
  */
@@ -12,7 +12,9 @@ export type OnlineMatchControl = {
   mySeat: number;
   /** 手が進むたびに変わる番号 */
   version: number;
-  opponentAway: boolean;
+  maxPlayers: number;
+  /** 接続が確認できない席の一覧。空文字なら途中終了を提示しない。 */
+  opponentAway: string;
   /** 手の送信中・終了の送信中 */
   busy: boolean;
   error: string | null;

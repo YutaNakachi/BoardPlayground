@@ -64,9 +64,10 @@ function isString(value: unknown): value is string {
 
 export function parseMoveRequest(
   body: unknown
-): { move: MovePayload; expectedVersion: number | null | undefined } | null {
+): { move: MovePayload; expectedVersion: number | null | undefined; roundId?: string } | null {
   if (!isRecord(body)) return null;
-  const { move, expectedVersion } = body;
+  const { move, expectedVersion, roundId } = body;
+  if (roundId !== undefined && typeof roundId !== "string") return null;
   if (!isRecord(move) || !isString(move.type) || !Object.hasOwn(requiredFields, move.type)) {
     return null;
   }
@@ -78,5 +79,5 @@ export function parseMoveRequest(
     return null;
   }
   // 個別のルール・範囲・入れ子の内容は着手処理側で検証する。
-  return { move: move as MovePayload, expectedVersion };
+  return { move: move as MovePayload, expectedVersion, ...(roundId !== undefined && { roundId }) };
 }
